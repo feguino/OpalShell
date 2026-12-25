@@ -12,6 +12,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Hides while a full-screen app is open
 - Drag to reorder. Drag a running app across the separator to pin it
 - Right-click an app to pin or unpin it
+- **Start with Windows**, in the right-click menu (off by default)
 - App names above the icon under the pointer
 - One theme, Opal
 
@@ -31,6 +32,7 @@ To close it, right-click the dock and choose **Quit OpalShell**, or run `OpalShe
 Restart OpalShell after changing a file by hand.
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use a program's path, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
+- **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell.
 - **Theme:** `themes\opal.json` next to `OpalShell.exe`: sizes, colours, magnification and animation speed.
 - **Another settings folder:** start with `--data <folder>`, useful for testing.
 - **Log:** `%LOCALAPPDATA%\OpalShell\opalshell.log`

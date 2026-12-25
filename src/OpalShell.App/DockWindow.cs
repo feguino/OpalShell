@@ -277,12 +277,15 @@ sealed class DockWindow : IDisposable
             AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
             AppendMenuW(menu, 0x800, 0, ""); // separator
         }
+        bool startup = Startup.Enabled;
+        AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
         GetCursorPos(out POINT p);
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         int chosen = TrackPopupMenu(menu, 0x100 | 0x20, p.X, p.Y, 0, hwnd, 0); // return the choice, open upwards
         DestroyMenu(menu);
         if (chosen == 1) DestroyWindow(hwnd);
+        if (chosen == 3) { Startup.Set(!startup); Log.Write($"start with Windows: {!startup}"); }
         if (chosen != 2 || disposed) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
         Arrange();
