@@ -1,0 +1,16 @@
+{
+  "name": "Opal",
+  "iconSize": 46,
+  "spacing": 10,
+  "padding": 10,
+  "bottomMargin": 10,
+  "cornerRadius": 20,
+  "magnification": 1.55,
+  "magnificationRange": 2.6,
+  "animationMs": 180,
+  "tint": [ "#A61B2036", "#A62B2140", "#A6182E38" ],
+  "border": [ "#B08FD8FF", "#B0F0B4E4", "#B0A8F0D0" ],
+  "indicator": "#C0FFFFFF",
+  "activeIndicator": "#FFA8E6FF",
+  "separator": "#40FFFFFF"
+}

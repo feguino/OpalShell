@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OpalShell.App/OpalShell.App.csproj" />
+    <Project Path="src/OpalShell.Core/OpalShell.Core.csproj" />
+    <Project Path="src/OpalShell.Platform/OpalShell.Platform.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpalShell.Core.Tests/OpalShell.Core.Tests.csproj" />
+  </Folder>
+</Solution>

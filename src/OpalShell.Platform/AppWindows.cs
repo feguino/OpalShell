@@ -1,0 +1,100 @@
+// The rules for which windows count as apps are adapted from MacDock (MIT, Copyright (c) 2026 gadgetcue):
+// mac-dock/MacDock.cs, EnumerateRunningWindows, commit 592fb6f. See THIRD-PARTY-NOTICES.md.
+using System.Runtime.InteropServices;
+using OpalShell.Core;
+using static OpalShell.Platform.Native;
+
+namespace OpalShell.Platform;
+
+public static class AppWindows
+{
+    public const string AppsFolder = @"shell:AppsFolder\";
+
+    /// <summary>Open app windows, front-most first. May take a few milliseconds: call it off the UI thread.</summary>
+    public static List<AppWindow> List()
+    {
+        var found = new List<AppWindow>();
+        var targets = new Dictionary<uint, string?>();
+        var name = new char[128];
+        EnumWindows((h, _) =>
+        {
+            if (!IsAppWindow(h, name, out bool frame)) return true;
+            GetWindowThreadProcessId(h, out uint pid);
+            if (pid == Environment.ProcessId) return true;
+            string? target;
+            // Store apps share one host process; the frame window itself names the app.
+            if (frame) target = WindowAppId(h) is { } id ? AppsFolder + id : null;
+            else if (!targets.TryGetValue(pid, out target)) targets[pid] = target = ProcessTarget(pid);
+            if (target != null) found.Add(new AppWindow(h, target));
+            return true;
+        }, 0);
+        return found;
+    }
+
+    static bool IsAppWindow(nint h, char[] name, out bool frame)
+    {
+        frame = false;
+        if (!IsWindowVisible(h)) return false;
+        uint ex = (uint)GetWindowLongW(h, GWL_EXSTYLE), style = (uint)GetWindowLongW(h, GWL_STYLE);
+        bool wantsButton = (ex & WS_EX_APPWINDOW) != 0, captioned = (style & WS_CAPTION) == WS_CAPTION;
+        if ((ex & WS_EX_TOOLWINDOW) != 0 && !wantsButton) return false;
+        bool titled = GetWindowTextLengthW(h) > 0;
+        if (!titled && (!(wantsButton || captioned) || (ex & WS_EX_NOACTIVATE) != 0)) return false;
+        if (DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, 4) == 0 && cloaked != 0) return false;
+
+        string cls = new(name, 0, GetClassNameW(h, name, name.Length));
+        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
+        frame = cls == "ApplicationFrameWindow";
+        if (frame && !titled) return false;
+
+        // Dialogs belong to their owner, unless the owner is hidden: then the dialog is the app's real main window.
+        if (!wantsButton && GetWindow(h, 4) is var owner and not 0 && (IsWindowVisible(owner) || !captioned)) return false;
+        return true;
+    }
+
+    static string? ProcessTarget(uint pid)
+    {
+        nint p = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION: also works for elevated apps
+        if (p == 0) return null;
+        try
+        {
+            var buffer = new char[1024];
+            int length = buffer.Length;
+            if (GetApplicationUserModelId(p, ref length, buffer) == 0) return AppsFolder + new string(buffer, 0, length - 1);
+            length = buffer.Length;
+            return QueryFullProcessImageNameW(p, 0, buffer, ref length) ? new string(buffer, 0, length) : null;
+        }
+        finally { CloseHandle(p); }
+    }
+
+    static string? WindowAppId(nint h)
+    {
+        Guid iid = typeof(IPropertyStore).GUID;
+        if (SHGetPropertyStoreForWindow(h, iid, out IPropertyStore? store) != 0 || store == null) return null;
+        PropVariant value = default;
+        try
+        {
+            var key = new PropertyKey { Format = new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 }; // System.AppUserModel.ID
+            return store.GetValue(key, out value) == 0 && value.Type == 31 ? Marshal.PtrToStringUni(value.Pointer) : null; // VT_LPWSTR
+        }
+        finally { PropVariantClear(ref value); Marshal.ReleaseComObject(store); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PropertyKey { public Guid Format; public uint Id; }
+    [StructLayout(LayoutKind.Sequential)] struct PropVariant { public ushort Type, R1, R2, R3; public nint Pointer, Second; }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint i, out PropertyKey key);
+        [PreserveSig] int GetValue(in PropertyKey key, out PropVariant value);
+    }
+
+    [DllImport("shell32")] static extern int SHGetPropertyStoreForWindow(nint h, in Guid iid, out IPropertyStore? store);
+    [DllImport("ole32")] static extern int PropVariantClear(ref PropVariant v);
+    [DllImport("kernel32")] static extern nint OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32")] static extern bool CloseHandle(nint h);
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern int GetApplicationUserModelId(nint process, ref int length, char[] id);
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(nint process, uint flags, char[] name, ref int size);
+}
