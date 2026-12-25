@@ -26,11 +26,16 @@ sealed class DockWindow : IDisposable
     readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
     DockGeometry geometry;
     RECT placed;
-    int iconPixels, pressed = -1;
-    bool hovering, refreshing, refreshAgain, disposed;
+    readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
+    readonly Action<IReadOnlyList<string>> savePins;
+    int iconPixels;
+    string? pressed, hovered;
+    POINT pressedAt;
+    bool dragging, hovering, refreshing, refreshAgain, disposed;
 
-    public DockWindow(Theme theme, IEnumerable<string> pins)
+    public DockWindow(Theme theme, IEnumerable<string> pins, Action<IReadOnlyList<string>> savePins)
     {
+        this.savePins = savePins;
         this.theme = theme;
         model = new DockModel(pins);
         geometry = DockGeometry.Create(theme, 0, 0, 1);
@@ -68,7 +73,7 @@ sealed class DockWindow : IDisposable
     void Refreshed(List<AppWindow>? windows)
     {
         refreshing = false;
-        if (disposed) return;
+        if (disposed || dragging) return; // a finished drag refreshes again
         if (windows != null)
         {
             if (model.Update(windows, GetForegroundWindow())) Arrange(); else renderer.UpdateState(model.Items);
@@ -83,11 +88,11 @@ sealed class DockWindow : IDisposable
         GetMonitorInfoW(MonitorFromPoint(default, 1), ref info); // the primary monitor
         SetWindowPos(hwnd, 0, info.Work.Left, info.Work.Top, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that monitor's
         double scale = GetDpiForWindow(hwnd) / 96.0;
-        int count = model.Items.Count;
-        geometry = DockGeometry.Create(theme, model.PinnedCount, count - model.PinnedCount, scale);
+        int pins = model.Pins.Count, others = model.Items.Count - pins;
+        geometry = DockGeometry.Create(theme, pins, others, scale);
         double room = info.Work.Right - info.Work.Left;
         if (geometry.Width > room) // too many apps: shrink everything to fit
-            geometry = DockGeometry.Create(theme, model.PinnedCount, count - model.PinnedCount, scale * room / geometry.Width * 0.99);
+            geometry = DockGeometry.Create(theme, pins, others, scale * room / geometry.Width * 0.99);
 
         int x = (info.Work.Left + info.Work.Right - geometry.Width) / 2;
         int y = info.Work.Bottom - (int)(theme.BottomMargin * scale) - (int)(geometry.BarTop + geometry.BarHeight);
@@ -98,8 +103,9 @@ sealed class DockWindow : IDisposable
         int pixels = (int)Math.Ceiling(geometry.IconSize * theme.Magnification);
         if (pixels != iconPixels) { iconPixels = pixels; renderer.ForgetIcons(); }
         List<string> missing = model.Items.Select(i => i.Target).Where(t => !renderer.HasIcon(t)).ToList();
-        renderer.Build(geometry, model.Items);
-        foreach (string target in missing) LoadIcon(target, pixels);
+        renderer.Build(geometry, model.Items, x, Animations);
+        foreach (string target in missing) { LoadIcon(target, pixels); LoadName(target); }
+        FollowPointer();
     }
 
     void LoadIcon(string target, int pixels) => shell.Run(() =>
@@ -114,28 +120,113 @@ sealed class DockWindow : IDisposable
         queue.TryEnqueue(() => Guard(() => { if (!disposed && pixels == iconPixels) renderer.SetIcon(target, image); }));
     });
 
+    void LoadName(string target)
+    {
+        if (names.ContainsKey(target)) return;
+        shell.Run(() =>
+        {
+            string name = ShellName.Of(target);
+            queue.TryEnqueue(() => Guard(() => { names[target] = name; if (!disposed && !dragging && hovered == target) renderer.ShowLabel(target, name, Animations); }));
+        });
+    }
+
     // ---------- pointer ----------
 
     void PointerMoved(int x, int y)
     {
-        if (!InDock(x, y)) { PointerLeft(); return; }
+        if (dragging) { DragTo(x); return; }
+        if (pressed != null && Math.Max(Math.Abs(x - pressedAt.X), Math.Abs(y - pressedAt.Y)) > 6 * geometry.Scale) { BeginDrag(x); return; }
+        if (!InDock(x, y)) { if (pressed == null) PointerLeft(); return; }
         renderer.MovePointer(x);
+        Hover(ItemAt(x, y));
         if (hovering) return;
         hovering = true;
         KillTimer(hwnd, RestTimer);
         SetClickArea(true);
         renderer.SetMagnified(true, Animations);
+        TrackLeaving();
+    }
+
+    void TrackLeaving()
+    {
         var track = new TRACKMOUSEEVENT { Size = Marshal.SizeOf<TRACKMOUSEEVENT>(), Flags = 2, Hwnd = hwnd }; // TME_LEAVE
         TrackMouseEvent(ref track);
     }
 
     void PointerLeft()
     {
-        pressed = -1;
+        if (dragging) return;
+        Hover(null);
         if (!hovering) return;
         hovering = false;
         renderer.SetMagnified(false, Animations);
         SetTimer(hwnd, RestTimer, (uint)theme.AnimationMs + 30, 0); // keep the large icons visible until they have shrunk
+    }
+
+    /// <summary>Catches up with a pointer that stayed still while the dock changed under it.</summary>
+    void FollowPointer()
+    {
+        if (!hovering || dragging) return;
+        GetCursorPos(out POINT p);
+        ScreenToClient(hwnd, ref p);
+        PointerMoved(p.X, p.Y);
+    }
+
+    void Hover(string? target)
+    {
+        hovered = target;
+        if (target != null && names.TryGetValue(target, out string? name)) renderer.ShowLabel(target, name, Animations);
+        else renderer.HideLabel();
+    }
+
+    void Press(int x, int y)
+    {
+        pressed = ItemAt(x, y);
+        pressedAt = new POINT { X = x, Y = y };
+        if (pressed != null) SetCapture(hwnd); // keeps the pointer's messages coming if it leaves the dock
+    }
+
+    void Release(int x, int y)
+    {
+        if (dragging) { EndDrag(true); return; }
+        string? target = pressed;
+        pressed = null;
+        ReleaseCapture();
+        if (target != null && ItemAt(x, y) == target && model.Items.FirstOrDefault(i => i.Target == target) is { } item) Click(item);
+        FollowPointer();
+    }
+
+    // ---------- dragging ----------
+
+    void BeginDrag(int x)
+    {
+        dragging = true;
+        Hover(null);
+        model.BeginDrag(pressed!);
+        DragTo(x);
+    }
+
+    void DragTo(int x)
+    {
+        float at = Math.Clamp(x, geometry.BarLeft, geometry.BarRight);
+        renderer.MovePointer(at);
+        renderer.Drag(pressed!, at);
+        if (!model.DragTo(geometry.Layout, at - geometry.BarLeft)) return;
+        geometry = geometry with { Layout = geometry.Layout.Regroup(model.Pins.Count, model.Items.Count - model.Pins.Count) };
+        renderer.Reorder(geometry, model.Items, pressed!, Animations);
+    }
+
+    void EndDrag(bool keep)
+    {
+        if (!dragging) return;
+        dragging = false;
+        pressed = null;
+        ReleaseCapture();
+        bool changed = model.EndDrag(keep);
+        TrackLeaving();
+        Arrange();
+        if (changed) savePins(model.Pins);
+        Refresh(); // windows may have opened or closed meanwhile
     }
 
     bool InDock(int x, int y)
@@ -157,9 +248,8 @@ sealed class DockWindow : IDisposable
 
     static bool Animations => SystemParametersInfoW(0x1042, 0, out int on, 0) && on != 0; // SPI_GETCLIENTAREAANIMATION
 
-    void Click(int index)
+    void Click(DockItem item)
     {
-        DockItem item = model.Items[index];
         ClickAction action = DockModel.Click(item, GetForegroundWindow());
         switch (action.Kind)
         {
@@ -178,15 +268,25 @@ sealed class DockWindow : IDisposable
         }
     }
 
-    void ShowMenu()
+    void ShowMenu(string? target)
     {
+        bool pinned = target != null && model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
         nint menu = CreatePopupMenu();
+        if (target != null)
+        {
+            AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
+            AppendMenuW(menu, 0x800, 0, ""); // separator
+        }
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
         GetCursorPos(out POINT p);
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         int chosen = TrackPopupMenu(menu, 0x100 | 0x20, p.X, p.Y, 0, hwnd, 0); // return the choice, open upwards
         DestroyMenu(menu);
         if (chosen == 1) DestroyWindow(hwnd);
+        if (chosen != 2 || disposed) return;
+        if (pinned) model.Unpin(target!); else model.Pin(target!);
+        Arrange();
+        savePins(model.Pins);
     }
 
     // ---------- window ----------
@@ -210,19 +310,16 @@ sealed class DockWindow : IDisposable
             {
                 case WM_MOUSEMOVE: PointerMoved(x, y); break;
                 case WM_MOUSELEAVE: PointerLeft(); break;
-                case WM_LBUTTONDOWN: pressed = ItemAt(x, y); break;
-                case WM_LBUTTONUP:
-                    int released = ItemAt(x, y);
-                    if (released >= 0 && released == pressed) Click(released);
-                    pressed = -1;
-                    break;
-                case WM_RBUTTONUP: ShowMenu(); break;
+                case WM_LBUTTONDOWN: Press(x, y); break;
+                case WM_LBUTTONUP: Release(x, y); break;
+                case WM_CAPTURECHANGED: pressed = dragging ? pressed : null; EndDrag(false); break; // something else took the pointer
+                case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y)); break;
                 case WM_TIMER when w == RefreshTimer: KillTimer(hwnd, RefreshTimer); Refresh(); break;
                 case WM_TIMER when w == RestTimer: KillTimer(hwnd, RestTimer); SetClickArea(hovering); break;
                 case WM_APPBAR when w == 2: ShowWindow(hwnd, l != 0 ? SW_HIDE : SW_SHOWNOACTIVATE); break; // full-screen app opened or closed
                 case WM_SETTINGCHANGE when w == 0x2F: // SPI_SETWORKAREA
                 case WM_DISPLAYCHANGE:
-                case WM_DPICHANGED: Later(Arrange); break;
+                case WM_DPICHANGED: Later(() => { EndDrag(false); Arrange(); }); break;
                 case WM_DESTROY: Dispose(); PostQuitMessage(0); break;
                 default:
                     if (message == taskbarCreated) RegisterAppBar(); // Explorer restarted
@@ -233,7 +330,7 @@ sealed class DockWindow : IDisposable
         return handled ? result : DefWindowProcW(h, message, w, l);
     }
 
-    int ItemAt(int x, int y) => InDock(x, y) ? geometry.Layout.HitTest(x - geometry.BarLeft) : -1;
+    string? ItemAt(int x, int y) => InDock(x, y) && geometry.Layout.HitTest(x - geometry.BarLeft) is >= 0 and var i ? model.Items[i].Target : null;
 
     bool later;
     void Later(Action action)

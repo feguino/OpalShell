@@ -57,6 +57,10 @@ public sealed record Settings
         return defaults;
     }
 
+    /// <summary>Changes only the pins: anything else edited in the file since startup is kept.</summary>
+    public static void SavePins(string path, IEnumerable<string> pins, Action<string> log) =>
+        (Load(path, log) with { Pins = pins.ToList() }).Save(path);
+
     public void Save(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

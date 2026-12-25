@@ -15,6 +15,16 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(first.Pins, again.Pins);
     }
 
+    [Fact]
+    public void Saving_pins_keeps_other_edits()
+    {
+        File.WriteAllText(File_, """{ "theme": "mine", "pins": ["a"] }""");
+        Settings.SavePins(File_, ["b", "a"], _ => Assert.Fail("logged"));
+        Settings s = Settings.Load(File_, _ => { });
+        Assert.Equal("mine", s.Theme);
+        Assert.Equal(["b", "a"], s.Pins);
+    }
+
     [Theory]
     [InlineData("{ not json")]
     [InlineData("{ \"version\": 99 }")]

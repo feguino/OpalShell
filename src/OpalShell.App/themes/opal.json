@@ -12,5 +12,7 @@
   "border": [ "#B08FD8FF", "#B0F0B4E4", "#B0A8F0D0" ],
   "indicator": "#C0FFFFFF",
   "activeIndicator": "#FFA8E6FF",
-  "separator": "#40FFFFFF"
+  "separator": "#40FFFFFF",
+  "label": "#FFF4F6FF",
+  "labelBackground": "#F0232840"
 }

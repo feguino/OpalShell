@@ -25,7 +25,7 @@ public struct WNDCLASSEX
 public static class Native
 {
     public const uint WM_DESTROY = 2, WM_CLOSE = 0x10, WM_SETTINGCHANGE = 0x1A, WM_DISPLAYCHANGE = 0x7E, WM_TIMER = 0x113, WM_MOUSEMOVE = 0x200,
-        WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONUP = 0x205, WM_MOUSELEAVE = 0x2A3, WM_DPICHANGED = 0x2E0, WM_APP = 0x8000;
+        WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONUP = 0x205, WM_MOUSELEAVE = 0x2A3, WM_CAPTURECHANGED = 0x215, WM_DPICHANGED = 0x2E0, WM_APP = 0x8000;
     public const uint WS_POPUP = 0x80000000, WS_EX_TOPMOST = 8, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000,
         WS_EX_NOREDIRECTIONBITMAP = 0x200000, WS_EX_NOACTIVATE = 0x08000000, WS_CAPTION = 0xC00000;
     public const int GWL_STYLE = -16, GWL_EXSTYLE = -20, DWMWA_CLOAKED = 14, DWMWA_USE_HOSTBACKDROPBRUSH = 17;
@@ -57,6 +57,9 @@ public static class Native
     [DllImport("user32")] public static extern bool GetMonitorInfoW(nint m, ref MONITORINFO i);
     [DllImport("user32")] public static extern bool SystemParametersInfoW(uint action, uint p, out int value, uint flags);
     [DllImport("user32")] public static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32")] public static extern nint SetCapture(nint h);
+    [DllImport("user32")] public static extern bool ReleaseCapture();
+    [DllImport("user32")] public static extern bool ScreenToClient(nint h, ref POINT p);
     [DllImport("user32")] public static extern nint CreatePopupMenu();
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern bool AppendMenuW(nint menu, uint flags, nint id, string text);
     [DllImport("user32")] public static extern int TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint h, nint rect);

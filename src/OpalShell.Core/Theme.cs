@@ -47,6 +47,8 @@ public sealed record Theme
     public Argb Indicator { get; init; } = Argb.Parse("#C0FFFFFF");
     public Argb ActiveIndicator { get; init; } = Argb.Parse("#FFA8E6FF");
     public Argb Separator { get; init; } = Argb.Parse("#40FFFFFF");
+    public Argb Label { get; init; } = Argb.Parse("#FFF4F6FF");
+    public Argb LabelBackground { get; init; } = Argb.Parse("#F0232840");
 
     public static Theme Parse(string json) =>
         (JsonSerializer.Deserialize<Theme>(json, Json.Options) ?? throw new JsonException("The theme is empty.")).Limited();
