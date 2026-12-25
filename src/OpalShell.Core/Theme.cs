@@ -53,9 +53,12 @@ public sealed record Theme
     public static Theme Parse(string json) =>
         (JsonSerializer.Deserialize<Theme>(json, Json.Options) ?? throw new JsonException("The theme is empty.")).Limited();
 
+    public string ToJson() => JsonSerializer.Serialize(this, Json.Options);
+
     /// <summary>Keeps hand-edited values inside a range the dock can draw.</summary>
-    Theme Limited() => this with
+    internal Theme Limited() => this with
     {
+        Name = string.IsNullOrWhiteSpace(Name) ? "Untitled" : new string(Name.Trim().Where(c => !char.IsControl(c)).Take(40).ToArray()),
         IconSize = Math.Clamp(IconSize, 24, 128),
         Spacing = Math.Clamp(Spacing, 0, 40),
         Padding = Math.Clamp(Padding, 4, 40),
@@ -64,7 +67,7 @@ public sealed record Theme
         Magnification = Math.Clamp(Magnification, 1, 2.5),
         MagnificationRange = Math.Clamp(MagnificationRange, 1, 6),
         AnimationMs = Math.Clamp(AnimationMs, 1, 1000),
-        Tint = Tint is { Count: > 0 } ? Tint : new Theme().Tint,
-        Border = Border is { Count: > 0 } ? Border : new Theme().Border,
+        Tint = Tint is { Count: > 0 and <= 16 } ? Tint : new Theme().Tint,
+        Border = Border is { Count: > 0 and <= 16 } ? Border : new Theme().Border,
     };
 }

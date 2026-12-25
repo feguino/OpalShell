@@ -1,0 +1,18 @@
+{
+  "name": "Pearl",
+  "iconSize": 42,
+  "spacing": 12,
+  "padding": 9,
+  "bottomMargin": 8,
+  "cornerRadius": 14,
+  "magnification": 1.3,
+  "magnificationRange": 2.2,
+  "animationMs": 140,
+  "tint": [ "#D0F7F8FB", "#D0ECEFF6" ],
+  "border": [ "#FFFFFFFF", "#90B8C2D6" ],
+  "indicator": "#A0303A50",
+  "activeIndicator": "#FF2F6FDE",
+  "separator": "#38303A50",
+  "label": "#FF1E2636",
+  "labelBackground": "#F5FAFBFD"
+}

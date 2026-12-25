@@ -49,6 +49,15 @@ public sealed class DockModel(IEnumerable<string> pins)
         return changed;
     }
 
+    /// <summary>Replaces all pins. Running apps that are no longer pinned move after the separator.</summary>
+    public void SetPins(IEnumerable<string> targets)
+    {
+        List<string> old = pins;
+        pins = targets.Distinct(Same).ToList();
+        extras = old.Where(open.Contains).Concat(extras).Where(t => !pins.Contains(t, Same)).ToList();
+        Compose();
+    }
+
     /// <summary>Adds the app after the other pins.</summary>
     public void Pin(string target)
     {

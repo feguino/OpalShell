@@ -50,6 +50,8 @@ Rules:
 - Profiles save a complete layout and can be imported or exported.
 - Themes contain data only, never code, so sharing them is safe.
 
+Done so far: live theme switching, the user's own themes, and profiles with pins and theme. Still to do: a Settings window.
+
 ## What to reuse
 
 Copy one file at a time, only when a feature needs it. Remove links to MacDock's forms, add tests, then use it.

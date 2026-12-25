@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using OpalShell.Core;
 using OpalShell.Platform;
 using Windows.System;
@@ -18,7 +19,7 @@ sealed class DockWindow : IDisposable
     readonly WndProc proc; // kept alive while Windows holds the pointer
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly ShellWorker shell = new(Log.Error);
-    readonly Theme theme;
+    readonly Preferences preferences;
     readonly DockModel model;
     readonly DockRenderer renderer;
     readonly WindowWatcher watcher;
@@ -27,17 +28,17 @@ sealed class DockWindow : IDisposable
     DockGeometry geometry;
     RECT placed;
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
-    readonly Action<IReadOnlyList<string>> savePins;
     int iconPixels;
     string? pressed, hovered;
     POINT pressedAt;
     bool dragging, hovering, refreshing, refreshAgain, disposed;
 
-    public DockWindow(Theme theme, IEnumerable<string> pins, Action<IReadOnlyList<string>> savePins)
+    Theme theme => preferences.Theme;
+
+    public DockWindow(Preferences preferences)
     {
-        this.savePins = savePins;
-        this.theme = theme;
-        model = new DockModel(pins);
+        this.preferences = preferences;
+        model = new DockModel(preferences.Pins);
         geometry = DockGeometry.Create(theme, 0, 0, 1);
         proc = Handle;
         nint instance = GetModuleHandleW(null);
@@ -101,8 +102,10 @@ sealed class DockWindow : IDisposable
         SetClickArea(hovering);
 
         int pixels = (int)Math.Ceiling(geometry.IconSize * theme.Magnification);
-        if (pixels != iconPixels) { iconPixels = pixels; renderer.ForgetIcons(); }
-        List<string> missing = model.Items.Select(i => i.Target).Where(t => !renderer.HasIcon(t)).ToList();
+        List<string> targets = model.Items.Select(i => i.Target).ToList();
+        // At a new size every icon is loaded again; the old ones stay visible until then.
+        List<string> missing = targets.Where(t => pixels != iconPixels || !renderer.HasIcon(t)).ToList();
+        if (pixels != iconPixels) { iconPixels = pixels; renderer.ForgetIconsExcept(targets); }
         renderer.Build(geometry, model.Items, x, Animations);
         foreach (string target in missing) { LoadIcon(target, pixels); LoadName(target); }
         FollowPointer();
@@ -225,7 +228,7 @@ sealed class DockWindow : IDisposable
         bool changed = model.EndDrag(keep);
         TrackLeaving();
         Arrange();
-        if (changed) savePins(model.Pins);
+        if (changed) preferences.SavePins(model.Pins);
         Refresh(); // windows may have opened or closed meanwhile
     }
 
@@ -268,6 +271,8 @@ sealed class DockWindow : IDisposable
         }
     }
 
+    const int FirstTheme = 100; // menu ids from here on are themes
+
     void ShowMenu(string? target)
     {
         bool pinned = target != null && model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
@@ -277,6 +282,14 @@ sealed class DockWindow : IDisposable
             AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
             AppendMenuW(menu, 0x800, 0, ""); // separator
         }
+        IReadOnlyList<ThemeEntry> themes = preferences.Themes;
+        nint themeMenu = CreatePopupMenu(), profileMenu = CreatePopupMenu(); // destroyed with the main menu
+        for (int i = 0; i < themes.Count; i++)
+            AppendMenuW(themeMenu, themes[i].Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstTheme + i, themes[i].Name.Replace("&", "&&"));
+        AppendMenuW(profileMenu, 0, 4, "Export...");
+        AppendMenuW(profileMenu, 0, 5, "Import...");
+        AppendMenuW(menu, 0x10, themeMenu, "Theme"); // 0x10: submenu
+        AppendMenuW(menu, 0x10, profileMenu, "Profile");
         bool startup = Startup.Enabled;
         AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
@@ -286,10 +299,51 @@ sealed class DockWindow : IDisposable
         DestroyMenu(menu);
         if (chosen == 1) DestroyWindow(hwnd);
         if (chosen == 3) { Startup.Set(!startup); Log.Write($"start with Windows: {!startup}"); }
-        if (chosen != 2 || disposed) return;
+        if (disposed) return;
+        if (chosen == 4) ExportProfile();
+        if (chosen == 5) ImportProfile();
+        if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) UsePreferences();
+        if (chosen != 2) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
         Arrange();
-        savePins(model.Pins);
+        preferences.SavePins(model.Pins);
+    }
+
+    void UsePreferences()
+    {
+        renderer.SetTheme(theme);
+        Arrange();
+    }
+
+    void ExportProfile() => WithFile(() =>
+    {
+        if (Dialogs.Save(hwnd, "Export profile", "OpalShell profile.json") is { } path) preferences.Export(path);
+    });
+
+    void ImportProfile() => WithFile(() =>
+    {
+        if (Dialogs.Open(hwnd, "Import profile") is not { } path) return;
+        if (new FileInfo(path).Length > 1 << 20) throw new JsonException("The file is too large to be a profile.");
+        Profile profile = Profile.Parse(File.ReadAllText(path));
+        var (usable, skipped) = Preferences.Check(profile);
+        string text = $"Replace your pinned apps and theme with this profile?\n\nPinned apps: {usable.Count}\nTheme: {profile.Theme!.Name}\n";
+        if (skipped.Count > 0)
+            text += $"\nNot installed or not allowed, so left out:\n{string.Join("\n", skipped.Take(8))}{(skipped.Count > 8 ? $"\nand {skipped.Count - 8} more" : "")}\n";
+        if (!Dialogs.Confirm(hwnd, text + $"\nYour current setup will be saved to:\n{preferences.BackupFile}") || disposed) return;
+        preferences.Import(profile);
+        model.SetPins(preferences.Pins);
+        UsePreferences();
+        Log.Write($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
+    });
+
+    void WithFile(Action action)
+    {
+        try { action(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Log.Write($"profile: {ex.Message}");
+            Dialogs.Error(hwnd, ex.Message);
+        }
     }
 
     // ---------- window ----------

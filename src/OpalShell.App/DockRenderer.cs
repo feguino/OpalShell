@@ -73,7 +73,7 @@ sealed class DockRenderer : IDisposable
     readonly ContainerVisual root, barLayer, itemLayer, labelLayer;
     readonly CompositionPropertySet pointer;
     readonly SurfaceFactory surfaces;
-    readonly Theme theme;
+    Theme theme;
     readonly Dictionary<string, CompositionSurfaceBrush> icons = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, ItemVisuals> items = new(StringComparer.OrdinalIgnoreCase);
     Place? separator;
@@ -99,6 +99,9 @@ sealed class DockRenderer : IDisposable
         surfaces = new SurfaceFactory(compositor);
     }
 
+    /// <summary>Takes effect at the next Build.</summary>
+    public void SetTheme(Theme value) => theme = value;
+
     public void MovePointer(float x) => pointer.InsertScalar("MouseX", x);
 
     public void SetMagnified(bool on, bool animate)
@@ -120,7 +123,12 @@ sealed class DockRenderer : IDisposable
         brush.Stretch = CompositionStretch.Uniform;
     }
 
-    public void ForgetIcons() { foreach (var b in icons.Values) b.Dispose(); icons.Clear(); }
+    /// <summary>Drops the icons of apps that are not in the dock.</summary>
+    public void ForgetIconsExcept(IEnumerable<string> targets)
+    {
+        foreach (string gone in icons.Keys.Except(targets, StringComparer.OrdinalIgnoreCase).ToList())
+            if (icons.Remove(gone, out var brush)) brush.Dispose();
+    }
 
     /// <summary>Draws the dock for these items. Items that were already there slide to their new places.</summary>
     /// <param name="left">The window's left edge on the screen.</param>

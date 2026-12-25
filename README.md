@@ -14,7 +14,8 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Right-click an app to pin or unpin it
 - **Start with Windows**, in the right-click menu (off by default)
 - App names above the icon under the pointer
-- One theme, Opal
+- Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once
+- Export your pinned apps and theme as a profile, and import one
 
 OpalShell sits above the Windows taskbar and doesn't change it.
 
@@ -29,11 +30,12 @@ dotnet run --project src/OpalShell.App -c Release
 To close it, right-click the dock and choose **Quit OpalShell**, or run `OpalShell.exe --quit`.
 
 ## Settings
-Restart OpalShell after changing a file by hand.
+Restart OpalShell after changing `settings.json` by hand.
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use a program's path, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell.
-- **Theme:** `themes\opal.json` next to `OpalShell.exe`: sizes, colours, magnification and animation speed.
+- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. It appears in the **Theme** menu. After an edit, choose it again to see the change.
+- **Profiles:** right-click and choose **Profile**. A profile is one file with your pinned apps and theme. Importing replaces both, after saving your current setup to `%APPDATA%\OpalShell\before-import.json`; import that file to go back. Apps that aren't installed are left out, and so are network paths, for safety.
 - **Another settings folder:** start with `--data <folder>`, useful for testing.
 - **Log:** `%LOCALAPPDATA%\OpalShell\opalshell.log`
 
