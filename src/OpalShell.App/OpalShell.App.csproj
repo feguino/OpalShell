@@ -6,6 +6,7 @@
     <AssemblyName>OpalShell</AssemblyName>
     <RootNamespace>OpalShell.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\logo\opalshell.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages> <!-- leaves out .NET's own translated messages -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun> <!-- compiled before it is shipped, so it starts faster -->

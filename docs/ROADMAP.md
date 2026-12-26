@@ -20,7 +20,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | Not started |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
 
-**Next up:** finish the open tasks in phase 2, then add the app icons (phase 3).
+**Next up:** finish the open tasks in phase 2, then clear the icon set for publishing (phase 3).
 
 ## Phase 1: Foundation
 
@@ -61,7 +61,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Switch themes live.** Opal (dark) and Pearl (light), from the right-click menu.
 - [x] **Support your own themes.** Theme files in the user's folder appear in the menu. They hold only sizes, colours and timing, never code.
 - [x] **Export and import profiles.** Pinned apps and theme in one file, with a backup before each import and unsafe paths left out.
-- [ ] **Add the app icon.** One logo for `OpalShell.exe`, the installer and the README. The program has no icon of its own yet.
+- [x] **Add the app icon.** One logo for `OpalShell.exe`, its Settings window and the README: a shell in the colours of an opal, in `logo/`.
 - [x] **Show the icon set in the Dock.** Match each image to its app, prefer a light or dark version that suits the theme, and use the app's normal icon when there is no match. `icons/icons.json` lists which apps each image is for.
 - [ ] **Clear the icon set for publishing.** Record where each image comes from and its licence, and replace any that can't be shared. Some, such as `explorer`, `settings` and `store`, are Apple's artwork, which the plan rules out. Until then, published packages leave the images out.
 - [ ] **Add light and dark versions.** Optional second versions in `icons/light` and `icons/dark`, which are empty today.
@@ -135,7 +135,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 **Done when:** a signed OpalShell installs, updates and uninstalls cleanly on a PC that has never had it.
 
-- [ ] **Write the installer.** Installs for the current user without administrator rights. Uninstalling removes the startup entry and asks whether to keep settings.
+- [ ] **Write the installer.** Installs for the current user without administrator rights, and uses the icon in `logo/`. Uninstalling removes the startup entry and asks whether to keep settings.
 - [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
 - [ ] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. The workflow is written; tick this once it has made a draft release on GitHub.
 - [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. This would be OpalShell's only network use.

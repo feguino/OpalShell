@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img">
+  <title>OpalShell</title>
+  <!-- For 32 pixels and more. The smaller sizes have their own drawings, without the tile. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#DEE2EC"/></linearGradient>
+    <linearGradient id="orange" x1=".75" y1=".1" x2=".3" y2="1"><stop stop-color="#F9A54C"/><stop offset=".35" stop-color="#FDBB74"/><stop offset="1" stop-color="#FF7A66"/></linearGradient>
+    <linearGradient id="pink" x1=".1" y1=".7" x2="1" y2=".8"><stop stop-color="#DB62AC"/><stop offset=".5" stop-color="#FB7DB6"/><stop offset="1" stop-color="#FB6A8E"/></linearGradient>
+    <linearGradient id="purple" x1=".1" y1=".6" x2=".85" y2="0"><stop stop-color="#A58AFA"/><stop offset=".5" stop-color="#AB7BEE"/><stop offset="1" stop-color="#8459D8"/></linearGradient>
+    <linearGradient id="indigo" x1="0" y1=".6" x2="1" y2=".4"><stop stop-color="#7089FF"/><stop offset="1" stop-color="#2F5BEA"/></linearGradient>
+    <linearGradient id="blue" x1=".15" y1=".2" x2=".9" y2=".9"><stop stop-color="#52BAFF"/><stop offset="1" stop-color="#0C84EA"/></linearGradient>
+    <linearGradient id="cyan" x1=".15" y1=".55" x2=".95" y2=".75"><stop stop-color="#06CFF6"/><stop offset=".4" stop-color="#1CD9FB"/><stop offset="1" stop-color="#6BEBFF"/></linearGradient>
+    <linearGradient id="green" x1=".1" y1=".4" x2="1" y2=".75"><stop stop-color="#1FC9A5"/><stop offset="1" stop-color="#78E596"/></linearGradient>
+  </defs>
+  <path fill="url(#tile)" stroke="#1B2340" stroke-opacity=".12" d="M90 .5H166C226 .5 255.5 30 255.5 90V166C255.5 226 226 255.5 166 255.5H90C30 255.5 .5 226 .5 166V90C.5 30 30 .5 90 .5Z"/>
+  <g transform="translate(128 128) scale(.247) translate(-622 -628)">
+    <path fill="url(#orange)" d="M640 703C715 703 760 765 856 776C861 777 862 780 861 785C842 868 785 938 722 970C695 982 672 970 655 948C590 868 562 820 570 768C571 757 578 751 588 748C606 741 620 727 628 710C630 705 634 703 640 703Z"/>
+    <path fill="url(#pink)" d="M494 728C503 725 510 726 517 731C530 740 543 745 560 746C534 832 566 895 657 984C661 989 660 994 654 996C620 1010 585 1017 542 1017C440 1017 374 975 374 910C375 825 420 752 494 728Z"/>
+    <path fill="url(#purple)" d="M410 640C445 640 468 645 480 652C486 656 485 662 485 670C486 684 490 696 495 706C496 710 494 712 490 713C400 745 340 840 364 947C365 953 361 955 356 952C285 910 221 825 221 765C221 720 310 640 410 640Z"/>
+    <path fill="url(#indigo)" d="M324 460C430 460 514 545 514 600C512 622 496 637 478 634C380 606 280 640 222 721C217 728 211 728 208 721C190 670 190 560 236 496C252 472 285 460 324 460Z"/>
+    <path fill="url(#blue)" d="M470 288C545 288 590 380 589 480C588 545 572 588 543 588C530 588 525 580 518 568C460 475 380 432 284 444C273 445 270 438 274 430C315 350 405 288 470 288Z"/>
+    <path fill="url(#cyan)" d="M514 254C580 232 734 226 816 295C826 303 831 311 834 322C858 402 806 556 632 625C626 627 621 626 616 621C605 609 594 602 578 598C574 594 576 590 580 583C622 490 626 350 514 275C506 269 505 258 514 254Z"/>
+    <path fill="url(#green)" d="M868 337C962 420 1043 565 1043 690C1043 735 1005 758 935 758C820 758 745 686 645 685C638 685 636 682 636 676C636 668 636 663 635 657C634 649 637 645 644 642C818 572 880 432 855 344C852 333 859 329 868 337Z"/>
+  </g>
+</svg>

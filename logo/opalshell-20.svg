@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img">
+  <title>OpalShell</title>
+  <!-- For 20 pixels: the shell of opalshell.svg without its tile. One outline and wider, even gaps keep the edges clean, and its sides fall on whole pixels. -->
+  <defs>
+    <linearGradient id="orange" x1=".75" y1=".1" x2=".3" y2="1"><stop stop-color="#F9A54C"/><stop offset=".35" stop-color="#FDBB74"/><stop offset="1" stop-color="#FF7A66"/></linearGradient>
+    <linearGradient id="pink" x1=".1" y1=".7" x2="1" y2=".8"><stop stop-color="#DB62AC"/><stop offset=".5" stop-color="#FB7DB6"/><stop offset="1" stop-color="#FB6A8E"/></linearGradient>
+    <linearGradient id="purple" x1=".1" y1=".6" x2=".85" y2="0"><stop stop-color="#A58AFA"/><stop offset=".5" stop-color="#AB7BEE"/><stop offset="1" stop-color="#8459D8"/></linearGradient>
+    <linearGradient id="indigo" x1="0" y1=".6" x2="1" y2=".4"><stop stop-color="#7089FF"/><stop offset="1" stop-color="#2F5BEA"/></linearGradient>
+    <linearGradient id="blue" x1=".15" y1=".2" x2=".9" y2=".9"><stop stop-color="#52BAFF"/><stop offset="1" stop-color="#0C84EA"/></linearGradient>
+    <linearGradient id="cyan" x1=".15" y1=".55" x2=".95" y2=".75"><stop stop-color="#06CFF6"/><stop offset=".4" stop-color="#1CD9FB"/><stop offset="1" stop-color="#6BEBFF"/></linearGradient>
+    <linearGradient id="green" x1=".1" y1=".4" x2="1" y2=".75"><stop stop-color="#1FC9A5"/><stop offset="1" stop-color="#78E596"/></linearGradient>
+  </defs>
+  <g transform="translate(0 12.80) scale(.3001 0.2958) translate(-190 -238)">
+    <mask id="gaps" maskUnits="userSpaceOnUse" x="150" y="200" width="940" height="880">
+      <path fill="#fff" d="M862 778C835 880 725 1017 542 1017C350 1017 190 830 190 610C190 400 390 238 615 238C850 238 1043 480 1043 690C1043 735 1005 758 935 758C905 758 880 765 862 778Z"/>
+      <path fill="none" stroke="#000" stroke-width="38" d="M560 670L638 694C730 694 790 748 880 772L960 790M560 670L562 745C545 830 585 895 668 978L710 1040M560 670L510 715C410 745 354 830 368 950L372 1050M560 670L490 643C400 612 290 640 214 744L160 810M560 670L525 590C475 490 390 440 262 466L180 480M560 670L575 600C622 480 612 350 505 270L430 210M560 670L628 637C815 565 875 410 838 312L800 220"/>
+      <circle cx="560" cy="670" r="70"/>
+    </mask>
+    <g mask="url(#gaps)">
+      <path fill="url(#orange)" d="M560 670L638 694C730 694 790 748 880 772L960 790L900 1060H710L668 978C585 895 545 830 562 745Z"/>
+      <path fill="url(#pink)" d="M560 670L562 745C545 830 585 895 668 978L710 1040L700 1070H372V1050L368 950C354 830 410 745 510 715Z"/>
+      <path fill="url(#purple)" d="M560 670L510 715C410 745 354 830 368 950L372 1060H150L160 810L214 744C290 640 400 612 490 643Z"/>
+      <path fill="url(#indigo)" d="M560 670L490 643C400 612 290 640 214 744L160 810V470L262 466C390 440 475 490 525 590Z"/>
+      <path fill="url(#blue)" d="M560 670L525 590C475 490 390 440 262 466L160 470V210H430L505 270C612 350 622 480 575 600Z"/>
+      <path fill="url(#cyan)" d="M560 670L575 600C622 480 612 350 505 270L430 210H800L838 312C875 410 815 565 628 637Z"/>
+      <path fill="url(#green)" d="M560 670L628 637C815 565 875 410 838 312L800 210H1070V800L960 790L880 772C790 748 730 694 638 694Z"/>
+    </g>
+  </g>
+</svg>

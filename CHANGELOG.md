@@ -8,6 +8,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 
 ### Added
 
+- A logo: a shell in the colours of an opal. It is the icon of `OpalShell.exe` and its Settings window.
 - Dock with pinned and running apps, marks for running and active apps, and magnification.
 - Click to open an app, bring it to the front, minimise it or go to its next window.
 - Drag to reorder and pin, and pin or unpin from the right-click menu.

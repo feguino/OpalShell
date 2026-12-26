@@ -1,3 +1,5 @@
+<img src="logo/opalshell.svg" width="96" alt="">
+
 # OpalShell
 
 A fast, customisable dock for Windows 11. Free and open source.
@@ -89,6 +91,7 @@ OpalShell makes no network connections.
 | Folder | Contains |
 |---|---|
 | `languages` | All text that people see, one file for each language |
+| `logo` | The logo, and the icon made from it |
 | `src/OpalShell.Core` | Layout, dock items, settings, themes and languages. No Windows calls. |
 | `src/OpalShell.Platform` | Windows APIs: open windows, window events, icons |
 | `src/OpalShell.Settings` | The Settings window |
@@ -103,4 +106,4 @@ OpalShell makes no network connections.
 - [Plan](docs/PLAN.md): goals, design and measurements
 
 ## Licence
-[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md). The logo was designed for OpalShell with ChatGPT, then redrawn as SVG.
