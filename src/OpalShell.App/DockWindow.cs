@@ -118,9 +118,15 @@ sealed class DockWindow : IDisposable
         FollowPointer();
     }
 
-    void LoadIcon(string target, IconStyle style) => shell.Run(() =>
+    void LoadIcon(string target, IconStyle style)
     {
-        IconImage? image = style.UseSet ? FromSet(target, style) : null;
+        string? chosen = preferences.ChosenIcon(target);
+        shell.Run(() => LoadIcon(target, style, chosen));
+    }
+
+    void LoadIcon(string target, IconStyle style, string? chosen)
+    {
+        IconImage? image = FromFile(chosen, style) ?? (style.UseSet ? FromFile(icons.Find(target, style.Dark), style) : null);
         try { image ??= ShellIcon.Load(target, style.Pixels); }
         catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -128,17 +134,49 @@ sealed class DockWindow : IDisposable
             image = ShellIcon.Load(Path.Combine(Environment.SystemDirectory, "cmd.exe"), style.Pixels); // a plain stand-in
         }
         queue.TryEnqueue(() => Guard(() => { if (!disposed && style == iconStyle) renderer.SetIcon(target, image); }));
-    });
+    }
 
-    IconImage? FromSet(string target, IconStyle style)
+    static IconImage? FromFile(string? file, IconStyle style)
     {
-        if (icons.Find(target, style.Dark) is not { } file) return null;
+        if (file == null) return null;
         try { return ImageFile.Load(file, style.Pixels); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Write($"icon {file}: {ex.Message}");
-            return null; // the app's own icon
+            return null; // the next best icon
         }
+    }
+
+    void ChooseIcon(string target)
+    {
+        string? path = null;
+        WithFile(() => path = Dialogs.OpenPicture(hwnd, "Choose an icon"));
+        if (path == null) return;
+        shell.Run(() =>
+        {
+            string? name = null, problem = null;
+            try
+            {
+                ImageFile.Load(path, 64); // refuses what can't be shown
+                name = preferences.CopyIcon(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = ex.Message; }
+            queue.TryEnqueue(() => Guard(() =>
+            {
+                if (disposed) return;
+                if (name != null) { UseIcon(target, name); return; }
+                Log.Write($"icon {path}: {problem}");
+                Dialogs.Error(hwnd, problem!);
+            }));
+        });
+    }
+
+    /// <param name="name">The chosen picture, or null for the original icon.</param>
+    void UseIcon(string target, string? name)
+    {
+        IReadOnlyList<string> app = model.SameApp(target);
+        preferences.ChooseIcon(app, name);
+        foreach (string t in app.Where(renderer.HasIcon)) LoadIcon(t, iconStyle);
     }
 
     /// <summary>Finds the app's name and, for a desktop app pinned from the Start menu, its program.</summary>
@@ -363,6 +401,8 @@ sealed class DockWindow : IDisposable
         if (target != null)
         {
             AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
+            AppendMenuW(menu, 0, 9, "Choose icon...");
+            if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, "Use original icon");
             AppendMenuW(menu, 0x800, 0, ""); // separator
         }
         IReadOnlyList<ThemeEntry> themes = preferences.Themes;
@@ -390,6 +430,8 @@ sealed class DockWindow : IDisposable
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
+        if (chosen == 9) ChooseIcon(target!);
+        if (chosen == 10) UseIcon(target!, null);
         if (chosen == 8)
         {
             preferences.SetIconSet(!preferences.IconSet);

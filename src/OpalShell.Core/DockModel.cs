@@ -47,6 +47,13 @@ public sealed class DockModel(IEnumerable<string> pins)
         return Compose();
     }
 
+    /// <summary>Every known target for the same app: its program, and the Start menu targets that start it.</summary>
+    public IReadOnlyList<string> SameApp(string target)
+    {
+        string program = programs.GetValueOrDefault(target, target);
+        return programs.Where(p => Same.Equals(p.Value, program)).Select(p => p.Key).Append(program).Append(target).Distinct(Same).ToList();
+    }
+
     /// <summary>Gives every window to an item. Needed whenever the windows, pins or programs change.</summary>
     void Assign()
     {

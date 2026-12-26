@@ -27,6 +27,8 @@ public sealed record Settings
     public bool IconSet { get; init; } = true;
     /// <summary>Show an app's windows when the pointer rests on it.</summary>
     public bool Previews { get; init; } = true;
+    /// <summary>Pictures chosen for single apps: the app, written like a pin, and a file name in "chosen-icons".</summary>
+    public IReadOnlyDictionary<string, string> Icons { get; init; } = new Dictionary<string, string>();
     /// <summary>Exe paths (environment variables allowed) or "shell:AppsFolder\{app id}".</summary>
     public IReadOnlyList<string> Pins { get; init; } =
     [
@@ -50,7 +52,7 @@ public sealed record Settings
             {
                 Settings s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json.Options) ?? throw new JsonException("The file is empty.");
                 if (s.Version > CurrentVersion) throw new JsonException($"Version {s.Version} is newer than this OpalShell understands.");
-                return s with { Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal", Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList() };
+                return s with { Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal", Icons = s.Icons ?? new Dictionary<string, string>(), Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList() };
             }
             catch (JsonException ex)
             {

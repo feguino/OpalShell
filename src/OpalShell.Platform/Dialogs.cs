@@ -5,23 +5,25 @@ namespace OpalShell.Platform;
 /// <summary>Windows' own file and message dialogs. They return when closed; the owner keeps drawing meanwhile.</summary>
 public static class Dialogs
 {
-    const string Filter = "OpalShell profile (*.json)\0*.json\0\0";
+    const string Profiles = "OpalShell profile (*.json)\0*.json\0\0";
+    const string Pictures = "Pictures\0*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp;*.gif\0\0";
 
     /// <returns>The chosen file, or null if cancelled.</returns>
-    public static string? Save(nint owner, string title, string name) => Ask(owner, title, name, true);
-    public static string? Open(nint owner, string title) => Ask(owner, title, "", false);
+    public static string? Save(nint owner, string title, string name) => Ask(owner, title, name, true, Profiles);
+    public static string? Open(nint owner, string title) => Ask(owner, title, "", false, Profiles);
+    public static string? OpenPicture(nint owner, string title) => Ask(owner, title, "", false, Pictures);
 
     public static void Error(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x10);
     public static bool Confirm(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x20 | 1) == 1; // OK or Cancel
 
-    static string? Ask(nint owner, string title, string name, bool save)
+    static string? Ask(nint owner, string title, string name, bool save, string filter)
     {
         const int max = 4096;
         nint buffer = Marshal.AllocHGlobal(max * 2);
         try
         {
             Marshal.Copy((name + "\0").ToCharArray(), 0, buffer, name.Length + 1);
-            var o = new OPENFILENAME { Size = Marshal.SizeOf<OPENFILENAME>(), Owner = owner, Filter = Filter, File = buffer, MaxFile = max, Title = title, DefaultExtension = "json" };
+            var o = new OPENFILENAME { Size = Marshal.SizeOf<OPENFILENAME>(), Owner = owner, Filter = filter, File = buffer, MaxFile = max, Title = title, DefaultExtension = save ? "json" : null };
             // Explorer style, keep the current folder, path must exist; then ask before replacing, or the file must exist.
             o.Flags = 0x80000 | 0x8 | 0x800 | (save ? 0x2 : 0x1000) | 0x4;
             if (save ? GetSaveFileNameW(ref o) : GetOpenFileNameW(ref o)) return Marshal.PtrToStringUni(buffer);
@@ -36,7 +38,7 @@ public static class Dialogs
     {
         public int Size; public nint Owner, Instance; public string Filter; public nint CustomFilter; public int MaxCustomFilter, FilterIndex;
         public nint File; public int MaxFile; public nint FileTitle; public int MaxFileTitle; public string? InitialFolder; public string Title;
-        public int Flags; public short FileOffset, FileExtension; public string DefaultExtension; public nint CustomData, Hook, Template, Reserved;
+        public int Flags; public short FileOffset, FileExtension; public string? DefaultExtension; public nint CustomData, Hook, Template, Reserved;
         public int Reserved2, FlagsEx;
     }
 

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace OpalShell.Core;
 
 /// <summary>The user's current choices, saved as they change.</summary>
@@ -10,6 +12,7 @@ public sealed class Preferences
     readonly ThemeStore themes;
     readonly Func<bool> windowsIsLight;
     string lightTheme, darkTheme; // the last of each kind that was used
+    readonly Dictionary<string, string> chosenIcons = new(Same); // app -> file name
     Dictionary<string, string> written = []; // full path -> as written, so "%ProgramFiles%" stays as it is
 
     public string ThemeId { get; private set; }
@@ -21,6 +24,7 @@ public sealed class Preferences
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
     public IReadOnlyList<ThemeEntry> Themes => themes.List();
+    string IconFolder => Path.Combine(folder, "chosen-icons");
     /// <summary>What was in use before the last import, as a profile.</summary>
     public string BackupFile => Path.Combine(folder, "before-import.json");
 
@@ -32,6 +36,8 @@ public sealed class Preferences
         Settings settings = Settings.Load(file, log);
         Remember(settings.Pins);
         (Previews, IconSet) = (settings.Previews, settings.IconSet);
+        foreach (var (app, name) in settings.Icons)
+            if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
         ThemeId = settings.Theme;
         Theme = themes.TryLoad(ThemeId) ?? new Theme();
         (MatchWindows, lightTheme, darkTheme) = (settings.MatchWindows, settings.LightTheme, settings.DarkTheme);
@@ -84,6 +90,38 @@ public sealed class Preferences
     {
         IconSet = on;
         Save(s => s with { IconSet = on });
+    }
+
+    /// <summary>The picture the user chose for this app, or null.</summary>
+    public string? ChosenIcon(string app) => chosenIcons.TryGetValue(app, out string? name) ? Path.Combine(IconFolder, name) : null;
+
+    /// <summary>Copies a picture into the settings folder, so it stays if the original is moved. Any thread may call it.</summary>
+    /// <returns>The name to give to <see cref="ChooseIcon"/>.</returns>
+    public string CopyIcon(string path)
+    {
+        byte[] picture = File.ReadAllBytes(path);
+        string name = Convert.ToHexString(SHA256.HashData(picture))[..16].ToLowerInvariant() + Path.GetExtension(path).ToLowerInvariant();
+        Directory.CreateDirectory(IconFolder);
+        File.WriteAllBytes(Path.Combine(IconFolder, name), picture);
+        return name;
+    }
+
+    /// <param name="app">Every target that stands for the app.</param>
+    /// <param name="name">From <see cref="CopyIcon"/>, or null to go back to the original icon.</param>
+    public void ChooseIcon(IReadOnlyCollection<string> app, string? name)
+    {
+        List<string> old = app.Select(a => chosenIcons.GetValueOrDefault(a)).OfType<string>().ToList();
+        foreach (string a in app)
+            if (name == null) chosenIcons.Remove(a); else chosenIcons[a] = name;
+        Save(s =>
+        {
+            var icons = s.Icons.Where(i => !app.Contains(Environment.ExpandEnvironmentVariables(i.Key), Same)).ToDictionary();
+            if (name != null) foreach (string a in app) icons[a] = name;
+            return s with { Icons = icons };
+        });
+        foreach (string unused in old.Except(chosenIcons.Values, Same))
+            try { File.Delete(Path.Combine(IconFolder, unused)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log($"old icon {unused}: {ex.Message}"); }
     }
 
     public void SetPreviews(bool on)
