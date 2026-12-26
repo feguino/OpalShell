@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices.WindowsRuntime;
+using OpalShell.Core;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 
@@ -16,7 +17,7 @@ public static class ImageFile
     /// <exception cref="IOException">The file can't be read as a picture.</exception>
     public static IconImage Load(string path, int size)
     {
-        if (new FileInfo(path).Length > MaxBytes) throw new IOException("The picture's file is larger than 16 MB.");
+        if (new FileInfo(path).Length > MaxBytes) throw new IOException(Words.Of("error.picture.file", MaxBytes >> 20));
         byte[] file = File.ReadAllBytes(path);
         try
         {
@@ -27,7 +28,7 @@ public static class ImageFile
             BitmapFrame frame = decoder.GetFrameAsync(0).AsTask().GetAwaiter().GetResult();
             for (uint i = 1; i < decoder.FrameCount; i++) // an .ico holds several sizes
                 if (decoder.GetFrameAsync(i).AsTask().GetAwaiter().GetResult() is var other && other.PixelWidth > frame.PixelWidth) frame = other;
-            if (frame.PixelWidth is 0 or > MaxSide || frame.PixelHeight is 0 or > MaxSide) throw new IOException($"The picture is larger than {MaxSide} x {MaxSide} pixels.");
+            if (frame.PixelWidth is 0 or > MaxSide || frame.PixelHeight is 0 or > MaxSide) throw new IOException(Words.Of("error.picture.size", MaxSide));
 
             // Find the visible part in a small copy, then draw only that part at the size needed.
             // Oriented: a photo taken with the camera on its side is turned upright.
@@ -45,7 +46,7 @@ public static class ImageFile
                 Array.Copy(cut, row * cutWidth * 4, square, ((row + fromY - y) * size + fromX - x) * 4, cutWidth * 4);
             return new IconImage(size, size, square);
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException) { throw new IOException($"{Path.GetFileName(path)} is not a picture Windows can read.", ex); }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException) { throw new IOException(Words.Of("error.picture", Path.GetFileName(path)), ex); }
     }
 
     static byte[] Pixels(BitmapFrame frame, int width, int height, int x, int y, int cutWidth, int cutHeight)

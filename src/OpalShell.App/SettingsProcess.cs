@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using OpalShell.Core;
+using OpalShell.Platform;
 using OpalShell.SettingsUI;
 using static OpalShell.Platform.Native;
 
@@ -24,8 +25,8 @@ static class SettingsProcess
 
     /// <summary>Shows the window until it is closed.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)] // or WPF would be loaded into the Dock along with the caller
-    public static void Run(Preferences preferences, bool hasIcons, bool menuBar) =>
-        SettingsWindow.Run(preferences, hasIcons, menuBar, () => Tell(DockWindow.SettingsChanged, 0, 0),
+    public static void Run(Preferences preferences, LanguageStore languages, bool hasIcons, bool menuBar) =>
+        SettingsWindow.Run(preferences, languages, hasIcons, menuBar, () => Tell(DockWindow.SettingsChanged, 0, 0),
             (measure, value) => Tell(DockWindow.TryOut, (nint)measure, (nint)Math.Round(value * 1000)), Log.Write);
 
     static void Tell(uint message, nint w, nint l)
@@ -38,7 +39,7 @@ static class SettingsProcess
     {
         get
         {
-            nint window = FindWindowW(null, SettingsWindow.WindowTitle);
+            nint window = WindowMark.Find(SettingsWindow.Mark);
             if (window == 0) return 0;
             GetWindowThreadProcessId(window, out uint pid);
             try

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using OpalShell.Core;
 
 namespace OpalShell.Platform;
 
@@ -48,7 +49,7 @@ public static class Launcher
                 catch (Exception ex) when (ex is COMException or ArgumentException or UnauthorizedAccessException) { throw new IOException(ex.Message, ex); }
                 finally { Marshal.ReleaseComObject(items); }
             }
-        throw new IOException(extension == "" ? "This app can't open folders or files without an extension." : $"This app can't open {extension} files.");
+        throw new IOException(extension == "" ? Words.Of("error.folders") : Words.Of("error.files", extension));
     }
 
     // The unused methods hold their place in the interfaces.

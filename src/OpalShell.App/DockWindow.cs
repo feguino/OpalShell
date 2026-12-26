@@ -75,7 +75,7 @@ sealed class DockWindow : IDisposable, IReadable
             if (RegisterClassExW(cls) == 0) throw new Win32Exception();
             registered = true;
         }
-        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP, ClassName, "OpalShell Dock", WS_POPUP, 0, 0, 1, 1, 0, 0, instance, 0);
+        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP, ClassName, "OpalShell", WS_POPUP, 0, 0, 1, 1, 0, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         open[hwnd] = this;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
@@ -145,10 +145,10 @@ sealed class DockWindow : IDisposable, IReadable
         SetWindowPos(hwnd, 0, work.X, work.Y, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that screen's
         double scale = GetDpiForWindow(hwnd) / 96.0;
         int pins = model.Pins.Count, others = model.Items.Count - pins;
-        geometry = DockGeometry.Create(theme, pins, others, scale, preferences.Position, preferences.AutoHide);
+        geometry = DockGeometry.Create(theme, pins, others, scale, preferences.Position, preferences.AutoHide, Words.RightToLeft);
         double room = geometry.Upright ? work.Height : work.Width;
         if (geometry.Width > room) // too many apps: shrink everything to fit
-            geometry = DockGeometry.Create(theme, pins, others, scale * room / geometry.Width * 0.99, preferences.Position, preferences.AutoHide);
+            geometry = DockGeometry.Create(theme, pins, others, scale * room / geometry.Width * 0.99, preferences.Position, preferences.AutoHide, Words.RightToLeft);
 
         Box at = geometry.OnScreen(work);
         placed = new RECT { Left = at.X, Top = at.Y, Right = at.Right, Bottom = at.Bottom };
@@ -160,7 +160,7 @@ sealed class DockWindow : IDisposable, IReadable
         // In a new style every icon is loaded again; the old ones stay visible until then.
         List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();
         if (style != iconStyle) { iconStyle = style; renderer.ForgetIconsExcept(targets); }
-        renderer.Build(geometry, model.Items, geometry.Upright ? at.Y : at.X, Animations);
+        renderer.Build(geometry, model.Items, geometry.Upright ? at.Y : geometry.Mirrored ? -at.Right : at.X, Animations);
         if (tucked) { renderer.Slide(HiddenBy, false); renderer.Rest(); }
         WatchBin();
         foreach (string t in missing) { LoadIcon(t, style); LoadDetails(t); }
@@ -201,7 +201,7 @@ sealed class DockWindow : IDisposable, IReadable
     void ChooseIcon(string target)
     {
         string? path = null;
-        WithFile(() => path = Dialogs.OpenPicture(hwnd, "Choose an icon"));
+        WithFile(() => path = Dialogs.OpenPicture(hwnd, Words.Of("dialog.icon")));
         if (path == null) return;
         shell.Run(() =>
         {
@@ -321,7 +321,7 @@ sealed class DockWindow : IDisposable, IReadable
     nint cameFrom;
     object? access; // an ItemsAccess, once a screen reader has asked
 
-    public string Title => "OpalShell Dock";
+    public string Title => Words.Of("dock.title");
     public IReadOnlyList<string> Targets => model.Items.Select(i => i.Target).ToList();
     bool Enlarged => hovering || showingOff || Focused != null;
 
@@ -378,6 +378,7 @@ sealed class DockWindow : IDisposable, IReadable
         if (count == 0) return false;
         bool ctrl = GetKeyState(0x11) < 0;
         if (key == 9) key = GetKeyState(0x10) < 0 ? 0x25 : 0x27; // Tab, or back with Shift
+        else if (geometry.Mirrored && key is 0x25 or 0x27) key = 0x4C - key; // the first item is at the right
         switch (key)
         {
             case 0x25 or 0x26 or 0x27 or 0x28: // left, up, right, down
@@ -408,9 +409,9 @@ sealed class DockWindow : IDisposable, IReadable
     public string Describe(string target)
     {
         string name = names.GetValueOrDefault(target, Path.GetFileNameWithoutExtension(target));
-        if (PinTarget.IsBin(target)) return $"{name} - {(binEmpty ? "empty" : "contains files")}";
-        string text = (model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Count ?? 0) switch { 0 => name, 1 => $"{name} - 1 running window", var n => $"{name} - {n} running windows" };
-        return !badges.TryGetValue(target, out Badge badge) ? text : badge.Count > 0 ? $"{text}, {badge.Text} unread" : $"{text}, asks for attention";
+        if (PinTarget.IsBin(target)) return Words.Of(binEmpty ? "dock.bin.empty" : "dock.bin.full", name);
+        string text = (model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Count ?? 0) switch { 0 => name, 1 => Words.Of("dock.window", name), var n => Words.Of("dock.windows", name, n) };
+        return !badges.TryGetValue(target, out Badge badge) ? text : badge.Count > 0 ? Words.Of("dock.unread", text, badge.Text) : Words.Of("dock.attention", text);
     }
 
     /// <summary>Where an item is on the screen, at its normal size.</summary>
@@ -623,10 +624,10 @@ sealed class DockWindow : IDisposable, IReadable
         string target = model.Items[item].Target;
         if (PinTarget.IsBin(target))
         {
-            renderer.ShowLabel(target, "Move to Recycle Bin", Animations);
+            renderer.ShowLabel(target, Words.Of("dock.recycle"), Animations);
             return DropKind.Recycle;
         }
-        renderer.ShowLabel(target, $"Open with {names.GetValueOrDefault(target, "this app")}", Animations);
+        renderer.ShowLabel(target, Words.Of("dock.openWith", names.GetValueOrDefault(target) ?? Words.Of("app.this")), Animations);
         return DropKind.Open;
     }
 
@@ -727,11 +728,11 @@ sealed class DockWindow : IDisposable, IReadable
         {
             string reason = ex is Win32Exception w ? new Win32Exception(w.NativeErrorCode).Message : ex.Message;
             Log.Write($"could not open {what}: {reason}");
-            queue.TryEnqueue(() => { if (!disposed) Dialogs.Error(hwnd, $"This could not be opened:\n{what}\n\n{reason}"); });
+            queue.TryEnqueue(() => { if (!disposed) Dialogs.Error(hwnd, Words.Of("error.open", what, reason)); });
         }
     });
 
-    const int FirstPosition = 50, FirstScreen = 60, FirstTheme = 100; // menu ids from here on are positions, screens and themes
+    const int FirstPosition = 50, FirstScreen = 60, FirstTheme = 100, FirstLanguage = 1000; // menu ids from here on are positions, screens, themes and languages
 
     const int FirstWindow = 30, MaxWindows = 15; // menu ids for an app's windows
 
@@ -748,68 +749,76 @@ sealed class DockWindow : IDisposable, IReadable
             for (int i = 0; i < windows.Count; i++)
                 if (PreviewWindow.Title(windows[i]) is { Length: > 0 } title) AppendMenuW(menu, 0, FirstWindow + i, (title.Length > 60 ? title[..60] + "..." : title).Replace("&", "&&"));
             if (windows.Count > 0) AppendMenuW(menu, 0x800, 0, "");
-            AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
-            if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, "Empty Recycle Bin..."); // 1: greyed
-            AppendMenuW(menu, 0, 9, "Choose icon...");
-            if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, "Use original icon");
+            AppendMenuW(menu, 0, 2, Words.Of(pinned ? "menu.unpin" : "menu.pin"));
+            if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, Words.Of("menu.emptyBin")); // 1: greyed
+            AppendMenuW(menu, 0, 9, Words.Of("menu.chooseIcon"));
+            if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, Words.Of("menu.originalIcon"));
             AppendMenuW(menu, 0x800, 0, ""); // separator
         }
         nint addMenu = CreatePopupMenu(); // destroyed with the main menu, like the others below
-        AppendMenuW(addMenu, 0, 12, "File...");
-        AppendMenuW(addMenu, 0, 13, "Folder...");
-        AppendMenuW(addMenu, 0, 14, "Copied web link");
-        if (!model.Pins.Any(PinTarget.IsLauncher)) AppendMenuW(addMenu, 0, 20, "App launcher");
-        if (!model.Pins.Any(PinTarget.IsBin)) AppendMenuW(addMenu, 0, 16, "Recycle Bin");
-        AppendMenuW(menu, 0x10, addMenu, "Add to Dock"); // 0x10: submenu
+        AppendMenuW(addMenu, 0, 12, Words.Of("menu.add.file"));
+        AppendMenuW(addMenu, 0, 13, Words.Of("menu.add.folder"));
+        AppendMenuW(addMenu, 0, 14, Words.Of("menu.add.link"));
+        if (!model.Pins.Any(PinTarget.IsLauncher)) AppendMenuW(addMenu, 0, 20, Words.Of("menu.add.launcher"));
+        if (!model.Pins.Any(PinTarget.IsBin)) AppendMenuW(addMenu, 0, 16, Words.Of("menu.add.bin"));
+        AppendMenuW(menu, 0x10, addMenu, Words.Of("menu.add")); // 0x10: submenu
         IReadOnlyList<ThemeEntry> themes = preferences.Themes;
         nint themeMenu = CreatePopupMenu(), profileMenu = CreatePopupMenu();
-        AppendMenuW(themeMenu, preferences.MatchWindows ? 8u : 0, 7, "Match Windows");
+        AppendMenuW(themeMenu, preferences.MatchWindows ? 8u : 0, 7, Words.Of("menu.theme.match"));
         AppendMenuW(themeMenu, 0x800, 0, "");
-        for (int i = 0; i < themes.Count; i++)
+        for (int i = 0; i < Math.Min(themes.Count, FirstLanguage - FirstTheme); i++)
             AppendMenuW(themeMenu, themes[i].Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstTheme + i, themes[i].Name.Replace("&", "&&"));
-        AppendMenuW(profileMenu, 0, 4, "Export...");
-        AppendMenuW(profileMenu, 0, 5, "Import...");
-        AppendMenuW(menu, 0x10, themeMenu, "Theme");
-        AppendMenuW(menu, 0x10, profileMenu, "Profile");
-        if (icons.AnySet) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, "OpalShell icons");
+        AppendMenuW(profileMenu, 0, 4, Words.Of("menu.profile.export"));
+        AppendMenuW(profileMenu, 0, 5, Words.Of("menu.profile.import"));
+        AppendMenuW(menu, 0x10, themeMenu, Words.Of("menu.theme"));
+        AppendMenuW(menu, 0x10, profileMenu, Words.Of("menu.profile"));
+        if (icons.AnySet) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, Words.Of("menu.icons"));
         nint positionMenu = CreatePopupMenu();
-        foreach (DockPosition p in Enum.GetValues<DockPosition>()) AppendMenuW(positionMenu, preferences.Position == p ? 8u : 0, FirstPosition + (int)p, p.ToString());
-        AppendMenuW(menu, 0x10, positionMenu, "Position");
+        foreach (DockPosition p in Enum.GetValues<DockPosition>()) AppendMenuW(positionMenu, preferences.Position == p ? 8u : 0, FirstPosition + (int)p, PositionName(p));
+        AppendMenuW(menu, 0x10, positionMenu, Words.Of("menu.position"));
         List<string> screenIds = [Screen.MainScreen, Screen.AllScreens];
         if (Screens.List() is { Count: > 1 } screens)
         {
             nint screenMenu = CreatePopupMenu();
-            AddScreen("Main screen", 0);
-            AddScreen("All screens", 1);
+            AddScreen(Words.Of("screen.main"), 0);
+            AddScreen(Words.Of("screen.all"), 1);
             AppendMenuW(screenMenu, 0x800, 0, "");
             foreach (Screen s in screens.Take(FirstTheme - FirstScreen - 2))
             {
                 screenIds.Add(s.Id);
                 AddScreen(s.Name, screenIds.Count - 1);
             }
-            AppendMenuW(menu, 0x10, screenMenu, "Screen");
+            AppendMenuW(menu, 0x10, screenMenu, Words.Of("menu.screen"));
 
             void AddScreen(string name, int i) => AppendMenuW(screenMenu, screenIds[i].Equals(preferences.Screen, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstScreen + i, name);
         }
-        AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, "Hide automatically");
-        AppendMenuW(menu, preferences.HideTaskbar ? 8u : 0, 19, "Hide the Windows taskbar");
-        AppendMenuW(menu, preferences.MenuBar ? 8u : 0, 21, "Menu bar");
-        AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
-        AppendMenuW(menu, preferences.Badges ? 8u : 0, 18, "Badges");
+        AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, Words.Of("menu.hide"));
+        AppendMenuW(menu, preferences.HideTaskbar ? 8u : 0, 19, Words.Of("menu.taskbar"));
+        AppendMenuW(menu, preferences.MenuBar ? 8u : 0, 21, Words.Of("menu.bar"));
+        AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, Words.Of("menu.previews"));
+        AppendMenuW(menu, preferences.Badges ? 8u : 0, 18, Words.Of("menu.badges"));
+        List<LanguageEntry> languages = [new("", Words.Of("language.windows")), .. docks.Languages.List()];
+        nint languageMenu = CreatePopupMenu();
+        for (int i = 0; i < languages.Count; i++)
+        {
+            AppendMenuW(languageMenu, languages[i].Id.Equals(preferences.Language, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstLanguage + i, languages[i].Name.Replace("&", "&&"));
+            if (i == 0) AppendMenuW(languageMenu, 0x800, 0, "");
+        }
+        AppendMenuW(menu, 0x10, languageMenu, Words.Of("menu.language"));
         bool startup = Startup.Enabled;
-        AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
+        AppendMenuW(menu, startup ? 8u : 0, 3, Words.Of("menu.startup")); // 8: ticked
         AppendMenuW(menu, 0x800, 0, "");
-        AppendMenuW(menu, 0, 11, "Settings...");
-        AppendMenuW(menu, 0, 1, "Quit OpalShell");
+        AppendMenuW(menu, 0, 11, Words.Of("menu.settings"));
+        AppendMenuW(menu, 0, 1, Words.Of("menu.quit"));
         GetCursorPos(out POINT at);
         if (keys && model.Items.ToList().FindIndex(i => i.Target == target) is >= 0 and var index)
         {
             Box b = Bounds(index);
-            at = new POINT { X = preferences.Position == DockPosition.Left ? b.Right : b.X, Y = preferences.Position == DockPosition.Bottom ? b.Y : b.Bottom };
+            at = new POINT { X = preferences.Position == DockPosition.Left || geometry.Mirrored ? b.Right : b.X, Y = preferences.Position == DockPosition.Bottom ? b.Y : b.Bottom };
         }
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         menuOpen = true;
-        int chosen = TrackPopupMenu(menu, 0x100 | 0x20, at.X, at.Y, 0, hwnd, 0); // return the choice, open upwards
+        int chosen = ShowPopupMenu(menu, 0x20, at.X, at.Y, hwnd); // open upwards
         menuOpen = false;
         DestroyMenu(menu);
         if (chosen == 1) DestroyWindow(hwnd);
@@ -846,9 +855,9 @@ sealed class DockWindow : IDisposable, IReadable
             docks.ForEach(d => d.UsePreferences());
         }
         if (chosen == 11) docks.OpenSettings();
-        if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, "Add a file to the Dock"));
-        if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, "Add a folder to the Dock"));
-        if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException("Copy a web address first, such as https://example.com, then try again."));
+        if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, Words.Of("dialog.file")));
+        if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, Words.Of("dialog.folder")));
+        if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException(Words.Of("error.link")));
         if (chosen == 15) RecycleBin.Empty(hwnd);
         if (chosen == 16) Add(() => PinTarget.RecycleBin);
         if (chosen == 20) Add(() => PinTarget.Launcher);
@@ -864,12 +873,32 @@ sealed class DockWindow : IDisposable, IReadable
             preferences.SetMatchWindows(!preferences.MatchWindows);
             docks.ForEach(d => d.UsePreferences());
         }
+        if (chosen >= FirstLanguage)
+        {
+            preferences.SetLanguage(languages[chosen - FirstLanguage].Id);
+            docks.FollowLanguage();
+            return;
+        }
         if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) docks.ForEach(d => d.UsePreferences());
         if (chosen == 7 || chosen == 8 || chosen >= FirstTheme) docks.FollowMenuBar();
         if (chosen != 2) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
         Arrange();
         SavePins();
+    }
+
+    static string PositionName(DockPosition position) => position switch
+    {
+        DockPosition.Left => Words.Of("menu.position.left"), DockPosition.Right => Words.Of("menu.position.right"), _ => Words.Of("menu.position.bottom"),
+    };
+
+    /// <summary>The language has changed.</summary>
+    public void UseLanguage()
+    {
+        if (disposed) return;
+        names.Clear(); // a few of them are OpalShell's own
+        foreach (DockItem item in model.Items) LoadDetails(item.Target);
+        UsePreferences();
     }
 
     public bool HasPin(InstalledApp app) => model.PinOf(app.Target, app.Program) != null;
@@ -963,28 +992,29 @@ sealed class DockWindow : IDisposable, IReadable
 
     void ExportProfile() => WithFile(() =>
     {
-        if (Dialogs.Save(hwnd, "Export profile", "OpalShell profile.json") is { } path) preferences.Export(path);
+        if (Dialogs.Save(hwnd, Words.Of("profile.export"), Words.Of("profile.kind") + ".json") is { } path) preferences.Export(path);
     });
 
     void ImportProfile() => WithFile(() =>
     {
-        if (Dialogs.Open(hwnd, "Import profile") is not { } path) return;
-        if (new FileInfo(path).Length > 1 << 20) throw new JsonException("The file is too large to be a profile.");
+        if (Dialogs.Open(hwnd, Words.Of("profile.import")) is not { } path) return;
+        if (new FileInfo(path).Length > 1 << 20) throw new JsonException(Words.Of("profile.error.large"));
         Profile profile = Profile.Parse(File.ReadAllText(path));
         bool own = preferences.IsBackup(path);
         var (usable, skipped) = Preferences.Check(profile, own);
         List<string> links = usable.Where(PinTarget.IsLink).Select(PinTarget.LinkName).ToList();
-        string text = $"Replace your pins and theme with this profile?\n\nPins: {usable.Count}\nTheme: {profile.Theme!.Name}\n";
-        if (links.Count > 0) text += $"\nWeb links:\n{Some(links)}\n";
-        if (skipped.Count > 0) text += $"\nNot found or not allowed, so left out:\n{Some(skipped)}\n";
-        if (!Dialogs.Confirm(hwnd, text + $"\nYour current setup will be saved to:\n{preferences.BackupFile}") || disposed) return;
+        List<string> parts = [Words.Of("profile.replace", usable.Count, profile.Theme!.Name)];
+        if (links.Count > 0) parts.Add($"{Words.Of("profile.links")}\n{Some(links)}");
+        if (skipped.Count > 0) parts.Add($"{Words.Of("profile.skipped")}\n{Some(skipped)}");
+        parts.Add(Words.Of("profile.backup", preferences.BackupFile));
+        if (!Dialogs.Confirm(hwnd, string.Join("\n\n", parts)) || disposed) return;
         preferences.Import(profile, own);
         docks.ForEach(d => d.UsePreferences());
         docks.FollowLauncher();
         docks.FollowMenuBar();
         Log.Write($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
 
-        static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? $"\nand {all.Count - 8} more" : "");
+        static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? "\n" + Words.Of("profile.more", all.Count - 8) : "");
     });
 
     void WithFile(Action action)

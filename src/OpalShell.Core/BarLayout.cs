@@ -11,8 +11,9 @@ public sealed record BarLayout(int Width, int Height, IReadOnlyList<BarCell> Cel
 
     /// <param name="app">The active app's button, or null.</param>
     /// <param name="right">The buttons at the right, from left to right.</param>
+    /// <param name="mirrored">For languages written from right to left. The order of the cells stays the same.</param>
     /// <returns>The app's button gets only what the others leave, and none if that is hardly anything.</returns>
-    public static BarLayout Create(int width, double scale, (string Key, int Width)? app, IReadOnlyList<(string Key, int Width)> right)
+    public static BarLayout Create(int width, double scale, (string Key, int Width)? app, IReadOnlyList<(string Key, int Width)> right, bool mirrored = false)
     {
         int height = (int)Math.Round(BarHeight * scale), edge = (int)Math.Round(6 * scale);
         var cells = new List<BarCell>();
@@ -24,7 +25,7 @@ public sealed record BarLayout(int Width, int Height, IReadOnlyList<BarCell> Cel
         }
         int room = x - 2 * edge;
         if (app is { } a && room >= Math.Min(a.Width, 60 * scale)) cells.Insert(0, new(a.Key, new(edge, 0, Math.Min(a.Width, room), height)));
-        return new(width, height, cells);
+        return new(width, height, mirrored ? cells.Select(c => c with { Box = c.Box.Mirror(width) }).ToList() : cells);
     }
 
     /// <summary>The button at a point, or null.</summary>

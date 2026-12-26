@@ -66,7 +66,14 @@ public static class Native
     [DllImport("user32")] public static extern bool ScreenToClient(nint h, ref POINT p);
     [DllImport("user32")] public static extern nint CreatePopupMenu();
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern bool AppendMenuW(nint menu, uint flags, nint id, string text);
-    [DllImport("user32")] public static extern int TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint h, nint rect);
+    [DllImport("user32")] static extern int TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint h, nint rect);
+
+    /// <summary>Opens a menu and waits until it is closed.</summary>
+    /// <param name="flags">0x20: above the point; 8: to the left of it, or to the right in languages written from right to left.</param>
+    /// <returns>The choice, or 0.</returns>
+    public static int ShowPopupMenu(nint menu, uint flags, int x, int y, nint h) =>
+        TrackPopupMenu(menu, 0x100 | (OpalShell.Core.Words.RightToLeft ? flags ^ 0x8008 : flags), x, y, 0, h, 0); // TPM_RETURNCMD, TPM_LAYOUTRTL
+
     [DllImport("user32")] public static extern bool DestroyMenu(nint menu);
     [DllImport("user32")] public static extern nint GetForegroundWindow();
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint h);

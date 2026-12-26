@@ -2,4 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\languages\en.json" LogicalName="en.json" /> <!-- so there is always some text to show -->
+  </ItemGroup>
 </Project>

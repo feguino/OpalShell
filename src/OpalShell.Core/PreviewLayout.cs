@@ -4,6 +4,8 @@ public readonly record struct Box(int X, int Y, int Width, int Height)
 {
     public int Right => X + Width;
     public int Bottom => Y + Height;
+    /// <summary>The same place counted from the other side of something this wide.</summary>
+    public Box Mirror(int within) => this with { X = within - Right };
     public bool Contains(int x, int y) => x >= X && x < Right && y >= Y && y < Bottom;
 }
 
@@ -14,7 +16,8 @@ public readonly record struct PreviewCard(Box Area, Box Title, Box Close, Box Pi
 public sealed record PreviewLayout(int Width, int Height, IReadOnlyList<PreviewCard> Cards)
 {
     /// <param name="room">The widest the panel may be. Cards shrink to fit; those that still don't fit are left out.</param>
-    public static PreviewLayout Create(int windows, double scale, int room)
+    /// <param name="mirrored">For languages written from right to left.</param>
+    public static PreviewLayout Create(int windows, double scale, int room, bool mirrored = false)
     {
         int Px(double v) => (int)Math.Round(v * scale);
         int margin = Px(6), gap = Px(4), inner = Px(8), title = Px(24), picture = Px(124), smallest = Px(110);
@@ -32,7 +35,9 @@ public sealed record PreviewLayout(int Width, int Height, IReadOnlyList<PreviewC
                 new(x + width - inner - title, y + inner, title, title),
                 new(x + inner, y + inner + title + Px(4), width - 2 * inner, picture)));
         }
-        return new(2 * margin + count * width + (count - 1) * gap, 2 * margin + height, cards);
+        int all = 2 * margin + count * width + (count - 1) * gap;
+        if (mirrored) cards = cards.Select(c => new PreviewCard(c.Area.Mirror(all), c.Title.Mirror(all), c.Close.Mirror(all), c.Picture.Mirror(all))).ToList();
+        return new(all, 2 * margin + height, cards);
     }
 
     /// <summary>The largest centred box with these proportions, never bigger than the original.</summary>

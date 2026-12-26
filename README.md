@@ -18,6 +18,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Right-click an app to pin or unpin it, or to go to one of its windows
 - Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
 - Works with screen readers and with Windows' contrast themes
+- In English, Spanish and French. It follows Windows' language, or choose one under **Language** in the right-click menu. The translations have not been checked by a fluent speaker yet
 - **Start with Windows**, in the right-click menu (off by default)
 - Badges show unread counts from apps that put them in their window titles, such as "(3) Discord", and a dot when an app asks for attention. Turn them off with **Badges** in the right-click menu
 - Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
@@ -75,6 +76,7 @@ Restart OpalShell after changing `settings.json` by hand. If the file can't be r
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use the path of a program, file or folder, a web address, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell.
 - **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. It appears in the **Theme** menu. After an edit, choose it again to see the change.
+- **Languages:** add or change one with a text file in `%APPDATA%\OpalShell\languages`. The [translation guide](docs/TRANSLATING.md) explains how.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
 - **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `chrome.png` for `chrome.exe`. Square PNGs of 256 pixels or more look best. For a different version in light or dark themes, add it to a `light` or `dark` folder inside. To use one image for several apps, or for a Store app, list them in an `icons.json` there, like the one in this repository's `icons` folder. Restart OpalShell afterwards.
 - **Profiles:** right-click and choose **Profile**. A profile is one file with your pinned apps and theme. Importing replaces both, after saving your current setup to `%APPDATA%\OpalShell\before-import.json`; import that file to go back. Apps that aren't installed are left out. For safety, so are network paths and files that aren't programs, except when you import your own `before-import.json`.
@@ -86,7 +88,8 @@ OpalShell makes no network connections.
 ## Code
 | Folder | Contains |
 |---|---|
-| `src/OpalShell.Core` | Layout, dock items, settings and themes. No Windows calls. |
+| `languages` | All text that people see, one file for each language |
+| `src/OpalShell.Core` | Layout, dock items, settings, themes and languages. No Windows calls. |
 | `src/OpalShell.Platform` | Windows APIs: open windows, window events, icons |
 | `src/OpalShell.Settings` | The Settings window |
 | `src/OpalShell.App` | The dock window and its drawing |

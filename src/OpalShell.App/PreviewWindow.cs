@@ -38,7 +38,7 @@ sealed class PreviewWindow : IDisposable
     {
         (this.theme, this.scale, Target, Windows) = (theme, scale, target, windows);
         int room = dock switch { DockPosition.Left => work.Right - near, DockPosition.Right => near - work.Left, _ => work.Right - work.Left };
-        layout = PreviewLayout.Create(windows.Count, scale, room);
+        layout = PreviewLayout.Create(windows.Count, scale, room, Words.RightToLeft);
         titles = windows.Take(layout.Cards.Count).Select(Title).ToArray();
         nint instance = GetModuleHandleW(null);
         if (!registered)
@@ -55,7 +55,7 @@ sealed class PreviewWindow : IDisposable
         };
         int y = dock == DockPosition.Bottom ? near - layout.Height : Math.Clamp(centre - layout.Height / 2, work.Top, Math.Max(work.Top, work.Bottom - layout.Height));
         current = this;
-        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, ClassName, "OpalShell Preview", WS_POPUP, x, y, layout.Width, layout.Height, owner, 0, instance, 0);
+        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, ClassName, Words.Of("menu.previews"), WS_POPUP, x, y, layout.Width, layout.Height, owner, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         DwmSetWindowAttribute(hwnd, 33, 2, 4); // DWMWA_WINDOW_CORNER_PREFERENCE: round, with Windows' own shadow
         for (int i = 0; i < titles.Length; i++)
@@ -80,7 +80,7 @@ sealed class PreviewWindow : IDisposable
             PreviewCard card = layout.Cards[i];
             if (i == hot) c.Fill(card.Area, Mix(back, ink, 0.12));
             c.Text(titles[i], card.Title, Px(12), ink);
-            if (IsIconic(Windows[i])) c.Text("Minimised", card.Picture, Px(12), Mix(back, ink, 0.6), centred: true);
+            if (IsIconic(Windows[i])) c.Text(Words.Of("preview.minimised"), card.Picture, Px(12), Mix(back, ink, 0.6), centred: true);
             if (i != hot) continue;
             if (hotClose) c.Fill(card.Close, Argb.Parse("#C42B1C"));
             c.Text("\uE8BB", card.Close, Px(10), hotClose ? Argb.Parse("#FFFFFF") : ink, centred: true, "Segoe Fluent Icons"); // a cross

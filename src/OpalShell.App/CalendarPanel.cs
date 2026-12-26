@@ -1,5 +1,6 @@
 using System.Globalization;
 using OpalShell.Core;
+using OpalShell.Platform;
 
 namespace OpalShell.App;
 
@@ -11,18 +12,18 @@ sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nin
     int months; // from the current one
     CalendarMonth month = CalendarMonth.Create(DateTime.Now, 0, CultureInfo.CurrentCulture);
 
-    public override string Title => $"Calendar, {month.Title}";
+    public override string Title => Words.Of("calendar.title", month.Title);
 
     protected override void Fill()
     {
-        AddText(month.Title, 15, new(Px(Edge + 10), Px(10), Px(180), Px(36)), centred: false);
-        Arrow("back", "Previous month", "\uE76B", Side * 7 + Edge - 76, -1);
-        Arrow("on", "Next month", "\uE76C", Side * 7 + Edge - 38, 1);
-        for (int i = 0; i < 7; i++) AddText(month.Weekdays[i], 12, new(Px(Edge + i * Side), Px(50), Px(Side), Px(24)));
+        AddText(month.Title, 15, Turn(new(Px(Edge + 10), Px(10), Px(180), Px(36))), centred: false);
+        Arrow("back", Words.Of("calendar.previous"), Words.RightToLeft ? "\uE76C" : "\uE76B", Side * 7 + Edge - 76, -1);
+        Arrow("on", Words.Of("calendar.next"), Words.RightToLeft ? "\uE76B" : "\uE76C", Side * 7 + Edge - 38, 1);
+        for (int i = 0; i < 7; i++) AddText(month.Weekdays[i], 12, Turn(new(Px(Edge + i * Side), Px(50), Px(Side), Px(24))));
         for (int i = 0; i < month.Days.Count; i++)
         {
             CalendarDay day = month.Days[i];
-            Box box = new(Px(Edge + i % 7 * Side), Px(76 + i / 7 * 35), Px(Side), Px(35));
+            Box box = Turn(new(Px(Edge + i % 7 * Side), Px(76 + i / 7 * 35), Px(Side), Px(35)));
             if (day.Today)
             {
                 int size = Px(33);
@@ -32,20 +33,23 @@ sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nin
             if (!day.InMonth) text.Opacity = 0.65f;
         }
         Add(Compositor.Plate(new(Px(Edge), Px(292), Px(Side * 7), Math.Max(1, Px(1))), 0, Theme.Label with { A = 0x24 }));
-        Wide("today", "Today", Edge, 80, () => GoTo(0));
-        Wide("notifications", "Notifications", Side * 7 + Edge - 116, 116, () => { Close(false); notifications(); });
+        string today = Words.Of("calendar.today"), news = Words.Of("bar.notifications");
+        int all = Px(Side * 7), first = Math.Clamp(TextImage.Width(today, Px(13)) + Px(32), Px(80), all / 2), last = Math.Clamp(TextImage.Width(news, Px(13)) + Px(32), Px(116), all - first);
+        Wide("today", today, Px(Edge), first, () => GoTo(0));
+        Wide("notifications", news, Px(Edge) + all - last, last, () => { Close(false); notifications(); });
     }
 
     void Arrow(string key, string name, string symbol, int x, int by)
     {
-        Box box = new(Px(x), Px(10), Px(36), Px(36));
+        Box box = Turn(new(Px(x), Px(10), Px(36), Px(36)));
         AddText(symbol, 13, box, face: Visuals.Symbols);
         AddButton(new(key, name, box, _ => GoTo(months + by)));
     }
 
+    /// <param name="x">In physical pixels, like the width.</param>
     void Wide(string key, string name, int x, int width, Action click)
     {
-        Box box = new(Px(x), Px(300), Px(width), Px(36));
+        Box box = Turn(new(x, Px(300), width, Px(36)));
         AddText(name, 13, box);
         AddButton(new(key, name, box, _ => click()));
     }

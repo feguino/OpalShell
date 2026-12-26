@@ -315,23 +315,23 @@ sealed class MenuBar : IDisposable
         switch (item)
         {
             case BarItem.Tray:
-                if (HiddenIcons.Count > 0) yield return new(ArrowKey, "Hidden icons", Symbol: "\uE70D");
+                if (HiddenIcons.Count > 0) yield return new(ArrowKey, Words.Of("bar.hiddenIcons"), Symbol: "\uE70D");
                 foreach (TrayPicture icon in ShownIcons) yield return new(TrayPrefix + icon.Icon.Key, icon.Name, Image: icon.Image);
                 break;
             case BarItem.Network:
                 NetworkState n = networkState;
-                yield return new(NetworkKey, n.Kind == NetworkKind.None ? "Network: not connected" : $"Network: {n.Name}{(n.Internet ? "" : ", no internet")}",
+                yield return new(NetworkKey, n.Kind == NetworkKind.None ? Words.Of("bar.network.none") : n.Internet ? Words.Of("bar.network", n.Name) : Words.Of("bar.network.noInternet", n.Name),
                     Symbol: n.Kind switch { NetworkKind.None => "\uF384", NetworkKind.Wired => "\uE839", NetworkKind.Wireless => "\uE701", _ => "\uEC3B" });
                 break;
             case BarItem.Sound:
                 VolumeState v = volumeState;
-                yield return new(SoundKey, !v.Available ? "Sound: no device" : v.Muted ? "Sound: muted" : $"Sound: {v.Level}%",
+                yield return new(SoundKey, !v.Available ? Words.Of("bar.sound.none") : v.Muted ? Words.Of("bar.sound.muted") : Words.Of("bar.sound", v.Level),
                     Symbol: !v.Available || v.Muted ? "\uE74F" : v.Level == 0 ? "\uE992" : v.Level < 34 ? "\uE993" : v.Level < 67 ? "\uE994" : "\uE995");
                 break;
             case BarItem.Battery when batteryState is { } b:
                 int tenth = (int)Math.Round(b.Level / 10.0);
                 char symbol = (tenth, b.PluggedIn) switch { (10, false) => '\uE83F', (10, true) => '\uEA93', (9, true) => '\uE83E', (_, true) => (char)('\uE85A' + tenth), _ => (char)('\uE850' + tenth) };
-                yield return new(BatteryKey, $"Battery: {b.Level}%{(b.PluggedIn ? ", plugged in" : "")}", Symbol: symbol.ToString());
+                yield return new(BatteryKey, b.PluggedIn ? Words.Of("bar.battery.pluggedIn", b.Level) : Words.Of("bar.battery", b.Level), Symbol: symbol.ToString());
                 break;
             case BarItem.Clock:
                 yield return new(ClockKey, $"{BarClock.LongDate(now, region)}, {BarClock.Time(now, region)}", $"{BarClock.Date(now, region)}   {BarClock.Time(now, region)}");
@@ -361,8 +361,8 @@ sealed class MenuBar : IDisposable
         else if (right) ShowMenu(bar, key, keys);
         else if (twice || same) return;
         else if (key == AppKey) ShowAppMenu(bar);
-        else if (OpensQuickSettings(key)) docks.Run("Quick settings", QuickSettings.Open);
-        else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open("Notifications", Notifications)));
+        else if (OpensQuickSettings(key)) docks.Run(Words.Of("bar.quickSettings"), QuickSettings.Open);
+        else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications)));
         else if (key == ArrowKey) Open(bar, key, keys, TrayPanel.Create(docks.Theme, bar.Scale, HiddenIcons, bar.OnScreen(key), bar.Screen.Area, bar.Before, (icon, other, at) => TrayHost.Click(icon, other, false, at)));
     }
 
@@ -403,11 +403,11 @@ sealed class MenuBar : IDisposable
         IReadOnlyList<Screen> screens = Screens.List();
         bool large = WindowCommands.IsMaximized(window);
         nint menu = CreatePopupMenu();
-        AppendMenuW(menu, large || WindowCommands.CanMaximize(window) ? 0u : 1, size, large ? "Restore" : "Maximize"); // 1: greyed
-        AppendMenuW(menu, WindowCommands.CanMinimize(window) ? 0u : 1, minimize, "Minimize");
-        if (screens.Count > 1) AppendMenuW(menu, 0, move, "Move to next screen");
+        AppendMenuW(menu, large || WindowCommands.CanMaximize(window) ? 0u : 1, size, large ? Words.Of("bar.app.restore") : Words.Of("bar.app.maximise")); // 1: greyed
+        AppendMenuW(menu, WindowCommands.CanMinimize(window) ? 0u : 1, minimize, Words.Of("bar.app.minimise"));
+        if (screens.Count > 1) AppendMenuW(menu, 0, move, Words.Of("bar.app.move"));
         AppendMenuW(menu, 0x800, 0, ""); // separator
-        AppendMenuW(menu, 0, close, "Close window");
+        AppendMenuW(menu, 0, close, Words.Of("bar.app.close"));
         int chosen = bar.Menu(menu, AppKey);
         if (!IsWindow(window)) return;
         if (chosen == size && large) WindowCommands.Restore(window);
@@ -423,11 +423,11 @@ sealed class MenuBar : IDisposable
         const int settings = 1, tasks = 2, off = 3, more = 4;
         var (name, page) = key switch
         {
-            ArrowKey => ("Choose which icons show...", "ms-settings:taskbar"),
-            NetworkKey => ("Network settings", "ms-settings:network"),
-            SoundKey => ("Sound settings", "ms-settings:sound"),
-            BatteryKey => ("Power settings", "ms-settings:powersleep"),
-            ClockKey => ("Date and time settings", "ms-settings:dateandtime"),
+            ArrowKey => (Words.Of("bar.menu.icons"), "ms-settings:taskbar"),
+            NetworkKey => (Words.Of("bar.menu.network"), "ms-settings:network"),
+            SoundKey => (Words.Of("bar.menu.sound"), "ms-settings:sound"),
+            BatteryKey => (Words.Of("bar.menu.power"), "ms-settings:powersleep"),
+            ClockKey => (Words.Of("bar.menu.date"), "ms-settings:dateandtime"),
             _ => ("", ""),
         };
         nint menu = CreatePopupMenu();
@@ -436,14 +436,14 @@ sealed class MenuBar : IDisposable
             AppendMenuW(menu, 0, more, name);
             AppendMenuW(menu, 0x800, 0, "");
         }
-        AppendMenuW(menu, 0, settings, "Menu bar settings...");
-        AppendMenuW(menu, 0, tasks, "Task Manager");
+        AppendMenuW(menu, 0, settings, Words.Of("bar.menu.settings"));
+        AppendMenuW(menu, 0, tasks, Words.Of("bar.menu.taskManager"));
         AppendMenuW(menu, 0x800, 0, "");
-        AppendMenuW(menu, 0, off, "Turn off the menu bar");
+        AppendMenuW(menu, 0, off, Words.Of("bar.menu.off"));
         int chosen = bar.Menu(menu, keys ? key : null);
         if (chosen == more) Open(name, page);
         if (chosen == settings) docks.OpenSettings(menuBar: true);
-        if (chosen == tasks) Open("Task Manager", "taskmgr.exe");
+        if (chosen == tasks) Open(Words.Of("bar.menu.taskManager"), "taskmgr.exe");
         if (chosen != off) return;
         preferences.SetMenuBar(false);
         queue.TryEnqueue(docks.FollowMenuBar); // not in the middle of the bar's own message

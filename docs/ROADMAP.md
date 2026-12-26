@@ -13,7 +13,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [1. Foundation](#phase-1-foundation) | A project anyone can build and contribute to | Nearly done |
 | [2. Dock prototype](#phase-2-dock-prototype) | A fast, reliable Dock, and a decision to continue | Built; daily use and decision open |
 | [3. Look and settings](#phase-3-look-and-settings) | OpalShell's own look, easy to change | In progress |
-| [4. Languages](#phase-4-languages) | OpalShell in your language | Not started |
+| [4. Languages](#phase-4-languages) | OpalShell in your language | Built; fluent speakers to check it |
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
 | [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; a laptop and a day of use open |
@@ -76,13 +76,13 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 **Done when:** all of OpalShell's own text appears in a second language, and someone can add another without writing code. The design is in the [translation guide](TRANSLATING.md).
 
 - [x] **Write the translation guide.** `TRANSLATING.md` explains the planned file format and the rules for good translations.
-- [ ] **Move all text into one file.** Menus, messages and labels are written in the code today. Give each a name and put the English text in `languages/en.json`.
-- [ ] **Load language files.** Use the chosen language, and fall back to English for any missing text. Language files hold only text, never code.
-- [ ] **Choose the language.** Follow Windows by default, with a choice in the menu and in Settings that applies at once.
-- [ ] **Add the first translation.** Pick a language that a fluent speaker can check.
-- [ ] **Check translations automatically.** Tests that fail on unknown names, missing placeholders such as `{0}`, or invalid files.
-- [ ] **Make room for longer text.** Check that menus, labels, previews and Settings still fit when text is about 40% longer.
-- [ ] **Support right-to-left languages.** Text and layout for languages such as Arabic and Hebrew.
+- [x] **Move all text into one file.** Every menu, message and label has a name, and its English text is in `languages/en.json`. Tests fail on visible text in menus or Settings, and on names that are missing or no longer used.
+- [x] **Load language files.** The chosen language is used, with English for any missing text. Language files hold only text, never code.
+- [x] **Choose the language.** It follows Windows by default, with a choice in the menu and in Settings that applies at once.
+- [ ] **Add the first translation.** Spanish and French are complete. Tick this when a fluent speaker has read one of them through.
+- [x] **Check translations automatically.** Tests fail on unknown names, missing placeholders such as `{0}`, invalid files, and keyboard letters that are used twice.
+- [x] **Make room for longer text.** Tried with a test language about 40% longer than English. Buttons and columns now grow with their text, and long labels in Settings continue on the next line.
+- [ ] **Support right-to-left languages.** The Dock, launcher, menu bar, calendar, previews, menus and Settings start at the right. Tried with a partly translated Arabic test file. Tick this when someone who reads Arabic or Hebrew has used it.
 
 ## Phase 5: A complete Dock
 

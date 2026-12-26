@@ -34,7 +34,7 @@ public sealed class HintWindow : IDisposable
     {
         fixed (char* letters = text)
         {
-            var tool = new Tool { Size = sizeof(Tool), Flags = 0x10, Owner = owner, Id = 1, Text = (nint)letters, Area = new RECT { Left = area.X, Top = area.Y, Right = area.Right, Bottom = area.Bottom } }; // TTF_SUBCLASS
+            var tool = new Tool { Size = sizeof(Tool), Flags = 0x10u | (Words.RightToLeft ? 2u : 0), Owner = owner, Id = 1, Text = (nint)letters, Area = new RECT { Left = area.X, Top = area.Y, Right = area.Right, Bottom = area.Bottom } }; // TTF_SUBCLASS, TTF_RTLREADING
             SendMessageW(tip, message, 0, (nint)(&tool));
         }
     }

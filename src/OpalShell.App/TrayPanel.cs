@@ -21,7 +21,7 @@ sealed class TrayPanel : PanelWindow
         return new(theme, scale, icons, columns, rows, below, screen, cameFrom, click);
     }
 
-    public override string Title => "Hidden icons";
+    public override string Title => Words.Of("bar.hiddenIcons");
     protected override int Columns => columns;
 
     /// <returns>False if they no longer fit, or there are none.</returns>
@@ -38,7 +38,7 @@ sealed class TrayPanel : PanelWindow
         for (int i = 0; i < Math.Min(icons.Count, room); i++)
         {
             TrayPicture icon = icons[i];
-            Box box = new(Px(Edge + i % columns * Side), Px(Edge + i / columns * Side), Px(Side), Px(Side));
+            Box box = Turn(new(Px(Edge + i % columns * Side), Px(Edge + i / columns * Side), Px(Side), Px(Side)));
             if (icon.Image != null)
             {
                 var picture = Compositor.Picture(Surfaces, icon.Image);

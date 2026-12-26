@@ -67,7 +67,7 @@ sealed class LauncherWindow : IReadable
             registered = true;
         }
         current = this;
-        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, Caption, WS_POPUP, screen.Work.X, screen.Work.Y, 1, 1, 0, 0, instance, 0);
+        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, "OpalShell", WS_POPUP, screen.Work.X, screen.Work.Y, 1, 1, 0, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
         try { drops = new DropTarget(hwnd, (_, at) => DragOver(at), (_, _) => dropped = true, DragLeft, Log.Error); }
@@ -89,7 +89,9 @@ sealed class LauncherWindow : IReadable
         string? target = selected >= 0 ? items[selected].Target : null;
         bool first = renderer == null;
         renderer?.Dispose();
-        layout = LauncherLayout.Create(all.Count, screen.Work, Scale); // keeps its size in folders and while searching
+        layout = LauncherLayout.Create(all.Count, screen.Work, Scale) with { Mirrored = Words.RightToLeft }; // keeps its size in folders and while searching
+        int longest = new[] { "launcher.all", "launcher.pinned" }.Max(n => TextImage.Width(Words.Of(n), (int)Math.Round(14 * Scale)));
+        layout = layout with { ToggleWidth = Math.Clamp(longest + (int)(48 * Scale), layout.ToggleWidth, Math.Max(layout.ToggleWidth, layout.Width / 2)) };
         renderer = new LauncherRenderer(hwnd, theme, layout, picture);
         layout = layout with { AccountWidth = renderer.ShowAccount(user.Name, user.Picture) };
         ShowField();
@@ -116,7 +118,7 @@ sealed class LauncherWindow : IReadable
             : query != "" ? find(query).Select(a => new LauncherItem(a)).ToList()
             : showAll == false ? pins.Arrange(all)
             : all.Select(a => new LauncherItem(a)).ToList();
-        string message = query != "" ? "No apps match" : showAll == false ? "Nothing is pinned yet. Right-click an app in All apps to pin it." : empty;
+        string message = query != "" ? Words.Of("launcher.noMatch") : showAll == false ? Words.Of("launcher.nothingPinned") : empty;
         layout = layout with { Count = items.Count };
         renderer?.SetApps(layout, items, message);
         renderer?.ShowToggle(back: !(Arranging || showAll == null));
@@ -192,11 +194,11 @@ sealed class LauncherWindow : IReadable
 
     string ButtonName(LauncherButton which) => which switch
     {
-        LauncherButton.All => Arranging || showAll == null ? "All apps" : "Pinned apps",
-        LauncherButton.Account => "Account settings",
-        LauncherButton.Settings => "OpalShell settings",
-        LauncherButton.Folder => "Your folder",
-        _ => "Power",
+        LauncherButton.All => Words.Of(Arranging || showAll == null ? "launcher.allApps" : "launcher.pinnedApps"),
+        LauncherButton.Account => Words.Of("launcher.account"),
+        LauncherButton.Settings => Words.Of("launcher.settings"),
+        LauncherButton.Folder => Words.Of("launcher.userFolder"),
+        _ => Words.Of("launcher.power"),
     };
 
     void Push(LauncherButton which)
@@ -215,6 +217,12 @@ sealed class LauncherWindow : IReadable
         }
     }
 
+    public static string PowerName(PowerAction action) => action switch
+    {
+        PowerAction.Lock => Words.Of("power.lock"), PowerAction.SignOut => Words.Of("power.signOut"), PowerAction.Sleep => Words.Of("power.sleep"),
+        PowerAction.Hibernate => Words.Of("power.hibernate"), PowerAction.Restart => Words.Of("power.restart"), _ => Words.Of("power.shutDown"),
+    };
+
     void ShowPower()
     {
         FocusOn(LauncherButton.Power);
@@ -222,17 +230,17 @@ sealed class LauncherWindow : IReadable
         var icons = new List<nint>();
         foreach (PowerAction action in Power.Available())
         {
-            var (name, glyph) = action switch
+            string glyph = action switch
             {
-                PowerAction.Lock => ("Lock", "\uE72E"), PowerAction.SignOut => ("Sign out", "\uF3B1"), PowerAction.Sleep => ("Sleep", "\uE708"),
-                PowerAction.Hibernate => ("Hibernate", "\uE74E"), PowerAction.Restart => ("Restart", "\uE72C"), _ => ("Shut down", "\uE7E8"),
+                PowerAction.Lock => "\uE72E", PowerAction.SignOut => "\uF3B1", PowerAction.Sleep => "\uE708",
+                PowerAction.Hibernate => "\uE74E", PowerAction.Restart => "\uE72C", _ => "\uE7E8",
             };
             if (action is PowerAction.Sleep or PowerAction.Restart) AppendMenuW(menu, 0x800, 0, ""); // separator
-            AppendMenuW(menu, 0, 1 + (int)action, name);
+            AppendMenuW(menu, 0, 1 + (int)action, PowerName(action));
             icons.Add(MenuIcon.Set(menu, 1 + (int)action, glyph, layout.Scale));
         }
         Box at = OnScreen(layout.Button(LauncherButton.Power));
-        int chosen = TrackPopupMenu(menu, 0x100 | 0x20 | 8, at.Right, at.Y - (int)(4 * layout.Scale), 0, hwnd, 0); // return the choice; above and to the left
+        int chosen = ShowPopupMenu(menu, 0x20 | 8, layout.Mirrored ? at.X : at.Right, at.Y - (int)(4 * layout.Scale), hwnd); // above, and away from the corner
         DestroyMenu(menu);
         icons.ForEach(MenuIcon.Free);
         if (closed) return;
@@ -331,7 +339,7 @@ sealed class LauncherWindow : IReadable
     {
         Use(pins.Move(target, index < items.Count ? items[index].Target : null));
         List(target, stay: true);
-        Say("Moved");
+        Say(Words.Of("launcher.said.moved"));
     }
 
     /// <summary>Shows where the dragged item would go. Windows calls this all the time during a drag.</summary>
@@ -402,7 +410,7 @@ sealed class LauncherWindow : IReadable
         var (changed, into) = pins.Add(to, app.Target);
         Use(changed);
         List(Arranging ? into.Target : app.Target, stay: true);
-        Say($"Added to {into.Name}");
+        Say(Words.Of("launcher.said.added", into.Name));
     }
 
     /// <summary>Pins or unpins an app, or takes it out of its folder.</summary>
@@ -422,7 +430,7 @@ sealed class LauncherWindow : IReadable
     {
         Use(pins.Ungroup(item.Folder!));
         List(item.Inside[0].Target, stay: true);
-        Say("Folder removed");
+        Say(Words.Of("launcher.said.ungrouped"));
     }
 
     /// <summary>The open folder's name is typed from now on, starting with this text.</summary>
@@ -431,7 +439,7 @@ sealed class LauncherWindow : IReadable
         if (naming != null) return;
         naming = text;
         ShowField();
-        Say("Type a name for the folder, then press Enter");
+        Say(Words.Of("launcher.said.naming"));
     }
 
     void EndNaming(bool save)
@@ -466,31 +474,31 @@ sealed class LauncherWindow : IReadable
         GetCursorPos(out POINT at);
         if (keys && Bounds(index) is var b) at = new POINT { X = b.X + b.Width / 2, Y = b.Y + b.Height / 2 };
         nint menu = CreatePopupMenu();
-        AppendMenuW(menu, 0, open, "Open");
+        AppendMenuW(menu, 0, open, Words.Of("launcher.menu.open"));
         bool pinned = item.App != null && isPinned(item.App);
         bool kept = pins.Has(item.Target);
         List<LauncherPin> others = [];
         if (item.App == null)
         {
-            AppendMenuW(menu, 0, rename, "Rename");
-            AppendMenuW(menu, 0, ungroup, "Ungroup");
+            AppendMenuW(menu, 0, rename, Words.Of("launcher.menu.rename"));
+            AppendMenuW(menu, 0, ungroup, Words.Of("launcher.menu.ungroup"));
         }
         else
         {
-            AppendMenuW(menu, 0, pin, pinned ? "Unpin from Dock" : "Pin to Dock");
-            AppendMenuW(menu, 0, keep, kept ? "Unpin from launcher" : "Pin to launcher");
-            if (pins.FolderOf(item.Target) != null) AppendMenuW(menu, 0, takeOut, "Remove from folder");
+            AppendMenuW(menu, 0, pin, Words.Of(pinned ? "menu.unpin" : "menu.pin"));
+            AppendMenuW(menu, 0, keep, Words.Of(kept ? "launcher.menu.unpin" : "launcher.menu.pin"));
+            if (pins.FolderOf(item.Target) != null) AppendMenuW(menu, 0, takeOut, Words.Of("launcher.menu.takeOut"));
             else
             {
                 others = pins.Arrange(all).Select(i => i.Folder).OfType<LauncherPin>().ToList();
                 nint add = CreatePopupMenu(); // destroyed with the menu
                 for (int i = 0; i < others.Count; i++) AppendMenuW(add, 0, firstFolder + i, others[i].Name!.Replace("&", "&&"));
                 if (others.Count > 0) AppendMenuW(add, 0x800, 0, ""); // separator
-                AppendMenuW(add, 0, newFolder, "New folder");
-                AppendMenuW(menu, 0x10, add, "Add to folder"); // 0x10: submenu
+                AppendMenuW(add, 0, newFolder, LauncherPins.NewName);
+                AppendMenuW(menu, 0x10, add, Words.Of("launcher.menu.addTo")); // 0x10: submenu
             }
         }
-        int chosen = TrackPopupMenu(menu, 0x100, at.X, at.Y, 0, hwnd, 0); // return the choice
+        int chosen = ShowPopupMenu(menu, 0, at.X, at.Y, hwnd);
         DestroyMenu(menu);
         if (closed) return;
         GetCursorPos(out pointer);
@@ -500,13 +508,13 @@ sealed class LauncherWindow : IReadable
             case open: Chosen?.Invoke(item.App!); break;
             case pin:
                 PinChosen?.Invoke(item.App!, !pinned);
-                Say(pinned ? "Unpinned from Dock" : "Pinned to Dock");
+                Say(Words.Of(pinned ? "launcher.said.unpinnedDock" : "launcher.said.pinnedDock"));
                 break;
             case rename: Rename(item.Folder!); break;
             case ungroup: Ungroup(item); break;
             case newFolder: MakeFolder(item.Target); break;
-            case takeOut: Change(item.App!, pins.TakeOut(item.Target), "Removed from folder"); break;
-            case keep: Change(item.App!, kept ? pins.Unpin(item.Target) : pins.Pin(item.Target), kept ? "Unpinned from launcher" : "Pinned to launcher"); break;
+            case takeOut: Change(item.App!, pins.TakeOut(item.Target), Words.Of("launcher.said.takenOut")); break;
+            case keep: Change(item.App!, kept ? pins.Unpin(item.Target) : pins.Pin(item.Target), Words.Of(kept ? "launcher.said.unpinned" : "launcher.said.pinned")); break;
             case >= firstFolder: AddTo(others[chosen - firstFolder], item.App!); break;
         }
     }
@@ -527,6 +535,7 @@ sealed class LauncherWindow : IReadable
         }
         if (moving) { if (key == 0x1B) StopMoving(false); return true; } // Esc
         if (key == 9) { EndNaming(true); NextPart(back: GetKeyState(0x10) < 0); return true; } // Tab, or back with Shift
+        if (layout.Mirrored && key is 0x25 or 0x27) key = 0x4C - key; // the first item is at the right
         if (button is { } b)
         {
             if (key is 0x0D or 0x20) { Push(b); return true; } // Enter or Space
@@ -625,14 +634,13 @@ sealed class LauncherWindow : IReadable
     // ---------- screen readers ----------
 
     nint IReadable.Handle => hwnd;
-    const string Caption = "OpalShell Apps";
-    public string Title => folder != null ? $"{Caption}, folder {folder.Name}" : query == "" ? $"{Caption}, {(showAll == false ? "pinned" : "all apps")}, type to search" : $"{Caption}, {items.Count} for {query}";
+    public string Title => folder != null ? Words.Of("launcher.title.folder", folder.Name) : query != "" ? Words.Of("launcher.title.found", items.Count, query) : Words.Of(showAll == false ? "launcher.title.pinned" : "launcher.title.all");
     public IReadOnlyList<string> Targets => [.. items.Select(i => i.Target), .. Enum.GetValues<LauncherButton>().Select(ButtonTarget)];
     const string ButtonPrefix = @"opalshell:button\";
     static string ButtonTarget(LauncherButton which) => ButtonPrefix + which;
     static LauncherButton? ButtonOf(string target) => target.StartsWith(ButtonPrefix, StringComparison.Ordinal) ? Enum.Parse<LauncherButton>(target[ButtonPrefix.Length..]) : null;
     public string? Focused => button is { } b ? ButtonTarget(b) : selected >= 0 ? items[selected].Target : null;
-    public string Describe(string target) => ButtonOf(target) is { } b ? ButtonName(b) : Index(target) is not (>= 0 and var i) ? "" : items[i].Folder == null ? items[i].Name : $"{items[i].Name}, folder, {items[i].Inside.Count} {(items[i].Inside.Count == 1 ? "app" : "apps")}";
+    public string Describe(string target) => ButtonOf(target) is { } b ? ButtonName(b) : Index(target) is not (>= 0 and var i) ? "" : items[i].Folder == null ? items[i].Name : items[i].Inside.Count == 1 ? Words.Of("launcher.folder.one", items[i].Name) : Words.Of("launcher.folder.many", items[i].Name, items[i].Inside.Count);
     public Box Bounds(int index)
     {
         if (index >= items.Count) return OnScreen(layout.Button((LauncherButton)(index - items.Count)));

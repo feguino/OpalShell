@@ -22,14 +22,14 @@ public sealed record Profile
     /// <exception cref="JsonException">The text is not a profile this version can read.</exception>
     public static Profile Parse(string json)
     {
-        const string wrong = "This is not an OpalShell profile, or it is damaged.";
+        string wrong = Words.Of("profile.error.wrong");
         Profile? p;
         try { p = JsonSerializer.Deserialize(json, Json.Default.Profile); }
         catch (JsonException ex) { throw new JsonException(wrong, ex); }
         if (p?.Format != Kind) throw new JsonException(wrong);
-        if (p.Version > CurrentVersion) throw new JsonException("This profile needs a newer version of OpalShell.");
-        if (p.Theme == null || p.Pins == null) throw new JsonException("The profile is incomplete.");
-        if (p.Pins.Count > MaxPins) throw new JsonException($"The profile has more than {MaxPins} pinned apps.");
+        if (p.Version > CurrentVersion) throw new JsonException(Words.Of("profile.error.newer"));
+        if (p.Theme == null || p.Pins == null) throw new JsonException(Words.Of("profile.error.incomplete"));
+        if (p.Pins.Count > MaxPins) throw new JsonException(Words.Of("profile.error.pins", MaxPins));
         return p with { Theme = p.Theme.Limited() };
     }
 

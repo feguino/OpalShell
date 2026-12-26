@@ -59,7 +59,7 @@ sealed class BarRenderer : IDisposable
             content.Children.InsertAtTop(visual);
         }
         int width = (int)root.Size.X;
-        BarLayout layout = BarLayout.Create(width, scale, app == null ? null : (app.Key, Width(app)), right.Select(b => (b.Key, Width(b))).ToList());
+        BarLayout layout = BarLayout.Create(width, scale, app == null ? null : (app.Key, Width(app)), right.Select(b => (b.Key, Width(b))).ToList(), Words.RightToLeft);
         foreach (var (key, (_, visual)) in drawn)
         {
             Box? box = layout.Find(key);
@@ -104,6 +104,7 @@ sealed class BarRenderer : IDisposable
             visual.Size = new((x + (int)text.Size.X + Px(10) + step - 1) / step * step, height);
         }
         if (picture != null) visual.Children.InsertAtTop(picture);
+        if (Words.RightToLeft) foreach (Visual part in visual.Children) part.Offset = part.Offset with { X = visual.Size.X - part.Offset.X - part.Size.X };
         return visual;
     }
 

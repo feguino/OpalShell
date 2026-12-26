@@ -109,6 +109,9 @@ sealed class LauncherRenderer : IDisposable
         line.IsVisible = false;
     }
 
+    /// <summary>Where something goes inside something this wide, if x is counted from the side where reading starts.</summary>
+    float Turn(float x, Visual visual, float within) => layout.Mirrored ? within - x - visual.Size.X : x;
+
     SpriteVisual Plate(Box box, byte strength) => compositor.Plate(box, 10 * (float)layout.Scale, theme.Label with { A = strength });
 
     /// <summary>Names the button at the top.</summary>
@@ -118,10 +121,10 @@ sealed class LauncherRenderer : IDisposable
         Visuals.Clear(toggle);
         Box box = layout.Button(LauncherButton.All);
         float scale = (float)layout.Scale;
-        SpriteVisual symbol = Text(back ? "\uE72B" : "\uE71D", 14, box.Width, face: "Segoe Fluent Icons"), name = Text(back ? "Pinned" : "All apps", 14, box.Width - (int)(40 * scale));
+        SpriteVisual symbol = Text(back ? layout.Mirrored ? "\uE72A" : "\uE72B" : "\uE71D", 14, box.Width, face: "Segoe Fluent Icons"), name = Text(Words.Of(back ? "launcher.pinned" : "launcher.all"), 14, box.Width - (int)(40 * scale));
         float gap = MathF.Round(9 * scale), left = MathF.Round((box.Width - symbol.Size.X - gap - name.Size.X) / 2);
-        symbol.Offset = new(left, MathF.Round((box.Height - symbol.Size.Y) / 2), 0);
-        name.Offset = new(left + symbol.Size.X + gap, MathF.Round((box.Height - name.Size.Y) / 2), 0);
+        symbol.Offset = new(Turn(left, symbol, box.Width), MathF.Round((box.Height - symbol.Size.Y) / 2), 0);
+        name.Offset = new(Turn(left + symbol.Size.X + gap, name, box.Width), MathF.Round((box.Height - name.Size.Y) / 2), 0);
         toggle.Children.InsertAtTop(symbol);
         toggle.Children.InsertAtTop(name);
     }
@@ -132,8 +135,8 @@ sealed class LauncherRenderer : IDisposable
     public int ShowAccount(string name, string pictureOf)
     {
         float scale = (float)layout.Scale, size = MathF.Round(32 * scale), pad = MathF.Round(6 * scale);
-        Box settings = layout.Button(LauncherButton.Settings), box = layout.Button(LauncherButton.Account);
-        account.Offset = new(box.X, box.Y, 0);
+        LauncherLayout straight = layout with { Mirrored = false };
+        Box settings = straight.Button(LauncherButton.Settings), box = straight.Button(LauncherButton.Account);
         var plate = compositor.CreateSpriteVisual();
         plate.Brush = compositor.Paint(theme.Label with { A = 0x2C });
         plate.Size = new(size);
@@ -150,7 +153,10 @@ sealed class LauncherRenderer : IDisposable
         SpriteVisual label = Text(name, 14, Math.Max(1, settings.X - box.X - (int)(70 * scale)));
         label.Offset = new(pad + size + MathF.Round(11 * scale), MathF.Round((box.Height - label.Size.Y) / 2), 0);
         account.Children.InsertAtTop(label);
-        return (int)(label.Offset.X + label.Size.X + MathF.Round(14 * scale));
+        int width = (int)(label.Offset.X + label.Size.X + MathF.Round(14 * scale));
+        foreach (Visual part in account.Children) part.Offset = part.Offset with { X = Turn(part.Offset.X, part, width) };
+        account.Offset = new(layout.Mirrored ? layout.Width - box.X - width : box.X, box.Y, 0);
+        return width;
     }
 
     /// <summary>Marks a button instead of an item, or the item again for null.</summary>
@@ -168,8 +174,8 @@ sealed class LauncherRenderer : IDisposable
         focus.Children.InsertAtTop(ring);
         if (hint == "") return;
         Box first = layout.Button(LauncherButton.Settings);
-        SpriteVisual text = Text(hint, 13, Math.Max(1, first.X - layout.Button(LauncherButton.Account).Right - (int)(20 * scale)));
-        text.Offset = new(first.X - text.Size.X - MathF.Round(10 * scale), box.Y + MathF.Round((box.Height - text.Size.Y) / 2), 0);
+        SpriteVisual text = Text(hint, 13, Math.Max(1, (layout.Mirrored ? layout.Button(LauncherButton.Account).X - first.Right : first.X - layout.Button(LauncherButton.Account).Right) - (int)(20 * scale)));
+        text.Offset = new(layout.Mirrored ? first.Right + MathF.Round(10 * scale) : first.X - text.Size.X - MathF.Round(10 * scale), box.Y + MathF.Round((box.Height - text.Size.Y) / 2), 0);
         focus.Children.InsertAtTop(text);
     }
 
@@ -178,8 +184,8 @@ sealed class LauncherRenderer : IDisposable
     {
         line.IsVisible = place is { Into: false };
         if (place is not { Into: false } p) return;
-        Box cell = layout.Cell(p.AtEnd ? p.Index - 1 : p.Index);
-        float x = (p.AtEnd ? cell.Right : cell.X) - line.Size.X / 2;
+        var (edge, cell) = layout.Mark(p);
+        float x = edge - line.Size.X / 2;
         line.Offset = new(Math.Clamp(x, 0, layout.View.Width - line.Size.X), cell.Y + (cell.Height - line.Size.Y) / 2, 0);
     }
 
@@ -216,11 +222,11 @@ sealed class LauncherRenderer : IDisposable
     }
 
     /// <summary>Shows what is typed in the search box.</summary>
-    public void ShowSearch(string text) => ShowField("\uE721", text, "Type to search", typing: true); // a magnifying glass
+    public void ShowSearch(string text) => ShowField("\uE721", text, Words.Of("launcher.search"), typing: true); // a magnifying glass
 
     /// <summary>Shows the name of the open folder in place of the search box.</summary>
     /// <param name="typing">It is being typed.</param>
-    public void ShowFolder(string name, bool typing) => ShowField("\uE8B7", name, "Name this folder", typing); // a folder
+    public void ShowFolder(string name, bool typing) => ShowField("\uE8B7", name, Words.Of("launcher.nameFolder"), typing); // a folder
 
     /// <param name="hint">Shown while there is no text.</param>
     /// <param name="typing">With a cursor behind the text. Otherwise a pencil shows that it can be changed.</param>
@@ -248,7 +254,7 @@ sealed class LauncherRenderer : IDisposable
 
         void Put(SpriteVisual visual, float x)
         {
-            visual.Offset = new(x, MathF.Round((layout.Search.Height - visual.Size.Y) / 2), 0);
+            visual.Offset = new(Turn(x, visual, layout.Search.Width), MathF.Round((layout.Search.Height - visual.Size.Y) / 2), 0);
             field.Children.InsertAtTop(visual);
         }
     }
@@ -264,7 +270,7 @@ sealed class LauncherRenderer : IDisposable
         for (int i = first; i < end; i++) if (made.Add(i)) AddItem(i);
         Slide(content, -scroll);
         if (layout.MaxScroll == 0) return;
-        bar.Offset = bar.Offset with { X = layout.Width - layout.Padding / 2f - bar.Size.X / 2 };
+        bar.Offset = bar.Offset with { X = Turn(layout.Width - layout.Padding / 2f - bar.Size.X / 2, bar, layout.Width) };
         Slide(bar, layout.View.Y + (float)scroll / layout.MaxScroll * (layout.View.Height - BarHeight));
 
         void Slide(Visual visual, float y)
@@ -295,7 +301,7 @@ sealed class LauncherRenderer : IDisposable
             // The first four apps, in two lines.
             float gap = MathF.Round(layout.IconSize * 0.1f), small = MathF.Floor((layout.IconSize - 3 * gap) / 2);
             for (int i = 0; i < Math.Min(4, item.Inside.Count); i++)
-                AddIcon(item.Inside[i].Target, left + gap + i % 2 * (small + gap), top + gap + i / 2 * (small + gap), small);
+                AddIcon(item.Inside[i].Target, left + gap + (layout.Mirrored ? 1 - i % 2 : i % 2) * (small + gap), top + gap + i / 2 * (small + gap), small);
         }
         SpriteVisual name = Text(item.Name, 12.5, cell.Width - (int)(14 * scale), 2);
         name.Offset = new(cell.X + MathF.Round((cell.Width - name.Size.X) / 2), top + layout.IconSize + MathF.Round(8 * scale), 0);

@@ -36,13 +36,13 @@ public readonly struct Canvas
     }
 
     /// <summary>One line, centred vertically and cut with "…" if it is too long.</summary>
-    public void Text(string text, Box box, int pixelHeight, Argb colour, bool centred = false, string font = Gdi.TextFont)
+    public void Text(string text, Box box, int pixelHeight, Argb colour, bool centred = false, string? font = null)
     {
-        nint handle = Gdi.CreateFont(pixelHeight, font, 5), old = Gdi.SelectObject(dc, handle); // 5: ClearType
+        nint handle = Gdi.CreateFont(pixelHeight, font ?? Gdi.FontFor(text), 5), old = Gdi.SelectObject(dc, handle); // 5: ClearType
         Gdi.SetTextColor(dc, Colour(colour));
         Gdi.SetBkMode(dc, 1);
         RECT area = Rect(box);
-        Gdi.DrawTextW(dc, text, text.Length, ref area, Gdi.OneLine | 0x4u | (centred ? 0x1u : 0)); // DT_VCENTER, DT_CENTER
+        Gdi.DrawTextW(dc, text, text.Length, ref area, Gdi.OneLine | 0x4u | (centred ? 0x1u : Words.RightToLeft ? 0x2u : 0) | Gdi.Reading(text)); // DT_VCENTER, DT_CENTER, DT_RIGHT
         Gdi.SelectObject(dc, old);
         Gdi.DeleteObject(handle);
     }
@@ -66,8 +66,16 @@ static class Gdi
     public const string TextFont = "Segoe UI Variable Text";
     public const uint OneLine = 0x20 | 0x800 | 0x8000; // DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS
 
+    static bool HasRightToLeft(string text) => text.AsSpan().IndexOfAnyInRange('\u0590', '\u08FF') >= 0 || text.AsSpan().IndexOfAnyInRange('\uFB1D', '\uFEFC') >= 0; // Hebrew, Arabic and their relatives
+
+    /// <summary>The normal font has no Arabic or Hebrew letters, and what Windows takes instead is too small.</summary>
+    public static string FontFor(string text) => HasRightToLeft(text) ? "Segoe UI" : TextFont;
+
+    /// <summary>For a mix of words and numbers, or of two languages, in the right order. An English name stays as it is.</summary>
+    public static uint Reading(string text) => Words.RightToLeft && HasRightToLeft(text) ? 0x20000u : 0; // DT_RTLREADING
+
     public static nint CreateFont(int pixelHeight, string face, uint quality) =>
-        CreateFontW(-pixelHeight, 0, 0, 0, face == TextFont ? 500 : 400, 0, 0, 0, 1, 0, 0, quality, 0, face);
+        CreateFontW(-pixelHeight, 0, 0, 0, face is TextFont or "Segoe UI" ? 500 : 400, 0, 0, 0, 1, 0, 0, quality, 0, face);
 
     [DllImport("gdi32", CharSet = CharSet.Unicode)] static extern nint CreateFontW(int h, int w, int esc, int orient, int weight, uint italic, uint underline, uint strike, uint charset, uint precision, uint clip, uint quality, uint pitch, string face);
     [DllImport("gdi32")] public static extern nint CreateCompatibleDC(nint dc);

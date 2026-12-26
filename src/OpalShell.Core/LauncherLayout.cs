@@ -19,6 +19,14 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
     /// <summary>Depends on the user's name.</summary>
     public int AccountWidth { get; init; }
 
+    /// <summary>Of the button that switches between all apps and the pinned ones. Depends on the language.</summary>
+    public int ToggleWidth { get; init; } = (int)Math.Round(116 * Scale);
+
+    /// <summary>The other way round, for languages written from right to left. The order of the items stays the same.</summary>
+    public bool Mirrored { get; init; }
+
+    Box Turn(Box box, int within) => Mirrored ? box.Mirror(within) : box;
+
     const int MostColumns = 7, MostRows = 5;
 
     /// <param name="room">The size of the screen without the taskbar.</param>
@@ -37,18 +45,18 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
     public int Height => Padding + Header + Rows * CellHeight + Footer;
     /// <summary>The part where apps are visible.</summary>
     public Box View => new(Padding, Padding + Header, Columns * CellWidth, Rows * CellHeight);
-    public Box Search => new(Padding, Padding, Columns * CellWidth - Px(126), Header - Padding / 2);
+    public Box Search => Turn(new(Padding, Padding, Columns * CellWidth - ToggleWidth - Px(10), Header - Padding / 2), Width);
     int Px(double v) => (int)Math.Round(v * Scale);
 
     public Box Button(LauncherButton button)
     {
         int size = Px(44), y = Height - Footer + (Footer - size) / 2, edge = Px(13);
-        return button switch
+        return Turn(button switch
         {
-            LauncherButton.All => new(Width - Padding - Px(116), Padding, Px(116), Search.Height),
+            LauncherButton.All => new(Width - Padding - ToggleWidth, Padding, ToggleWidth, Search.Height),
             LauncherButton.Account => new(edge, y, AccountWidth, size),
             _ => new(Width - edge - size - (LauncherButton.Power - button) * Px(48), y, size, size),
-        };
+        }, Width);
     }
 
     /// <summary>The button at a point of the panel, or null.</summary>
@@ -60,12 +68,13 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
     public int MaxScroll => Math.Max(0, Lines(Count, Columns) - Rows) * CellHeight;
 
     /// <summary>An app's place inside the scrolled part, which starts at the corner of View.</summary>
-    public Box Cell(int index) => new(index % Columns * CellWidth, index / Columns * CellHeight, CellWidth, CellHeight);
+    public Box Cell(int index) => Turn(new(index % Columns * CellWidth, index / Columns * CellHeight, CellWidth, CellHeight), Columns * CellWidth);
 
     /// <summary>The app at a point of the panel, or -1.</summary>
     public int At(int x, int y, int scroll)
     {
         if (!View.Contains(x, y)) return -1;
+        if (Mirrored) x = Width - 1 - x;
         int index = (y - View.Y + scroll) / CellHeight * Columns + (x - Padding) / CellWidth;
         return index < Count ? index : -1;
     }
@@ -77,9 +86,17 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
         if (!View.Contains(x, y)) return null;
         int index = At(x, y, scroll);
         if (index < 0) return new(Count, false, Count > 0); // the free space after the last one
+        if (Mirrored) x = Width - 1 - x;
         double part = (double)((x - Padding) % CellWidth) / CellWidth;
         if (mayGroup && part is >= 0.25 and < 0.75) return new(index, true, false);
         return part < 0.5 ? new(index, false, false) : new(index + 1, false, true);
+    }
+
+    /// <summary>Where the line goes that marks a place between two items, inside the scrolled part.</summary>
+    public (int X, Box Cell) Mark(LauncherPlace place)
+    {
+        Box cell = Cell(place.AtEnd ? place.Index - 1 : place.Index);
+        return (place.AtEnd != Mirrored ? cell.Right : cell.X, cell);
     }
 
     /// <summary>The first app that is at least partly visible, and the one after the last.</summary>

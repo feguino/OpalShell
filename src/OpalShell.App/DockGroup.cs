@@ -27,9 +27,13 @@ sealed class DockGroup : IDisposable
 
     public ShellWorker Shell { get; } = new(Log.Error);
 
-    public DockGroup(Preferences preferences, AppIcons icons)
+    public LanguageStore Languages { get; }
+    string language; // the choice that is in use
+
+    /// <param name="languages">Its choice is in use already.</param>
+    public DockGroup(Preferences preferences, AppIcons icons, LanguageStore languages)
     {
-        (this.preferences, this.icons) = (preferences, icons);
+        (this.preferences, this.icons, Languages, language) = (preferences, icons, languages, preferences.Language);
         taskbar = new TaskbarHider(queue);
         soon = queue.CreateTimer();
         soon.Interval = TimeSpan.FromMilliseconds(100);
@@ -276,7 +280,17 @@ sealed class DockGroup : IDisposable
     public void Reload()
     {
         preferences.Reload();
+        if (preferences.Language != language) FollowLanguage();
         Place();
+    }
+
+    /// <summary>Uses the chosen language. Its file is read again even if it is the current one, for those who are writing it.</summary>
+    public void FollowLanguage()
+    {
+        language = preferences.Language;
+        Words.Current = Languages.Load(language);
+        ForEach(d => d.UseLanguage());
+        FollowMenuBar();
     }
 
     /// <summary>Windows' colours or its light or dark mode may have changed.</summary>

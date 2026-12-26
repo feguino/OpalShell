@@ -6,16 +6,18 @@ public enum DockPosition { Bottom, Left, Right }
 /// <summary>
 /// Dock measurements in physical pixels, inside the dock's window. They are all written as if the dock were at the bottom:
 /// "left" to "right" runs along the dock (downwards at the sides), and "top" to "bottom" runs towards the edge of the screen.
-/// Only Across, Area, FromWindow and OnScreen know where the dock really is.
+/// Only Across, Area, FromWindow and OnScreen know where the dock really is, and that it may be mirrored.
 /// </summary>
 public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magnifier Magnifier, float Scale, float IconSize,
     float BarLeft, float BarTop, float BarHeight, float IconBottom, int Width, int Depth, int Edge, float LabelBottom, float LabelHeight, float LabelMax)
 {
     public float BarRight => BarLeft + (float)Layout.Width;
+    /// <summary>At the bottom, the first item is at the right, for languages written from right to left.</summary>
+    public bool Mirrored { get; init; }
     public bool Upright => Position != DockPosition.Bottom;
 
     /// <param name="reachEdge">Make the window reach the edge of the screen, so the dock can slide out of sight there.</param>
-    public static DockGeometry Create(Theme t, int pinned, int unpinned, double scale, DockPosition position = DockPosition.Bottom, bool reachEdge = false)
+    public static DockGeometry Create(Theme t, int pinned, int unpinned, double scale, DockPosition position = DockPosition.Bottom, bool reachEdge = false, bool mirrored = false)
     {
         double icon = Math.Round(t.IconSize * scale), spacing = t.Spacing * scale, padding = t.Padding * scale;
         var layout = new DockLayout(pinned, unpinned, icon, spacing, padding);
@@ -30,7 +32,7 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
         double top = Math.Ceiling(Math.Max(0, icon * mag.Amount - padding) + 8 * scale + labelDepth + rim);
         int edge = (int)(top + bar) + (int)(t.BottomMargin * scale), depth = (int)Math.Ceiling(top + bar + rim);
         return new(position, layout, mag, (float)scale, (float)icon, (float)left, (float)top, (float)bar, (float)(top + padding + icon),
-            (int)Math.Ceiling(2 * left + layout.Width), reachEdge ? Math.Max(edge, depth) : depth, edge, (float)(rim + labelDepth), (float)labelHeight, (float)labelMax);
+            (int)Math.Ceiling(2 * left + layout.Width), reachEdge ? Math.Max(edge, depth) : depth, edge, (float)(rim + labelDepth), (float)labelHeight, (float)labelMax) { Mirrored = mirrored && position == DockPosition.Bottom };
     }
 
     /// <summary>The real x (at the sides) or y (at the bottom) of something this deep in the window.</summary>
@@ -40,7 +42,7 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
     public Box Area(int left, int top, int right, int bottom)
     {
         int across = (int)Across(top, bottom - top);
-        return Upright ? new(across, left, bottom - top, right - left) : new(left, across, right - left, bottom - top);
+        return Upright ? new(across, left, bottom - top, right - left) : new(Mirrored ? Width - right : left, across, right - left, bottom - top);
     }
 
     /// <summary>A pixel of the window, as if the dock were at the bottom.</summary>
@@ -48,7 +50,7 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
     {
         DockPosition.Left => (y, Depth - 1 - x),
         DockPosition.Right => (y, x),
-        _ => (x, y),
+        _ => (Mirrored ? Width - 1 - x : x, y),
     };
 
     /// <summary>Where the window goes, in the middle of its edge.</summary>

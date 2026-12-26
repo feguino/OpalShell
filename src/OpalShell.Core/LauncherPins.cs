@@ -24,7 +24,7 @@ public sealed record LauncherItem(string Target, string Name, InstalledApp? App,
 /// </summary>
 public sealed class LauncherPins
 {
-    public const string NewName = "New folder";
+    public static string NewName => Words.Of("launcher.newFolder");
     public const int LongestName = 40;
     static readonly StringComparer Same = StringComparer.OrdinalIgnoreCase;
 

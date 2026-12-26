@@ -106,13 +106,16 @@ abstract class PanelWindow : IReadable
         if (access != null) ScreenReader.ItemsChanged(access);
     }
 
+    /// <summary>A place in the panel, counted from the side where reading starts.</summary>
+    protected Box Turn(Box box) => Words.RightToLeft ? box.Mirror((int)size.X) : box;
+
     protected int Px(double value) => (int)Math.Round(value * Scale);
     protected void Add(Visual visual) => content.Children.InsertAtTop(visual);
 
     protected SpriteVisual AddText(string text, double size, Box box, bool centred = true, string? face = null, Argb? colour = null)
     {
         SpriteVisual visual = Compositor.Text(Surfaces, text, Px(size), box.Width, colour ?? Theme.Label, face);
-        visual.Centre(centred ? box : box with { Width = (int)visual.Size.X });
+        visual.Centre(centred ? box : box with { X = Words.RightToLeft ? box.Right - (int)visual.Size.X : box.X, Width = (int)visual.Size.X });
         Add(visual);
         return visual;
     }
@@ -178,7 +181,7 @@ abstract class PanelWindow : IReadable
     {
         if (KeyPressed(key)) return true;
         int at = buttons.FindIndex(b => b.Key == focused), columns = Columns == int.MaxValue ? 1 : Columns;
-        int by = key switch { 9 => GetKeyState(0x10) < 0 ? -1 : 1, 0x25 => -1, 0x27 => 1, 0x26 => -columns, 0x28 => columns, _ => 0 }; // Tab, Left, Right, Up, Down
+        int by = key switch { 9 => GetKeyState(0x10) < 0 ? -1 : 1, 0x25 => Words.RightToLeft ? 1 : -1, 0x27 => Words.RightToLeft ? -1 : 1, 0x26 => -columns, 0x28 => columns, _ => 0 }; // Tab, Left, Right, Up, Down
         if (by != 0 && buttons.Count > 0)
         {
             int to = at < 0 ? 0 : key == 9 ? (at + by + buttons.Count) % buttons.Count : at + by;

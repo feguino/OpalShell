@@ -7,7 +7,7 @@ Thank you for helping. Bug reports, ideas, code, themes and documentation are al
 - For a bug, open an issue with your Windows version, the steps to reproduce it and what you expected. Add the relevant lines from the log, without personal information.
 - For a feature, check the [roadmap](docs/ROADMAP.md) first, then open an issue before writing much code. Features under [What to drop](docs/PLAN.md#what-to-drop) were left out on purpose.
 - For a security problem, follow the [security policy](SECURITY.md) instead of opening an issue.
-- For a translation, read the [translation guide](docs/TRANSLATING.md). Translations can't be added yet.
+- For a translation, read the [translation guide](docs/TRANSLATING.md). It needs no code.
 
 ## Set up
 
@@ -43,7 +43,8 @@ If PowerShell says that running scripts is disabled, allow them for the current 
 - Keep slow work, such as loading icons, off the UI thread.
 - A feature that is turned off must create no windows, timers or threads.
 - Never leave a `catch` block empty. Catch only what you expect, and log it.
-- Treat themes, profiles and other files from users as untrusted.
+- Put visible text in `languages/en.json`, not in the code. The [translation guide](docs/TRANSLATING.md#for-developers) says how.
+- Treat themes, profiles, languages and other files from users as untrusted.
 - Add a library only if it is really needed, and discuss it first.
 - Build warnings count as errors.
 

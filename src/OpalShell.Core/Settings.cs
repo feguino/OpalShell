@@ -14,6 +14,7 @@ namespace OpalShell.Core;
 [JsonSerializable(typeof(Profile))]
 [JsonSerializable(typeof(Dictionary<string, AppUse.Use?>), TypeInfoPropertyName = "Uses")]
 [JsonSerializable(typeof(Dictionary<string, string[]?>), TypeInfoPropertyName = "IconMap")]
+[JsonSerializable(typeof(Dictionary<string, string>), TypeInfoPropertyName = "Texts")]
 sealed partial class Json : JsonSerializerContext;
 
 public sealed record Settings
@@ -21,6 +22,8 @@ public sealed record Settings
     public const int CurrentVersion = 1;
 
     public int Version { get; set; } = CurrentVersion;
+    /// <summary>A language code such as "fr". Empty for the language of Windows.</summary>
+    public string Language { get; set; } = "";
     public string Theme { get; set; } = "opal";
     /// <summary>Use LightTheme or DarkTheme, whichever suits Windows' own mode, instead of Theme.</summary>
     public bool MatchWindows { get; set; }
@@ -111,7 +114,7 @@ public sealed record Settings
         if (s.Version > CurrentVersion) throw new JsonException($"Version {s.Version} is newer than this OpalShell understands.");
         return s with
         {
-            Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
+            Language = s.Language ?? "", Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
             Screen = s.Screen ?? "main", Shortcut = s.Shortcut ?? new Settings().Shortcut, LauncherShortcut = s.LauncherShortcut ?? "",
             BarScreen = s.BarScreen ?? "main", BarShortcut = s.BarShortcut ?? new Settings().BarShortcut,
             Adjust = s.Adjust ?? new(),

@@ -1,13 +1,14 @@
 using System.Runtime.InteropServices;
+using OpalShell.Core;
 
 namespace OpalShell.Platform;
 
 /// <summary>Windows' own file and message dialogs. They return when closed; the owner keeps drawing meanwhile.</summary>
 public static class Dialogs
 {
-    const string Profiles = "OpalShell profile (*.json)\0*.json\0\0";
-    const string AllFiles = "All files\0*.*\0\0";
-    const string Pictures = "Pictures\0*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp;*.gif\0\0";
+    static string Profiles => Words.Of("profile.kind") + " (*.json)\0*.json\0\0";
+    static string AllFiles => Words.Of("dialog.files") + "\0*.*\0\0";
+    static string Pictures => Words.Of("dialog.pictures") + "\0*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp;*.gif\0\0";
 
     /// <returns>The chosen file, or null if cancelled.</returns>
     public static string? Save(nint owner, string title, string name) => Ask(owner, title, name, true, Profiles);
@@ -26,8 +27,8 @@ public static class Dialogs
             Marshal.ThrowExceptionForHR(dialog.SetTitle(title));
             int result = dialog.Show(owner);
             if (result == unchecked((int)0x800704C7)) return null; // cancelled
-            if (result != 0 || dialog.GetResult(out ShellName.IShellItem item) != 0) throw new IOException($"Windows could not open the folder dialog (error 0x{result:X}).");
-            try { return ShellName.Name(item, 0x80058000) ?? throw new IOException("That folder has no path."); } // SIGDN_FILESYSPATH
+            if (result != 0 || dialog.GetResult(out ShellName.IShellItem item) != 0) throw new IOException(Words.Of("error.folderDialog", $"0x{result:X}"));
+            try { return ShellName.Name(item, 0x80058000) ?? throw new IOException(Words.Of("error.folderPath")); } // SIGDN_FILESYSPATH
             finally { Marshal.ReleaseComObject(item); }
         }
         finally { Marshal.ReleaseComObject(dialog); }
@@ -57,8 +58,9 @@ public static class Dialogs
         [PreserveSig] int GetResult(out ShellName.IShellItem item);
     }
 
-    public static void Error(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x10);
-    public static bool Confirm(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x20 | 1) == 1; // OK or Cancel
+    public static void Error(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x10 | Reading);
+    public static bool Confirm(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x20 | 1 | Reading) == 1; // OK or Cancel
+    static uint Reading => Words.RightToLeft ? 0x180000u : 0; // MB_RIGHT, MB_RTLREADING
 
     static string? Ask(nint owner, string title, string name, bool save, string filter)
     {
@@ -72,7 +74,7 @@ public static class Dialogs
             o.Flags = 0x80000 | 0x8 | 0x800 | (save ? 0x2 : 0x1000) | 0x4;
             if (save ? GetSaveFileNameW(ref o) : GetOpenFileNameW(ref o)) return Marshal.PtrToStringUni(buffer);
             int error = CommDlgExtendedError();
-            return error == 0 ? null : throw new IOException($"Windows could not open the file dialog (error 0x{error:X}).");
+            return error == 0 ? null : throw new IOException(Words.Of("error.fileDialog", $"0x{error:X}"));
         }
         finally { Marshal.FreeHGlobal(buffer); }
     }

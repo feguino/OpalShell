@@ -169,8 +169,9 @@ public sealed class TrayHost : IDisposable
         if (icon.Tip != "") return icon.Tip;
         string program = programs.GetValueOrDefault(icon.Key, "");
         if (names.TryGetValue(program, out string? name)) return name;
+        if (program == "") return Words.Of("app.nameless");
         name = File.Exists(program) ? FileVersionInfo.GetVersionInfo(program).FileDescription?.Trim() : null;
-        return names[program] = !string.IsNullOrEmpty(name) ? name : program != "" ? Path.GetFileNameWithoutExtension(program) : "An app without a name";
+        return names[program] = !string.IsNullOrEmpty(name) ? name : Path.GetFileNameWithoutExtension(program);
     }
 
     // ---------- the user's choice in Windows' settings ----------

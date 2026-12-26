@@ -79,6 +79,7 @@ sealed partial class DockRenderer : IDisposable
         pointer = compositor.CreatePropertySet();
         pointer.InsertScalar("MouseX", 0);
         pointer.InsertScalar("Strength", 0);
+        pointer.InsertScalar("Far", 0);
         surfaces = new SurfaceFactory(compositor);
     }
 
@@ -132,10 +133,10 @@ sealed partial class DockRenderer : IDisposable
     }
 
     /// <summary>Draws the dock for these items. Items that were already there slide to their new places.</summary>
-    /// <param name="left">Where the window starts on the screen, along the dock.</param>
+    /// <param name="left">Where the window starts on the screen, along the dock. Counted backwards if that is mirrored.</param>
     public void Build(DockGeometry g, IReadOnlyList<DockItem> model, double left, bool animate)
     {
-        bool turned = geometry != null && geometry.Position != g.Position;
+        bool turned = geometry != null && (geometry.Position, geometry.Mirrored) != (g.Position, g.Mirrored);
         if (turned)
         {
             root.StopAnimation("Offset.X");
@@ -147,6 +148,7 @@ sealed partial class DockRenderer : IDisposable
         float moved = turned ? 0 : (float)(screenLeft - left);
         screenLeft = left;
         geometry = g;
+        pointer.InsertScalar("Far", g.Width);
         HideLabel();
         ShowInsertion(null);
         if (resized) { itemLayer.Children.RemoveAll(); items.Clear(); separator = null; }
@@ -189,6 +191,11 @@ sealed partial class DockRenderer : IDisposable
     static Vector2 Size2(DockGeometry g, float along, float across) => g.Upright ? new(across, along) : new(along, across);
     string Along => geometry!.Upright ? "Offset.Y" : "Offset.X";
 
+    /// <summary>The formula for a place along the dock.</summary>
+    /// <param name="before">How much of the visual is before the point it follows.</param>
+    /// <param name="length">All of it. A mirrored dock is measured from the right, but visuals are placed by their left side.</param>
+    string At(float before, float length) => geometry!.Mirrored ? $"p.Far - ({Shift} + c) - {Number(length - before)}" : $"{Shift} + c - {Number(before)}";
+
     static float Centre(DockGeometry g, int i) => g.BarLeft + (float)g.Layout.Slots[i].Center;
 
     /// <summary>Puts the item under the pointer, above the others.</summary>
@@ -208,7 +215,7 @@ sealed partial class DockRenderer : IDisposable
         icon.Size = new(g.IconSize);
         icon.CenterPoint = Place3(g, g.IconSize / 2, g.Position == DockPosition.Left ? 0 : g.IconSize); // grows away from the edge
         icon.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize, g.IconSize));
-        Follow(icon, Along, place, $"{Shift} + c - {Number(g.IconSize / 2)}");
+        Follow(icon, Along, place, At(g.IconSize / 2, g.IconSize));
         Follow(icon, "Scale", place, $"Vector3({Grow}, {Grow}, 1)");
         itemLayer.Children.InsertAtTop(icon);
         var dot = compositor.CreateSpriteVisual();
@@ -224,7 +231,7 @@ sealed partial class DockRenderer : IDisposable
         line.Brush = compositor.Paint(theme.Separator);
         line.Size = Size2(g, MathF.Max(1, MathF.Round(g.Scale)), g.IconSize * 0.7f);
         line.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize * 0.85f, g.IconSize * 0.7f));
-        Follow(line, Along, separator, Shift + " + c");
+        Follow(line, Along, separator, At(0, MathF.Max(1, MathF.Round(g.Scale))));
         barLayer.Children.InsertAtTop(line);
     }
 
@@ -243,7 +250,7 @@ sealed partial class DockRenderer : IDisposable
             dot.Size = Size2(g, width, height);
             dot.Clip = Rounded(dot.Size, height / 2);
             dot.Offset = Place3(g, 0, g.Across(g.IconBottom + 4 * g.Scale, height));
-            Follow(dot, Along, visuals.Place, $"{Shift} + c - {Number(width / 2)}");
+            Follow(dot, Along, visuals.Place, At(width / 2, width));
         }
     }
 
@@ -264,7 +271,7 @@ sealed partial class DockRenderer : IDisposable
         bubble.Clip = Rounded(bubble.Size, 8 * g.Scale);
         var (length, depth) = g.Upright ? (g.LabelHeight, width) : (width, g.LabelHeight);
         bubble.Offset = Place3(g, 0, g.Across(g.LabelBottom - depth, depth));
-        Follow(bubble, Along, item.Place, $"Round({Shift} + c - {Number(length / 2)})"); // whole pixels keep the text sharp
+        Follow(bubble, Along, item.Place, $"Round({At(length / 2, length)})"); // whole pixels keep the text sharp
         var text = compositor.CreateSpriteVisual();
         text.Brush = compositor.CreateSurfaceBrush(surfaces.Create(image));
         text.Size = new(image.Width, image.Height);
@@ -293,7 +300,7 @@ sealed partial class DockRenderer : IDisposable
         line.Size = Size2(g, width, g.IconSize);
         line.Clip = Rounded(line.Size, width / 2);
         line.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize, g.IconSize));
-        Follow(line, Along, at, $"{Shift} + c - {Number(width / 2)}");
+        Follow(line, Along, at, At(width / 2, width));
         itemLayer.Children.InsertAtTop(line);
         insertion = (line, at);
     }
@@ -357,7 +364,7 @@ sealed partial class DockRenderer : IDisposable
             }
             bubble.Size = new(width, height);
             bubble.Clip = Rounded(bubble.Size, height / 2);
-            bubble.Offset = new(g.IconSize - width + 4 * g.Scale, -4 * g.Scale, 0); // the top right corner
+            bubble.Offset = new(g.Mirrored ? -4 * g.Scale : g.IconSize - width + 4 * g.Scale, -4 * g.Scale, 0); // the top corner where the name ends
             item.Icon.Children.InsertAtTop(bubble);
             bubbles.Add((item.Icon, bubble));
         }
@@ -371,7 +378,7 @@ sealed partial class DockRenderer : IDisposable
         string size = g.Upright ? "Size.Y" : "Size.X";
         bar.Offset = Place3(g, 0, g.Across(g.BarTop, g.BarHeight));
         bar.Size = Size2(g, 0, g.BarHeight);
-        Follow(bar, Along, g.BarLeft, Shift + " + c");
+        Follow(bar, Along, g.Mirrored ? g.BarRight : g.BarLeft, At(0, 0));
         FollowWidth(bar, size, g, 0);
         float radius = MathF.Min((float)theme.CornerRadius * g.Scale, g.BarHeight / 2);
         RectangleClip clip = Rounded(bar.Size, radius);

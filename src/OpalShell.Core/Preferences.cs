@@ -16,6 +16,8 @@ public sealed class Preferences
     readonly Dictionary<string, string> chosenIcons = new(AppVersion.AnyVersion); // app -> file name; kept when the app is updated
     Dictionary<string, string> written = []; // full path -> as written, so "%ProgramFiles%" stays as it is
 
+    /// <summary>For LanguageStore.Load.</summary>
+    public string Language { get; private set; } = "";
     public string ThemeId { get; private set; }
     /// <summary>The chosen theme, with the user's own adjustments.</summary>
     public Theme Theme { get; private set; }
@@ -69,7 +71,7 @@ public sealed class Preferences
         chosenIcons.Clear();
         Remember(settings.Pins);
         (Previews, Badges, AutoHide, HideTaskbar, IconSet) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconSet);
-        Screen = settings.Screen;
+        (Language, Screen) = (settings.Language, settings.Screen);
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -148,6 +150,13 @@ public sealed class Preferences
     }
 
     Settings WithTheme(Settings s) => s with { Theme = ThemeId, MatchWindows = MatchWindows, LightTheme = lightTheme, DarkTheme = darkTheme };
+
+    /// <param name="id">Or "" to follow Windows.</param>
+    public void SetLanguage(string id)
+    {
+        Language = id;
+        Save(s => s with { Language = id });
+    }
 
     public void SetIconSet(bool on)
     {

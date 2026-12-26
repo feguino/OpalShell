@@ -49,9 +49,16 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Live window previews, with switching and closing. They can be turned off.
 - Settings window, opened from the right-click menu or by starting OpalShell again.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
+- Spanish and French, besides English. OpalShell follows Windows' language, and **Language** in the right-click menu or in Settings changes it at once.
+- Your own translations: a language is one text file, and anything missing from it appears in English.
+- Languages written from right to left: the Dock, launcher, menu bar and Settings are laid out the other way round.
 - `dev.ps1`, with commands to build, test, run, package and clean.
 - GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
 - Roadmap, contributing guide, security policy and translation guide.
+
+### Fixed
+
+- The title of the Settings window could be above the edge of a screen that is lower than the main one.
 
 ### Security
 

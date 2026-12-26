@@ -22,6 +22,12 @@ public readonly record struct Shortcut(ShortcutKeys Held, int Key)
         _ => null,
     };
 
+    /// <summary>With the names of the keys in the language in use. ToString always gives those of the settings file.</summary>
+    public string Text => string.Join("+", ToString().Split('+').Select(k => k switch
+    {
+        "Win" => Words.Of("key.win"), "Ctrl" => Words.Of("key.ctrl"), "Alt" => Words.Of("key.alt"), "Shift" => Words.Of("key.shift"), "Space" => Words.Of("key.space"), _ => k,
+    }));
+
     public override string ToString()
     {
         ShortcutKeys held = Held;

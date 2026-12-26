@@ -27,7 +27,7 @@ sealed class BarWindow : IReadable
     BarButton? app;
     IReadOnlyList<BarButton> right = [];
     Box place; // reserved on the screen
-    (Theme? Theme, Box Place, double Scale) drawnFor;
+    (Theme? Theme, Box Place, double Scale, bool Mirrored) drawnFor;
     string? hovered, pressed, lit; // under the pointer; the left button went down on it; open
     int wheel;
     nint cameFrom;
@@ -73,9 +73,9 @@ sealed class BarWindow : IReadable
         double scale = Scale;
         place = AppBar.ReserveTop(hwnd, screen.Area, (int)Math.Round(BarLayout.BarHeight * scale), place);
         SetWindowPos(hwnd, -1, place.X, place.Y, place.Width, place.Height, SWP_NOACTIVATE);
-        if (drawnFor == (theme, place, scale)) return;
+        if (drawnFor == (theme, place, scale, Words.RightToLeft)) return;
         bool first = renderer == null;
-        drawnFor = (theme, place, scale);
+        drawnFor = (theme, place, scale, Words.RightToLeft);
         renderer?.Dispose();
         renderer = new BarRenderer(hwnd, theme, place.Width, place.Height, scale);
         Draw();
@@ -132,12 +132,12 @@ sealed class BarWindow : IReadable
     public int Menu(nint menu, string? key)
     {
         GetCursorPos(out POINT at);
-        if (key != null && OnScreen(key) is var b) at = new POINT { X = b.X, Y = b.Bottom };
+        if (key != null && OnScreen(key) is var b) at = new POINT { X = Words.RightToLeft ? b.Right : b.X, Y = b.Bottom };
         nint before = Before;
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         Light(key);
         inMenu = true;
-        int chosen = TrackPopupMenu(menu, 0x100, at.X, at.Y, 0, hwnd, 0); // return the choice
+        int chosen = ShowPopupMenu(menu, 0, at.X, at.Y, hwnd);
         inMenu = false;
         Activatable(false); // the choice may close or minimize the window in use
         DestroyMenu(menu);
@@ -178,7 +178,7 @@ sealed class BarWindow : IReadable
 
     // ---------- keyboard and screen readers ----------
 
-    public string Title => "OpalShell Menu bar";
+    public string Title => Words.Of("bar.title");
     public string? Focused { get; private set; }
     public IReadOnlyList<string> Targets => layout.Cells.Select(c => c.Key).ToList();
     public string Describe(string target) => Button(target)?.Hint ?? "";
@@ -219,6 +219,7 @@ sealed class BarWindow : IReadable
         if (Focused == null) return false;
         int count = layout.Cells.Count, at = layout.Cells.ToList().FindIndex(c => c.Key == Focused);
         if (key == 9) key = GetKeyState(0x10) < 0 ? 0x25 : 0x27; // Tab, or back with Shift
+        else if (Words.RightToLeft && key is 0x25 or 0x27) key = 0x4C - key; // the first button is at the right
         switch (key)
         {
             case 0x25: Focus(layout.Cells[(at - 1 + count) % count].Key); return true; // Left

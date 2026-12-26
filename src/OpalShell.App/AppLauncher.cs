@@ -59,13 +59,13 @@ sealed class AppLauncher : IDisposable
         {
             window?.Close(false);
             if (button == LauncherButton.Settings) docks.OpenSettings();
-            else if (button == LauncherButton.Account) docks.Run("Account settings", () => Platform.Launcher.Open("ms-settings:yourinfo"));
-            else docks.Run("Your folder", () => Platform.Launcher.Open(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            else if (button == LauncherButton.Account) docks.Run(Words.Of("launcher.account"), () => Platform.Launcher.Open("ms-settings:yourinfo"));
+            else docks.Run(Words.Of("launcher.userFolder"), () => Platform.Launcher.Open(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
         };
         window.PowerChosen += action =>
         {
             window?.Close(true);
-            docks.Run(action.ToString(), () => Power.Do(action));
+            docks.Run(LauncherWindow.PowerName(action), () => Power.Do(action));
         };
         UseStyle(window.Scale);
         user.Picture = Account.Picture(style.Pixels) is { } file ? UserPicture + file : "";
@@ -73,7 +73,7 @@ sealed class AppLauncher : IDisposable
         Show();
     }
 
-    void Show() => window?.Show(source.Apps, preferences.LauncherPins, user, text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? "No apps found" : "Looking for your apps...", DockWindow.Animations);
+    void Show() => window?.Show(source.Apps, preferences.LauncherPins, user, text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? Words.Of("launcher.none") : Words.Of("launcher.looking"), DockWindow.Animations);
 
     static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 

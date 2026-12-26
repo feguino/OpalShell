@@ -10,7 +10,7 @@ public static class ShellName
     public static string Of(string target)
     {
         if (PinTarget.IsLink(target)) return PinTarget.LinkName(target);
-        if (PinTarget.IsLauncher(target)) return "Apps";
+        if (PinTarget.IsLauncher(target)) return Words.Of("apps");
         if (!PinTarget.IsApp(target)) return ItemName(target) ?? (Path.GetFileName(target) is { Length: > 0 } file ? file : target);
         // Explorer's own file calls it "Windows Explorer"; its Start menu entry has the familiar, translated name.
         if (Path.GetFileName(target).Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)) target = AppWindows.AppsFolder + "Microsoft.Windows.Explorer";
@@ -19,7 +19,7 @@ public static class ShellName
             string? description = File.Exists(target) ? FileVersionInfo.GetVersionInfo(target).FileDescription?.Trim() : null;
             return string.IsNullOrEmpty(description) ? Path.GetFileNameWithoutExtension(target) : description;
         }
-        return ItemName(target) ?? "Unavailable app";
+        return ItemName(target) ?? Words.Of("app.unavailable");
     }
 
     internal static bool Exists(string target) => ItemName(target) != null;

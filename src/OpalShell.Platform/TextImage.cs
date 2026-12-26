@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using OpalShell.Core;
 using static OpalShell.Platform.Gdi;
 
 namespace OpalShell.Platform;
@@ -10,12 +11,13 @@ public static class TextImage
     public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1)
     {
         nint dc = CreateCompatibleDC(0);
-        nint font = CreateFont(pixelHeight, face ?? TextFont, 4); // 4: greyscale smoothing
+        nint font = CreateFont(pixelHeight, face ?? FontFor(text), 4); // 4: greyscale smoothing
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
         try
         {
             uint format = lines == 1 ? OneLine : 0x2811; // DT_CENTER, DT_WORDBREAK, DT_NOPREFIX, DT_EDITCONTROL (breaks long words, shows whole lines only)
             if (lines > 1) format |= 0x8000; // DT_END_ELLIPSIS
+            format |= Reading(text);
             var size = new RECT { Right = maxWidth };
             DrawTextW(dc, "X", 1, ref size, OneLine | 0x400);
             int most = size.Bottom * lines;
@@ -52,6 +54,18 @@ public static class TextImage
             DeleteObject(font);
             DeleteDC(dc);
         }
+    }
+
+    /// <summary>How wide a line of text will be.</summary>
+    public static int Width(string text, int pixelHeight)
+    {
+        nint dc = CreateCompatibleDC(0), font = CreateFont(pixelHeight, FontFor(text), 4), old = SelectObject(dc, font);
+        var size = new RECT { Right = int.MaxValue };
+        DrawTextW(dc, text, text.Length, ref size, 0x20 | 0x800 | 0x400); // DT_SINGLELINE, DT_NOPREFIX, DT_CALCRECT
+        SelectObject(dc, old);
+        DeleteObject(font);
+        DeleteDC(dc);
+        return size.Right;
     }
 
     /// <summary>An empty bitmap with 4 bytes for each pixel, from the top line down, or 0. Delete it afterwards.</summary>

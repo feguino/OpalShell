@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using OpalShell.Core;
 using OpalShell.Platform;
@@ -16,29 +17,34 @@ namespace OpalShell.SettingsUI;
 /// </summary>
 public sealed partial class SettingsWindow : Window
 {
-    public const string WindowTitle = "OpalShell Settings"; // the Dock finds the window by it
+    /// <summary>The Dock finds the window by it.</summary>
+    public const string Mark = "OpalShell.Settings";
 
     readonly Preferences preferences;
+    readonly LanguageStore languages;
+    string language; // the choice that is in use
     readonly Action changed;
     readonly Action<Adjustable, double> tryOut;
     readonly Action<string> log;
-    readonly List<(Adjustable Adjustable, Slider Slider)> sliders = [];
+    readonly List<(Adjustable Adjustable, Slider Slider, Action Show)> sliders = [];
     readonly Dictionary<Adjustable, double> unsaved = [];
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    SettingsWindow(Preferences preferences, LanguageStore languages, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
-        (this.preferences, this.changed, this.tryOut, this.log) = (preferences, changed, tryOut, log);
+        (this.preferences, this.languages, language, this.changed, this.tryOut, this.log) = (preferences, languages, preferences.Language, changed, tryOut, log);
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height; // scrolls if the screen is too small
-        AddSlider(Adjustable.IconSize, "Icon size", 1, v => $"{v:0} px");
-        AddSlider(Adjustable.Spacing, "Spacing", 1, v => $"{v:0} px");
-        AddSlider(Adjustable.Magnification, "Magnification", 0.05, v => v == 1 ? "Off" : $"{v * 100:0}%");
-        AddSlider(Adjustable.AnimationMs, "Animation time", 10, v => $"{v:0} ms");
+        Loaded += (_, _) => FitScreen();
+        AddSlider(Adjustable.IconSize, "settings.size.icon", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
+        AddSlider(Adjustable.Spacing, "settings.size.spacing", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
+        AddSlider(Adjustable.Magnification, "settings.size.magnification", 0.05, v => v == 1 ? Words.Of("off") : Words.Of("settings.unit.percent", $"{v * 100:0}"));
+        AddSlider(Adjustable.AnimationMs, "settings.size.animation", 10, v => Words.Of("settings.unit.ms", $"{v:0}"));
         saving.Tick += (_, _) => Try(SaveSliders);
         Closing += (_, _) => Try(SaveSliders);
-        Title = WindowTitle;
+        SourceInitialized += (_, _) => WindowMark.Set(new WindowInteropHelper(this).Handle, Mark);
+        Turn();
         if (!hasIcons) IconsBox.Visibility = Visibility.Collapsed;
         ShowCurrent();
         if (menuBar) Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
@@ -53,21 +59,34 @@ public sealed partial class SettingsWindow : Window
     /// <param name="menuBar">Start at the part about the menu bar.</param>
     /// <param name="changed">Called after each change is saved.</param>
     /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
-    public static void Run(Preferences preferences, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    public static void Run(Preferences preferences, LanguageStore languages, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, hasIcons, menuBar, changed, tryOut, log));
+        app.Run(new SettingsWindow(preferences, languages, hasIcons, menuBar, changed, tryOut, log));
+    }
+
+    /// <summary>Keeps the title in view on a screen that is lower than the main one.</summary>
+    void FitScreen()
+    {
+        Native.GetWindowRect(new WindowInteropHelper(this).Handle, out RECT at);
+        if (Screens.List().FirstOrDefault(s => s.Area.Contains((at.Left + at.Right) / 2, (at.Top + at.Bottom) / 2)) is not { } screen) return;
+        double scale = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY, room = screen.Work.Height / scale;
+        MaxHeight = room;
+        UpdateLayout();
+        Top = screen.Work.Y / scale + Math.Max(0, (room - ActualHeight) / 2);
     }
 
     // ---------- sliders ----------
 
+    /// <param name="name">Of its text.</param>
     void AddSlider(Adjustable measure, string name, double step, Func<double, string> show)
     {
         var (min, max) = Theme.Range(measure);
         var slider = new Slider { Minimum = min, Maximum = max, TickFrequency = step, SmallChange = step, LargeChange = step * 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
-        AutomationProperties.SetName(slider, name);
-        var value = new TextBlock { Width = 56, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        var label = new TextBlock { Text = name, Width = 120, VerticalAlignment = VerticalAlignment.Center };
+        slider.SetBinding(AutomationProperties.NameProperty, LiveWords.Bind(name));
+        var value = new TextBlock { Margin = new(12, 0, 0, 0), TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var label = new TextBlock { Margin = new(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+        label.SetBinding(TextBlock.TextProperty, LiveWords.Bind(name));
         slider.ValueChanged += (_, e) =>
         {
             value.Text = show(e.NewValue);
@@ -79,13 +98,17 @@ public sealed partial class SettingsWindow : Window
             saving.Start();
         };
         value.Text = show(slider.Value);
-        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
-        System.Windows.Controls.DockPanel.SetDock(value, Dock.Right);
-        row.Children.Add(label);
-        row.Children.Add(value);
-        row.Children.Add(slider);
+        var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+        row.ColumnDefinitions.Add(new() { Width = GridLength.Auto, MinWidth = 120, SharedSizeGroup = "Names" }); // as wide as the longest, so the sliders start at the same place
+        row.ColumnDefinitions.Add(new());
+        row.ColumnDefinitions.Add(new() { Width = GridLength.Auto, MinWidth = 56, SharedSizeGroup = "Values" });
+        foreach (UIElement part in new UIElement[] { label, slider, value })
+        {
+            Grid.SetColumn(part, row.Children.Count);
+            row.Children.Add(part);
+        }
         Sliders.Children.Add(row);
-        sliders.Add((measure, slider));
+        sliders.Add((measure, slider, () => value.Text = show(slider.Value)));
     }
 
     void SaveSliders()
@@ -112,7 +135,30 @@ public sealed partial class SettingsWindow : Window
     {
         SaveSliders();
         preferences.Reload();
+        if (preferences.Language != language) UseLanguage();
         ShowCurrent();
+    }
+
+    // ---------- language ----------
+
+    void UseLanguage()
+    {
+        language = preferences.Language;
+        Words.Current = languages.Load(language);
+        LiveWords.All.Refresh();
+        foreach (var (_, _, show) in sliders) show();
+        Turn();
+    }
+
+    void Turn() => FlowDirection = Words.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+    void LanguageChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (LanguageBox.SelectedItem is LanguageEntry chosen) Change(() =>
+        {
+            preferences.SetLanguage(chosen.Id);
+            UseLanguage();
+        });
     }
 
     void ShowCurrent()
@@ -120,24 +166,28 @@ public sealed partial class SettingsWindow : Window
         showing = true;
         try
         {
+            List<LanguageEntry> choices = [new("", Words.Of("language.windows")), .. languages.List()];
+            LanguageBox.ItemsSource = choices;
+            LanguageBox.SelectedIndex = choices.FindIndex(l => l.Id.Equals(preferences.Language, StringComparison.OrdinalIgnoreCase));
             IReadOnlyList<ThemeEntry> themes = preferences.Themes;
             ThemeBox.ItemsSource = themes;
             ThemeBox.SelectedIndex = themes.ToList().FindIndex(t => t.Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase));
             MatchBox.IsChecked = preferences.MatchWindows;
             IconsBox.IsChecked = preferences.IconSet;
+            PositionBox.ItemsSource = new[] { Words.Of("menu.position.bottom"), Words.Of("menu.position.left"), Words.Of("menu.position.right") };
             PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
             ShowScreens(ScreenBox, ScreenRow, preferences.Screen);
             ShowBar();
-            ShortcutBox.Text = preferences.Shortcut?.ToString() ?? "Off";
-            ShortcutNote.Text = "Select the box and press a combination such as Ctrl+Alt+D. Backspace turns it off.";
-            LauncherBox.Text = preferences.LauncherShortcut?.ToString() ?? "Off";
-            LauncherNote.Text = "Shows all your apps. Ctrl+Alt+A is a good choice. For a button, right-click the Dock and choose Add to Dock > App launcher.";
+            ShortcutBox.Text = preferences.Shortcut?.Text ?? Words.Of("off");
+            ShortcutNote.Text = Words.Of("settings.shortcut.note");
+            LauncherBox.Text = preferences.LauncherShortcut?.Text ?? Words.Of("off");
+            LauncherNote.Text = Words.Of("settings.launcher.note");
             HideBox.IsChecked = preferences.AutoHide;
             TaskbarBox.IsChecked = preferences.HideTaskbar;
             PreviewsBox.IsChecked = preferences.Previews;
             BadgesBox.IsChecked = preferences.Badges;
             StartupBox.IsChecked = Startup.Enabled;
-            foreach (var (measure, slider) in sliders) slider.Value = preferences.Theme.Get(measure);
+            foreach (var (measure, slider, _) in sliders) slider.Value = preferences.Theme.Get(measure);
             ResetButton.IsEnabled = preferences.Adjustments.Any;
         }
         finally { showing = false; }
@@ -148,12 +198,12 @@ public sealed partial class SettingsWindow : Window
     static void ShowScreens(ComboBox box, FrameworkElement row, string choice)
     {
         IReadOnlyList<Core.Screen> screens = Screens.List();
-        List<ScreenEntry> entries = [new(Core.Screen.MainScreen, "Main screen"), new(Core.Screen.AllScreens, "All screens"), .. screens.Select(s => new ScreenEntry(s.Id, s.Name))];
+        List<ScreenEntry> entries = [new(Core.Screen.MainScreen, Words.Of("screen.main")), new(Core.Screen.AllScreens, Words.Of("screen.all")), .. screens.Select(s => new ScreenEntry(s.Id, s.Name))];
         int chosen = entries.FindIndex(e => e.Id.Equals(choice, StringComparison.OrdinalIgnoreCase));
         if (chosen < 0)
         {
             chosen = entries.Count;
-            entries.Add(new(choice, "Screen not connected"));
+            entries.Add(new(choice, Words.Of("screen.gone")));
         }
         box.ItemsSource = entries;
         box.SelectedIndex = chosen;
@@ -172,8 +222,8 @@ public sealed partial class SettingsWindow : Window
         BarBox.IsChecked = preferences.MenuBar;
         BarOptions.IsEnabled = preferences.MenuBar;
         ShowScreens(BarScreenBox, BarScreenRow, preferences.BarScreen);
-        BarShortcutBox.Text = preferences.BarShortcut?.ToString() ?? "Off";
-        BarShortcutNote.Text = "Then use the arrow keys, Enter and Esc. Backspace turns the shortcut off.";
+        BarShortcutBox.Text = preferences.BarShortcut?.Text ?? Words.Of("off");
+        BarShortcutNote.Text = Words.Of("settings.bar.shortcut.note");
         var had = (Keyboard.FocusedElement as FrameworkElement)?.Tag; // the list is made again, so the keyboard has to find its place
         BarItemList.Children.Clear();
         for (int i = 0; i < preferences.BarItems.Count; i++) BarItemList.Children.Add(ItemRow(i));
@@ -188,21 +238,26 @@ public sealed partial class SettingsWindow : Window
     {
         IReadOnlyList<(BarItem Item, bool On)> items = preferences.BarItems;
         var (item, on) = items[index];
-        string name = item switch { BarItem.App => "Active app", BarItem.Tray => "Tray icons", BarItem.Clock => "Date and time", _ => item.ToString() };
+        string name = item switch
+        {
+            BarItem.App => Words.Of("settings.bar.app"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.Network => Words.Of("settings.bar.network"),
+            BarItem.Sound => Words.Of("settings.bar.sound"), BarItem.Battery => Words.Of("settings.bar.battery"), _ => Words.Of("settings.bar.clock"),
+        };
         var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
         foreach (int by in new[] { 1, -1 }) // the last one is at the right edge
         {
+            bool left = by < 0 != Words.RightToLeft; // the first item is at the right in those languages
             var move = new Button
             {
                 Content = new TextBlock { Text = by < 0 ? "\uE70E" : "\uE70D", FontFamily = new("Segoe Fluent Icons"), FontSize = 11 }, Width = 32, Height = 32, Padding = new(0), Margin = new(6, 0, 0, 0),
-                ToolTip = by < 0 ? "Move left" : "Move right", Tag = (item, by), IsEnabled = !BarItems.Move(items, item, by).SequenceEqual(items),
+                ToolTip = Words.Of(left ? "settings.bar.left" : "settings.bar.right"), Tag = (item, by), IsEnabled = !BarItems.Move(items, item, by).SequenceEqual(items),
             };
-            AutomationProperties.SetName(move, $"Move {name} {(by < 0 ? "left" : "right")}");
+            AutomationProperties.SetName(move, Words.Of(left ? "settings.bar.item.left" : "settings.bar.item.right", name));
             move.Click += (_, _) => Change(() => preferences.SetBarItems(BarItems.Move(preferences.BarItems, item, by)));
             DockPanel.SetDock(move, Dock.Right);
             row.Children.Add(move);
         }
-        var box = new CheckBox { Content = item == BarItem.Battery && Battery.Read() == null ? $"{name} (this PC has none)" : name, IsChecked = on, Tag = item, VerticalAlignment = VerticalAlignment.Center };
+        var box = new CheckBox { Content = item == BarItem.Battery && Battery.Read() == null ? Words.Of("settings.bar.battery.none") : name, IsChecked = on, Tag = item, VerticalAlignment = VerticalAlignment.Center };
         box.Checked += Changed; // not Click, which a screen reader does not raise
         box.Unchecked += Changed;
         void Changed(object _, RoutedEventArgs e)
@@ -244,7 +299,7 @@ public sealed partial class SettingsWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             log($"settings window: {ex.Message}");
-            if (tell) MessageBox.Show(this, ex.Message, "OpalShell", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (tell) MessageBox.Show(this, ex.Message, "OpalShell", MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Words.RightToLeft ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0);
         }
     }
 
@@ -272,7 +327,7 @@ public sealed partial class SettingsWindow : Window
         if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) held |= ShortcutKeys.Win;
         var pressed = new Shortcut(held, KeyInterop.VirtualKeyFromKey(key));
         if (!pressed.Usable || pressed == now) return; // perhaps not finished yet
-        if (!Hotkey.IsFree(pressed)) { note.Text = $"{pressed} is already used by Windows or another app."; return; }
+        if (!Hotkey.IsFree(pressed)) { note.Text = Words.Of("settings.shortcut.used", pressed.Text); return; }
         Change(() => set(pressed));
     }
 
