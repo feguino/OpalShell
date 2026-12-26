@@ -153,6 +153,23 @@ How it was measured, and its limits:
 
 Measure again at the end of phase 7 in the roadmap.
 
+### App launcher
+
+Measured on 26 December 2026 on one Windows 11 PC, with 167 apps, at 100% scale. "Before" is commit `0980b24`.
+
+| Measure | Launcher off | Before | Now | Target | Met |
+|---|---|---|---|---|---|
+| Private memory, before the first opening | 25 MB | 67 MB | 30–31 MB | None | |
+| Private memory, after 12 to 50 openings | | 67 MB | 37–43 MB | No growth | Yes |
+| Shortcut to first visible change | | 0.07 s | 0.07 s | Under 0.2 s | Yes |
+| Shortcut to the end of the opening animation | | 0.19 s | 0.19 s | None | |
+| CPU when idle, of one core | Under 0.01% | 0.01% | Under 0.01% | Under 0.5% | Yes |
+
+- Windows caused the difference. For icons larger than 48 pixels it keeps a copy of 256 x 256 pixels of each, 36 MB in all, for as long as the process lives. Discarding its image lists didn't free it.
+- So a second `OpalShell.exe` loads the launcher's icons and then ends. It runs for about 4 seconds after the start, uses up to about 70 MB meanwhile, and runs again for new apps or another icon size. The icons are the same, pixel for pixel. If it crashes, only the icon it was loading is replaced by a plain one.
+- Times are the middle of 12 openings before and 50 now; the slowest first change took 0.09 s. Idle CPU is the middle of a few samples of 10 seconds while the PC was in light use; one sample with the launcher off reached 2.6%.
+- Opening it right after signing in, before the icons are ready, was not measured. They then appear as they load.
+
 ## Main risks
 
 | Risk | Response |

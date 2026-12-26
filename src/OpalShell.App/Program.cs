@@ -25,6 +25,11 @@ static class Program
             bool asked = SettingsProcess.Close();
             return (running != 0 && PostMessageW(running, WM_CLOSE, 0, 0)) || asked ? 0 : 1;
         }
+        if (args is [IconProcess.Argument, var dockId, "--data", var folder])
+        {
+            Log.Guard(() => IconProcess.Run(int.Parse(dockId), new AppIcons(Images(folder))));
+            return 0;
+        }
         bool settings = args.Contains(SettingsProcess.Argument);
         using var single = new Mutex(true, settings ? @"Local\OpalShell.Settings" : @"Local\OpalShell", out bool first);
         // Opening OpalShell again while the Dock is running shows its settings.
@@ -38,7 +43,7 @@ static class Program
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpalShell");
             var preferences = new Preferences(data, Path.Combine(AppContext.BaseDirectory, "themes"), () => WindowsMode.IsLight, Log.Write);
 
-            var icons = new IconSet([Path.Combine(data, "icons"), Path.Combine(AppContext.BaseDirectory, "icons")], Log.Write);
+            var icons = Images(data);
 
             if (settings)
             {
@@ -65,4 +70,6 @@ static class Program
             return 1;
         }
     }
+
+    static IconSet Images(string data) => new([Path.Combine(data, "icons"), Path.Combine(AppContext.BaseDirectory, "icons")], Log.Write);
 }

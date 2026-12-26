@@ -155,7 +155,7 @@ sealed class DockGroup : IDisposable
     public void FollowLauncher()
     {
         if (disposed || docks.Count == 0) return;
-        if (preferences.UsesLauncher) launcher ??= new AppLauncher(this, preferences, icons, GetDpiForWindow(docks[0].Handle) / 96.0);
+        if (preferences.UsesLauncher) launcher ??= new AppLauncher(this, preferences, GetDpiForWindow(docks[0].Handle) / 96.0);
         else
         {
             launcher?.Dispose();

@@ -27,7 +27,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Badges: unread counts from apps that put them in their window titles, and a dot when an app asks for attention. They can be turned off.
 - Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the edge of the screen. Off by default.
 - Hide the Windows taskbar, off by default. It comes back when OpalShell closes, crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` brings it back by hand.
-- App launcher: all your installed apps in one panel, opened from a Dock button (**Add to Dock > App launcher**) or a shortcut chosen in Settings. Off until you add one of them.
+- App launcher: all your installed apps in one panel, opened from a Dock button (**Add to Dock > App launcher**) or a shortcut chosen in Settings. Off until you add one of them. Its icons are loaded by a second `OpalShell.exe` that runs for a few seconds, which saves about 36 MB of memory.
 - Search in the launcher as you type. It forgives small typing mistakes and puts the apps you open often first.
 - Pin from the launcher: drag an app to the Dock, or right-click it to pin or unpin it.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.

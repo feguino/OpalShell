@@ -12,7 +12,6 @@ sealed class AppLauncher : IDisposable
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly DockGroup docks;
     readonly Preferences preferences;
-    readonly AppIcons icons;
     readonly ShellWorker worker = new(Log.Error); // its own: loading every icon takes seconds, and the dock must not wait for that
     readonly InstalledApps source;
     readonly AppUse use;
@@ -25,9 +24,9 @@ sealed class AppLauncher : IDisposable
     volatile bool disposed;
 
     /// <param name="scale">Of the screen it will probably open on.</param>
-    public AppLauncher(DockGroup docks, Preferences preferences, AppIcons icons, double scale)
+    public AppLauncher(DockGroup docks, Preferences preferences, double scale)
     {
-        (this.docks, this.preferences, this.icons) = (docks, preferences, icons);
+        (this.docks, this.preferences) = (docks, preferences);
         UseStyle(scale);
         use = new AppUse(Path.Combine(preferences.Folder, "app-use.json"), Log.Write);
         source = new InstalledApps(worker, Log.Error);
@@ -91,25 +90,16 @@ sealed class AppLauncher : IDisposable
     void LoadPictures()
     {
         IconStyle wanted = style;
-        int before = asked.Count;
-        foreach (InstalledApp app in source.Apps)
+        var missing = source.Apps.Where(a => asked.Add(a.Target)).Select(a => (a.Target, preferences.ChosenIcon(a.Target))).ToList();
+        if (missing.Count == 0) return;
+        worker.Run(() => IconProcess.Load(preferences.Folder, missing, wanted, Loaded, () => disposed || wanted != style));
+
+        void Loaded(string target, IconImage image) => queue.TryEnqueue(() => Log.Guard(() =>
         {
-            if (!asked.Add(app.Target)) continue;
-            string? chosen = preferences.ChosenIcon(app.Target);
-            worker.Run(() =>
-            {
-                if (disposed || wanted != style) return;
-                IconImage image = icons.Load(app.Target, wanted, chosen);
-                queue.TryEnqueue(() => Log.Guard(() =>
-                {
-                    if (disposed || wanted != style) return;
-                    pictures[app.Target] = image;
-                    window?.SetPicture(app.Target, image);
-                }));
-            });
-        }
-        // Reading many pictures leaves tens of megabytes behind that .NET would keep for a long time.
-        if (asked.Count > before + 20) worker.Run(() => GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true));
+            if (disposed || wanted != style) return;
+            pictures[target] = image;
+            window?.SetPicture(target, image);
+        }));
     }
 
     public void Dispose()
