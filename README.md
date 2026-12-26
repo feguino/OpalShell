@@ -23,10 +23,14 @@ OpalShell sits above the Windows taskbar and doesn't change it.
 ## Build and run
 You need Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
+In PowerShell, from this folder:
+
 ```
-dotnet test
-dotnet run --project src/OpalShell.App -c Release
+.\dev.ps1 check
+.\dev.ps1 run
 ```
+
+Run `.\dev.ps1` to see all the commands.
 
 To close it, right-click the dock and choose **Quit OpalShell**, or run `OpalShell.exe --quit`.
 
@@ -50,7 +54,12 @@ OpalShell makes no network connections.
 | `src/OpalShell.App` | The dock window and its drawing |
 | `tests/OpalShell.Core.Tests` | Tests for the core |
 
-See the [plan](docs/PLAN.md) for what comes next.
+## More
+- [Roadmap](docs/ROADMAP.md): what is done and what comes next
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) and [translating](docs/TRANSLATING.md)
+- [Security policy](SECURITY.md)
+- [Plan](docs/PLAN.md): goals, design and measurements
 
 ## Licence
 [MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md).

@@ -1,0 +1,38 @@
+# Security policy
+
+## Supported versions
+
+OpalShell has no published release yet. Until version 1.0, only the latest code on `main` gets security fixes. After that, only the latest release will.
+
+## Reporting a vulnerability
+
+Please don't open a public issue. On GitHub, go to **Security > Report a vulnerability** in this repository, which sends a private report.
+
+If that button is missing, open an issue that says only that you have a security report, with no details, and we will arrange a private way to send it.
+
+Please include:
+
+- the OpalShell version or commit, and your Windows version
+- the steps to reproduce the problem, and what an attacker could do with it
+- any file needed to show it, such as a theme or profile
+
+Remove personal information first. Logs and settings can contain file paths with your Windows user name.
+
+Please give us a reasonable time to fix the problem before you publish it. OpalShell is maintained by volunteers, so we can't promise a response time.
+
+## What OpalShell does and doesn't do
+
+A report showing that any of these is untrue is very welcome.
+
+- It runs with your normal rights and never asks for administrator rights.
+- It makes no network connections of its own.
+- It doesn't record what you type or watch the keyboard.
+- Themes and profiles are data. They can't contain code.
+- Importing a profile refuses programs on network paths, and asks before changing anything.
+- Windows draws the window previews. OpalShell doesn't read, save or send what they show.
+- It writes only to its settings folder (`%APPDATA%\OpalShell`), its log (`%LOCALAPPDATA%\OpalShell`), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
+
+## Not a vulnerability
+
+- Antivirus warnings about unsigned builds. Please report them as normal issues.
+- Problems that need someone to already control your Windows account.

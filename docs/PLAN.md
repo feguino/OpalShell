@@ -50,8 +50,6 @@ Rules:
 - Profiles save a complete layout and can be imported or exported.
 - Themes contain data only, never code, so sharing them is safe.
 
-Done so far: live theme switching, the user's own themes, and profiles with pins and theme. Still to do: a Settings window.
-
 ## What to reuse
 
 Copy one file at a time, only when a feature needs it. Remove links to MacDock's forms, add tests, then use it.
@@ -124,19 +122,9 @@ Later, if wanted: the island (`Island*.cs`), Control Center (`Cc*.cs`, `Panels.c
 - Avoid Apple's names and artwork. Use neutral names such as "launcher" and "status island".
 - Get legal advice before selling it.
 
-## Milestones
+## Phases and progress
 
-Move on only when the current milestone meets its "done when".
-
-| # | Milestone | Done when |
-|---|---|---|
-| 0 | **Decide:** name, final scope, baseline measurements (done) | Name chosen; MacDock's numbers recorded below |
-| 1 | **Foundation:** new repository, projects, CI, licence notices | A clean checkout builds and passes tests in CI |
-| 2 | **Dock prototype** | Used daily for a week with no crash, and it beats the baseline |
-| 3 | **Go or no-go** | Written decision to continue, change approach, or stop |
-| 4 | **Settings and themes** | Two themes switch live; a profile survives export and import |
-| 5 | **Menu bar, launcher, previews** (previews done) | Each can be turned off and then uses no resources |
-| 6 | **Release:** installer, signing, updates | Signed install, update and uninstall work on a clean PC |
+Tasks, order and progress are in the [roadmap](ROADMAP.md). This file keeps the reasons and decisions.
 
 ### Baseline
 
@@ -160,7 +148,7 @@ How it was measured, and its limits:
 - MacDock keeps at least 150 MB in memory on purpose, so private memory is compared, not the working set.
 - The compositor's own CPU use during magnification was similar for both, about 11–20% of one core.
 
-Measure again when milestone 5 is complete.
+Measure again at the end of phase 7 in the roadmap.
 
 ## Main risks
 

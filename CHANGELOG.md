@@ -1,0 +1,25 @@
+# Changelog
+
+Notable changes to OpalShell, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow [Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+Work towards the first release, 0.1.0. Nothing has been published yet.
+
+### Added
+
+- Dock with pinned and running apps, marks for running and active apps, and magnification.
+- Click to open an app, bring it to the front, minimise it or go to its next window.
+- Drag to reorder and pin, and pin or unpin from the right-click menu.
+- App names above the icon under the pointer.
+- The Dock hides while a full-screen app is open.
+- Start with Windows, off by default.
+- Two themes, Opal and Pearl, that switch at once, and support for your own themes.
+- Profiles: export and import pinned apps and theme, with a backup before each import.
+- Live window previews, with switching and closing. They can be turned off.
+- `dev.ps1`, with commands to build, test, run, package and clean.
+- Roadmap, contributing guide, security policy and translation guide.
+
+### Security
+
+- Imported profiles can pin only Store apps and programs on local drives. Network paths are refused, because even loading an icon from one could expose your Windows sign-in.

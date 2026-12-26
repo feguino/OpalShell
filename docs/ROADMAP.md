@@ -1,0 +1,150 @@
+# OpalShell roadmap
+
+What is done, what comes next, and how we know a phase is finished. The reasons behind it are in the [plan](PLAN.md); finished work is also in the [changelog](../CHANGELOG.md).
+
+**How to use this file**
+
+- `[x]` is done, `[ ]` is not. Tick a task in the same change that finishes it.
+- A task is done when it works on a real Windows 11 PC, not only when the code is written.
+- Phases are in order, but a small task may be done early. **Next up** marks what to do first.
+
+| Phase | Goal | Status |
+|---|---|---|
+| [1. Foundation](#phase-1-foundation) | A project anyone can build and contribute to | Nearly done |
+| [2. Dock prototype](#phase-2-dock-prototype) | A fast, reliable Dock, and a decision to continue | Built; daily use and decision open |
+| [3. Look and settings](#phase-3-look-and-settings) | OpalShell's own look, easy to change | In progress |
+| [4. Languages](#phase-4-languages) | OpalShell in your language | Not started |
+| [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
+| [6. App launcher](#phase-6-app-launcher) | Find and open any app | Not started |
+| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Not started |
+| [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | Not started |
+| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
+
+**Next up:** finish the open tasks in phase 2, then add the app icons (phase 3).
+
+## Phase 1: Foundation
+
+**Done when:** a clean copy builds and passes its tests on GitHub.
+
+- [x] **Create the project.** A new repository with separate projects for the core logic, the Windows calls, the app and the tests, so each part can be understood and tested alone.
+- [x] **Settle the licence.** MIT, with MacDock credited in `THIRD-PARTY-NOTICES.md` for the code adapted from it.
+- [x] **Write the plan.** Goals, scope, what is reused from MacDock and what is left out.
+- [x] **Set up automatic checks.** GitHub builds the project and runs the tests on every push to `main` and every pull request.
+- [x] **Add developer commands.** `dev.ps1` builds, tests, runs, packages and cleans from one place.
+- [x] **Write the project documents.** Changelog, security policy, contributing guide, translation guide and this roadmap.
+- [ ] **Confirm the checks pass on GitHub.** Open the Actions tab after the next push and make sure the run is green.
+- [ ] **Turn on private vulnerability reporting.** In the repository's settings, so the instructions in `SECURITY.md` work.
+- [ ] **Check that the name is free.** Look for other products called OpalShell on GitHub, in domain names and in trademark registers, before publicising it.
+
+## Phase 2: Dock prototype
+
+**Done when:** the Dock has been used daily for a week without a crash, it beats MacDock's measurements, and the decision to continue is written down.
+
+- [x] **Show pinned and running apps.** Pinned apps first, then other running apps after a separator, with marks for running and active ones.
+- [x] **Open and switch apps by clicking.** One click opens an app, brings it forward, minimises it or goes to its next window.
+- [x] **Magnify icons under the pointer.** Windows' compositor runs the animation, so the app does very little work.
+- [x] **Hide for full-screen apps.** The Dock leaves the screen to games and videos, then comes back.
+- [x] **Reorder, pin and unpin.** Drag to reorder, drag across the separator to pin, or use the right-click menu.
+- [x] **Show app names.** A label appears above the icon under the pointer.
+- [x] **Start with Windows.** Off by default, and it respects the switch in Task Manager.
+- [x] **Compare with MacDock.** All four targets met; the results are in the [plan](PLAN.md#baseline).
+- [ ] **Use it every day for a week.** Write down every crash, glitch and missing feature. **Next up.**
+- [ ] **Test starting at sign-in.** Turn on Start with Windows, sign out and back in, and check that the Dock appears.
+- [ ] **Measure startup after a restart.** The current numbers were taken with the program already in memory.
+- [ ] **Test other display scales.** Check sharpness, size and clicking at 125%, 150% and 200%. So far only 100% has been tested.
+- [ ] **Decide whether to continue.** Write down the choice (continue, change approach or stop) and the reasons in the plan.
+
+## Phase 3: Look and settings
+
+**Done when:** OpalShell has its own icon, app icons follow the light or dark look, and every setting can be changed without editing a file.
+
+- [x] **Switch themes live.** Opal (dark) and Pearl (light), from the right-click menu.
+- [x] **Support your own themes.** Theme files in the user's folder appear in the menu. They hold only sizes, colours and timing, never code.
+- [x] **Export and import profiles.** Pinned apps and theme in one file, with a backup before each import and unsafe paths left out.
+- [ ] **Add the app icon.** One logo for `OpalShell.exe`, the installer and the README. The program has no icon of its own yet.
+- [ ] **Add the app icon sets.** Put the images in `icons/light` and `icons/dark`, which are empty today. Decide the file format, sizes and naming, and record where each image comes from and its licence. MacDock's icons must not be copied.
+- [ ] **Show the icon sets in the Dock.** Match each image to its app, choose light or dark to suit the theme, and use the app's normal icon when there is no match.
+- [ ] **Follow Windows' light and dark mode.** An optional setting that changes theme when Windows does.
+- [ ] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original.
+- [ ] **Build the Settings window.** Theme, sizes, magnification, animation, previews and startup in one place, showing changes at once.
+- [ ] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. Today a damaged file is kept aside, but the defaults are loaded.
+
+## Phase 4: Languages
+
+**Done when:** all of OpalShell's own text appears in a second language, and someone can add another without writing code. The design is in the [translation guide](TRANSLATING.md).
+
+- [x] **Write the translation guide.** `TRANSLATING.md` explains the planned file format and the rules for good translations.
+- [ ] **Move all text into one file.** Menus, messages and labels are written in the code today. Give each a name and put the English text in `languages/en.json`.
+- [ ] **Load language files.** Use the chosen language, and fall back to English for any missing text. Language files hold only text, never code.
+- [ ] **Choose the language.** Follow Windows by default, with a choice in the menu and in Settings that applies at once.
+- [ ] **Add the first translation.** Pick a language that a fluent speaker can check.
+- [ ] **Check translations automatically.** Tests that fail on unknown names, missing placeholders such as `{0}`, or invalid files.
+- [ ] **Make room for longer text.** Check that menus, labels, previews and Settings still fit when text is about 40% longer.
+- [ ] **Support right-to-left languages.** Text and layout for languages such as Arabic and Hebrew.
+
+## Phase 5: A complete Dock
+
+**Done when:** the Dock can replace the taskbar for everyday work, and each optional part uses no resources when it is off.
+
+- [x] **Preview windows.** Rest on a running app to see its windows live, then switch to one or close it. It can be turned off.
+- [ ] **Keep pins working after app updates.** Some apps move to a new folder with each version, which breaks their pin. Recognise the app and repair the pin.
+- [ ] **Pin files and folders.** Keep documents, folders and web links on the Dock, not only apps.
+- [ ] **Drag files onto the Dock.** Drop a file on an app to open it there, or drop an app on the Dock to pin it.
+- [ ] **Add the Recycle Bin.** Shows whether it is empty, opens it, accepts dropped files, and asks before emptying.
+- [ ] **Hide automatically.** Slide away when not in use and return when the pointer reaches the edge.
+- [ ] **Choose the position.** Bottom, left or right of the screen.
+- [ ] **Support several monitors.** Choose which screen has the Dock, or show it on all of them. Today it is always on the main one.
+- [ ] **Show badges.** Unread counts and progress, where Windows makes them available.
+- [ ] **Work without a mouse.** Reach and use the Dock from the keyboard and with a screen reader, and stay readable in high contrast.
+- [ ] **Hide the Windows taskbar, optionally.** Build and test the restore step first, including after a crash or forced stop, so nobody is left without a taskbar.
+
+## Phase 6: App launcher
+
+**Done when:** any installed app can be opened from the keyboard in a few key presses, and the launcher uses no resources when it is off.
+
+- [ ] **List installed apps.** Desktop and Store apps with names and icons, kept up to date as apps are installed and removed.
+- [ ] **Open with a shortcut or a Dock button.** A shortcut the user can change, using Windows' own registration rather than watching the keyboard.
+- [ ] **Search as you type.** Forgives small typing mistakes and puts frequently used apps first. Searches stay on the PC.
+- [ ] **Show a grid of apps.** Browse by page or scroll, using the current theme.
+- [ ] **Pin from the launcher.** Drag an app to the Dock, or right-click it.
+- [ ] **Group apps in folders.** Drag one app onto another to make a folder, then name it.
+- [ ] **Measure it.** It should open in under 0.2 seconds and leave the idle CPU target unchanged.
+
+## Phase 7: Menu bar
+
+**Done when:** the bar shows the right information all day with idle CPU still under 0.5% of one core, and turning it off gives back its space and resources.
+
+- [ ] **Add the bar.** A thin bar at the top that reserves its space, follows the theme and hides for full-screen apps.
+- [ ] **Show the clock and calendar.** Date and time in the user's regional format, with a small calendar on click.
+- [ ] **Show the active app.** Its name and icon, with simple window commands.
+- [ ] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly.
+- [ ] **Show tray icons.** The icons other programs put beside the Windows clock. This depends on undocumented Windows behaviour, so it must fail without affecting the rest.
+- [ ] **Choose what appears.** Turn each item on or off and change the order.
+- [ ] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on.
+
+## Phase 8: Version 1.0
+
+**Done when:** a signed OpalShell installs, updates and uninstalls cleanly on a PC that has never had it.
+
+- [ ] **Write the installer.** Installs for the current user without administrator rights. Uninstalling removes the startup entry and asks whether to keep settings.
+- [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
+- [ ] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code.
+- [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. This would be OpalShell's only network use.
+- [ ] **Show third-party licences in the app.** An About page with the version, licence and credits.
+- [ ] **Review security.** Settings, themes, profiles and language files from strangers, plus the updater and installer.
+- [ ] **Test on other PCs.** Different graphics cards, supported Windows 11 versions, several monitors and laptops with batteries.
+- [ ] **Write the user guide.** Installing, everyday use, customising and common problems, with screenshots.
+- [ ] **Publish 1.0.** Release notes, screenshots and a tidy issue list.
+
+## Phase 9: After 1.0
+
+Ideas, not promises. Each needs its own small plan before work starts.
+
+- [ ] **Status island.** A small area for music, timers and notifications.
+- [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel.
+- [ ] **Window overview.** See and arrange all open windows at once.
+- [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.
+- [ ] **A few desktop widgets.** Clock, calendar and weather. Weather needs the network, so it would be off by default.
+- [ ] **Theme and profile sharing.** An easy way to find and share them.
+
+Features that are deliberately left out are listed under [What to drop](PLAN.md#what-to-drop).
