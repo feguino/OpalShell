@@ -17,6 +17,7 @@ public sealed class Preferences
     /// <summary>The theme follows Windows' light or dark mode.</summary>
     public bool MatchWindows { get; private set; }
     public bool Previews { get; private set; }
+    public bool IconSet { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
     public IReadOnlyList<ThemeEntry> Themes => themes.List();
@@ -30,7 +31,7 @@ public sealed class Preferences
         themes = new ThemeStore(bundledThemes, Path.Combine(folder, "themes"), log);
         Settings settings = Settings.Load(file, log);
         Remember(settings.Pins);
-        Previews = settings.Previews;
+        (Previews, IconSet) = (settings.Previews, settings.IconSet);
         ThemeId = settings.Theme;
         Theme = themes.TryLoad(ThemeId) ?? new Theme();
         (MatchWindows, lightTheme, darkTheme) = (settings.MatchWindows, settings.LightTheme, settings.DarkTheme);
@@ -78,6 +79,12 @@ public sealed class Preferences
     }
 
     Settings WithTheme(Settings s) => s with { Theme = ThemeId, MatchWindows = MatchWindows, LightTheme = lightTheme, DarkTheme = darkTheme };
+
+    public void SetIconSet(bool on)
+    {
+        IconSet = on;
+        Save(s => s with { IconSet = on });
+    }
 
     public void SetPreviews(bool on)
     {

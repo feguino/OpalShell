@@ -23,11 +23,13 @@ static class Program
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpalShell");
             var preferences = new Preferences(data, Path.Combine(AppContext.BaseDirectory, "themes"), () => WindowsMode.IsLight, Log.Write);
 
+            var icons = new IconSet([Path.Combine(data, "icons"), Path.Combine(AppContext.BaseDirectory, "icons")], Log.Write);
+
             // The compositor needs a dispatcher queue on this thread. It lives as long as the process.
             var options = new OpalShell.Platform.DispatcherQueueOptions { Size = 12, ThreadType = 2, ApartmentType = 0 };
             Marshal.ThrowExceptionForHR(CreateDispatcherQueueController(options, out _));
 
-            using var dock = new DockWindow(preferences);
+            using var dock = new DockWindow(preferences, icons);
             Log.Write($"started in {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms");
             while (GetMessageW(out var message, 0, 0, 0) > 0) DispatchMessageW(message);
             return 0;

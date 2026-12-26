@@ -62,8 +62,9 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Support your own themes.** Theme files in the user's folder appear in the menu. They hold only sizes, colours and timing, never code.
 - [x] **Export and import profiles.** Pinned apps and theme in one file, with a backup before each import and unsafe paths left out.
 - [ ] **Add the app icon.** One logo for `OpalShell.exe`, the installer and the README. The program has no icon of its own yet.
-- [ ] **Add the app icon sets.** Put the images in `icons/light` and `icons/dark`, which are empty today. Decide the file format, sizes and naming, and record where each image comes from and its licence. MacDock's icons must not be copied.
-- [ ] **Show the icon sets in the Dock.** Match each image to its app, choose light or dark to suit the theme, and use the app's normal icon when there is no match.
+- [x] **Show the icon set in the Dock.** Match each image to its app, prefer a light or dark version that suits the theme, and use the app's normal icon when there is no match. `icons/icons.json` lists which apps each image is for.
+- [ ] **Clear the icon set for publishing.** Record where each image comes from and its licence, and replace any that can't be shared. Some, such as `explorer`, `settings` and `store`, are Apple's artwork, which the plan rules out. Until then, published packages leave the images out.
+- [ ] **Add light and dark versions.** Optional second versions in `icons/light` and `icons/dark`, which are empty today.
 - [x] **Follow Windows' light and dark mode.** An optional setting that changes theme when Windows does, using the last light and last dark theme chosen.
 - [ ] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original.
 - [ ] **Build the Settings window.** Theme, sizes, magnification, animation, previews and startup in one place, showing changes at once.
@@ -88,6 +89,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 - [x] **Preview windows.** Rest on a running app to see its windows live, then switch to one or close it. It can be turned off.
 - [ ] **Keep pins working after app updates.** Some apps move to a new folder with each version, which breaks their pin. Recognise the app and repair the pin.
+- [ ] **Join a Start menu pin with its running app.** A desktop app pinned by its Start menu ID, such as `shell:AppsFolder\Microsoft.VisualStudioCode`, shows a second icon while it runs. Pins made from the Dock itself, or by program path, are not affected.
 - [ ] **Pin files and folders.** Keep documents, folders and web links on the Dock, not only apps.
 - [ ] **Drag files onto the Dock.** Drop a file on an app to open it there, or drop an app on the Dock to pin it.
 - [ ] **Add the Recycle Bin.** Shows whether it is empty, opens it, accepts dropped files, and asks before emptying.

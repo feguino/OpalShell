@@ -1,0 +1,32 @@
+{
+  // Which apps each image is for: a program's file name without ".exe", or the start of a Store app's ID.
+  // An image whose own name matches, such as "zoom.png" for Zoom.exe, needs no line here.
+  "android_studio": [ "studio64" ],
+  "calculator": [ "calc", "calculatorapp", "Microsoft.WindowsCalculator" ],
+  "clock": [ "Microsoft.WindowsAlarms" ],
+  "davinci_resolve": [ "resolve" ],
+  "explorer": [ "Microsoft.Windows.Explorer" ],
+  "firefox": [ "Mozilla.Firefox" ],
+  "google_chrome": [ "chrome" ],
+  "intellij_pycharm": [ "pycharm64", "pycharm" ],
+  "microsoft_edge": [ "msedge" ],
+  "microsoft_excel": [ "excel", "Microsoft.Office.EXCEL.EXE.15" ],
+  "microsoft_onenote": [ "onenote", "Microsoft.Office.ONENOTE.EXE.15" ],
+  "microsoft_outlook": [ "Microsoft.Office.OUTLOOK.EXE.15" ],
+  "microsoft_powerpoint": [ "powerpnt", "Microsoft.Office.POWERPNT.EXE.15" ],
+  "microsoft_publisher": [ "mspub", "Microsoft.Office.MSPUB.EXE.15" ],
+  "microsoft_to_do": [ "Microsoft.Todos" ],
+  "microsoft_visual_studio_code": [ "code", "Microsoft.VisualStudioCode" ],
+  "microsoft_word": [ "winword", "Microsoft.Office.WINWORD.EXE.15" ],
+  "notepad": [ "Microsoft.WindowsNotepad" ],
+  "onedrive": [ "Microsoft.SkyDrive.Desktop" ],
+  "outlook": [ "olk", "Microsoft.OutlookForWindows" ],
+  "settings": [ "systemsettings", "windows.immersivecontrolpanel" ],
+  "steam": [ "steamwebhelper" ],
+  "sticky_notes": [ "Microsoft.MicrosoftStickyNotes", "Microsoft.Office.OneNote.MemoryPreview" ],
+  "store": [ "Microsoft.WindowsStore" ],
+  "teams": [ "ms-teams", "MSTeams" ],
+  "telegram": [ "TelegramMessengerLLP.TelegramDesktop" ],
+  "terminal": [ "windowsterminal", "wt", "Microsoft.WindowsTerminal" ],
+  "weather": [ "Microsoft.BingWeather" ]
+}

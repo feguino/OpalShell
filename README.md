@@ -17,6 +17,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - App names above the icon under the pointer
 - Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once
 - **Theme > Match Windows** follows Windows' light and dark mode, using the last light and last dark theme you chose
+- Matching icons for popular apps. Turn them off with **OpalShell icons** in the right-click menu. Not included in published packages yet
 - Export your pinned apps and theme as a profile, and import one
 
 OpalShell sits above the Windows taskbar and doesn't change it.
@@ -41,6 +42,7 @@ Restart OpalShell after changing `settings.json` by hand.
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use a program's path, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell.
 - **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. It appears in the **Theme** menu. After an edit, choose it again to see the change.
+- **Your own icons:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `chrome.png` for `chrome.exe`. Square PNGs of 256 pixels or more look best. For a different version in light or dark themes, add it to a `light` or `dark` folder inside. To use one image for several apps, or for a Store app, list them in an `icons.json` there, like the one in this repository's `icons` folder. Restart OpalShell afterwards.
 - **Profiles:** right-click and choose **Profile**. A profile is one file with your pinned apps and theme. Importing replaces both, after saving your current setup to `%APPDATA%\OpalShell\before-import.json`; import that file to go back. Apps that aren't installed are left out, and so are network paths, for safety.
 - **Another settings folder:** start with `--data <folder>`, useful for testing.
 - **Log:** `%LOCALAPPDATA%\OpalShell\opalshell.log`

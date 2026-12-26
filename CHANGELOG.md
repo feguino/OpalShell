@@ -16,6 +16,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
 - Match Windows: the theme can follow Windows' light and dark mode.
+- OpalShell icons for popular apps, which can be turned off, and support for your own icons. The images are in local builds only for now.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
 - Live window previews, with switching and closing. They can be turned off.
 - `dev.ps1`, with commands to build, test, run, package and clean.

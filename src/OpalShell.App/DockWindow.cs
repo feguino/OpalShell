@@ -29,15 +29,20 @@ sealed class DockWindow : IDisposable
     RECT placed;
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
     PreviewWindow? preview;
-    int iconPixels;
+    readonly IconSet icons;
+    IconStyle iconStyle;
     string? pressed, hovered;
     POINT pressedAt;
     bool dragging, hovering, refreshing, refreshAgain, disposed;
 
     Theme theme => preferences.Theme;
 
-    public DockWindow(Preferences preferences)
+    /// <summary>What the loaded icons were made for. When it changes, they are all loaded again.</summary>
+    readonly record struct IconStyle(int Pixels, bool UseSet, bool Dark);
+
+    public DockWindow(Preferences preferences, IconSet icons)
     {
+        this.icons = icons;
         this.preferences = preferences;
         model = new DockModel(preferences.Pins);
         geometry = DockGeometry.Create(theme, 0, 0, 1);
@@ -103,27 +108,38 @@ sealed class DockWindow : IDisposable
         SetWindowPos(hwnd, -1, x, y, geometry.Width, geometry.Height, SWP_NOACTIVATE);
         SetClickArea(hovering);
 
-        int pixels = (int)Math.Ceiling(geometry.IconSize * theme.Magnification);
+        var style = new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconSet, theme.IsDark);
         List<string> targets = model.Items.Select(i => i.Target).ToList();
-        // At a new size every icon is loaded again; the old ones stay visible until then.
-        List<string> missing = targets.Where(t => pixels != iconPixels || !renderer.HasIcon(t)).ToList();
-        if (pixels != iconPixels) { iconPixels = pixels; renderer.ForgetIconsExcept(targets); }
+        // In a new style every icon is loaded again; the old ones stay visible until then.
+        List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();
+        if (style != iconStyle) { iconStyle = style; renderer.ForgetIconsExcept(targets); }
         renderer.Build(geometry, model.Items, x, Animations);
-        foreach (string target in missing) { LoadIcon(target, pixels); LoadName(target); }
+        foreach (string target in missing) { LoadIcon(target, style); LoadName(target); }
         FollowPointer();
     }
 
-    void LoadIcon(string target, int pixels) => shell.Run(() =>
+    void LoadIcon(string target, IconStyle style) => shell.Run(() =>
     {
-        IconImage image;
-        try { image = ShellIcon.Load(target, pixels); }
+        IconImage? image = style.UseSet ? FromSet(target, style) : null;
+        try { image ??= ShellIcon.Load(target, style.Pixels); }
         catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             Log.Write($"icon for {target}: {ex.Message}");
-            image = ShellIcon.Load(Path.Combine(Environment.SystemDirectory, "cmd.exe"), pixels); // a plain stand-in
+            image = ShellIcon.Load(Path.Combine(Environment.SystemDirectory, "cmd.exe"), style.Pixels); // a plain stand-in
         }
-        queue.TryEnqueue(() => Guard(() => { if (!disposed && pixels == iconPixels) renderer.SetIcon(target, image); }));
+        queue.TryEnqueue(() => Guard(() => { if (!disposed && style == iconStyle) renderer.SetIcon(target, image); }));
     });
+
+    IconImage? FromSet(string target, IconStyle style)
+    {
+        if (icons.Find(target, style.Dark) is not { } file) return null;
+        try { return ImageFile.Load(file, style.Pixels); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"icon {file}: {ex.Message}");
+            return null; // the app's own icon
+        }
+    }
 
     void LoadName(string target)
     {
@@ -349,6 +365,7 @@ sealed class DockWindow : IDisposable
         AppendMenuW(profileMenu, 0, 5, "Import...");
         AppendMenuW(menu, 0x10, themeMenu, "Theme"); // 0x10: submenu
         AppendMenuW(menu, 0x10, profileMenu, "Profile");
+        if (icons.Any) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, "OpalShell icons");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         bool startup = Startup.Enabled;
         AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
@@ -363,6 +380,11 @@ sealed class DockWindow : IDisposable
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
+        if (chosen == 8)
+        {
+            preferences.SetIconSet(!preferences.IconSet);
+            Arrange();
+        }
         if (chosen == 7)
         {
             preferences.SetMatchWindows(!preferences.MatchWindows);

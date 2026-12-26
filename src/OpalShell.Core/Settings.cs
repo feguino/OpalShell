@@ -23,6 +23,8 @@ public sealed record Settings
     public bool MatchWindows { get; init; }
     public string LightTheme { get; init; } = "pearl";
     public string DarkTheme { get; init; } = "opal";
+    /// <summary>Use OpalShell's images for the apps that have one.</summary>
+    public bool IconSet { get; init; } = true;
     /// <summary>Show an app's windows when the pointer rests on it.</summary>
     public bool Previews { get; init; } = true;
     /// <summary>Exe paths (environment variables allowed) or "shell:AppsFolder\{app id}".</summary>
