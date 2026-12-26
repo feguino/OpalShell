@@ -69,6 +69,12 @@
                 <TextBlock Style="{StaticResource Note}" Text="Show an app's windows when the pointer rests on it." />
             </StackPanel>
         </CheckBox>
+        <CheckBox x:Name="BadgesBox" AutomationProperties.Name="Badges" Checked="BadgesChanged" Unchecked="BadgesChanged">
+            <StackPanel>
+                <TextBlock Text="Badges" />
+                <TextBlock Style="{StaticResource Note}" Text="Show unread counts from apps that put them in their window titles, and a dot when an app asks for attention." />
+            </StackPanel>
+        </CheckBox>
         <CheckBox x:Name="StartupBox" AutomationProperties.Name="Start with Windows" Checked="StartupChanged" Unchecked="StartupChanged">
             <StackPanel>
                 <TextBlock Text="Start with Windows" />

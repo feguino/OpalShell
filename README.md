@@ -18,6 +18,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
 - Works with screen readers and with Windows' contrast themes
 - **Start with Windows**, in the right-click menu (off by default)
+- Badges show unread counts from apps that put them in their window titles, such as "(3) Discord", and a dot when an app asks for attention. Turn them off with **Badges** in the right-click menu
 - Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
 - **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied
 - **Add to Dock > Recycle Bin** shows whether the bin is empty. Click to open it, drop files on it to move them there, or right-click to empty it (Windows asks before emptying)

@@ -24,6 +24,7 @@ public sealed class Preferences
     /// <summary>The theme follows Windows' light or dark mode.</summary>
     public bool MatchWindows { get; private set; }
     public bool Previews { get; private set; }
+    public bool Badges { get; private set; }
     public bool AutoHide { get; private set; }
     public DockPosition Position { get; private set; }
     /// <summary>For Screen.Pick.</summary>
@@ -55,7 +56,7 @@ public sealed class Preferences
         Settings settings = Settings.Load(file, log);
         chosenIcons.Clear();
         Remember(settings.Pins);
-        (Previews, AutoHide, IconSet) = (settings.Previews, settings.AutoHide, settings.IconSet);
+        (Previews, Badges, AutoHide, IconSet) = (settings.Previews, settings.Badges, settings.AutoHide, settings.IconSet);
         Screen = settings.Screen;
         if (!Core.Shortcut.TryParse(settings.Shortcut, out Shortcut? shortcut) && settings.Shortcut != "") log($"settings: {settings.Shortcut} can't be used as a shortcut");
         Shortcut = shortcut;
@@ -190,6 +191,12 @@ public sealed class Preferences
     {
         Shortcut = shortcut;
         Save(s => s with { Shortcut = shortcut?.ToString() ?? "" });
+    }
+
+    public void SetBadges(bool on)
+    {
+        Badges = on;
+        Save(s => s with { Badges = on });
     }
 
     public void SetAutoHide(bool on)

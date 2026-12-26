@@ -17,6 +17,8 @@ sealed class DockGroup : IDisposable
     (Argb Back, Argb Text, Argb Highlight)? contrast = HighContrast.Colours;
     (Theme Plain, Theme Shown)? theme;
     (nint Hwnd, Shortcut Shortcut)? shortcut; // registered now
+    nint listening; // the dock that hears of titles and attention, or 0
+    readonly HashSet<nint> attention = []; // windows that asked for it
     bool refreshing, refreshAgain, updating, disposed;
 
     public ShellWorker Shell { get; } = new(Log.Error);
@@ -77,6 +79,31 @@ sealed class DockGroup : IDisposable
         }
         if (added) Refresh();
         ListenForShortcut();
+        ListenForBadges();
+    }
+
+    // ---------- badges ----------
+
+    /// <summary>Call it after the setting has changed.</summary>
+    public void ListenForBadges()
+    {
+        nint wanted = preferences.Badges && docks.Count > 0 ? docks[0].Handle : 0;
+        if (wanted != listening)
+        {
+            if (listening != 0) ShellEvents.Stop(listening);
+            listening = wanted;
+            if (wanted == 0) attention.Clear();
+            else if (!ShellEvents.Listen(wanted)) Log.Write("Windows will not report window titles and attention");
+        }
+        ForEach(d => d.UpdateBadges());
+    }
+
+    public bool WantsAttention(nint window) => attention.Contains(window);
+
+    public void HearShell(int what, nint window)
+    {
+        if (what == ShellEvents.Attention && (window == GetForegroundWindow() || !attention.Add(window))) return;
+        if (what is ShellEvents.Attention or ShellEvents.TitleChanged) ForEach(d => d.UpdateBadges());
     }
 
     // ---------- keyboard ----------
@@ -119,6 +146,8 @@ sealed class DockGroup : IDisposable
     {
         refreshing = false;
         if (disposed) return;
+        attention.Remove(GetForegroundWindow()); // it has been looked at
+        attention.RemoveWhere(w => !IsWindow(w));
         if (windows != null) ForEach(d => d.ShowWindows(windows));
         if (refreshAgain) { refreshAgain = false; Refresh(); }
     }

@@ -125,6 +125,7 @@ public sealed partial class SettingsWindow : Window
             ShortcutNote.Text = "Select the box and press a combination such as Ctrl+Alt+D. Backspace turns it off.";
             HideBox.IsChecked = preferences.AutoHide;
             PreviewsBox.IsChecked = preferences.Previews;
+            BadgesBox.IsChecked = preferences.Badges;
             StartupBox.IsChecked = Startup.Enabled;
             foreach (var (measure, slider) in sliders) slider.Value = preferences.Theme.Get(measure);
             ResetButton.IsEnabled = preferences.Adjustments.Any;
@@ -208,6 +209,7 @@ public sealed partial class SettingsWindow : Window
     void IconsChanged(object sender, RoutedEventArgs e) => Set(IconsBox, preferences.SetIconSet);
     void HideChanged(object sender, RoutedEventArgs e) => Set(HideBox, preferences.SetAutoHide);
     void PreviewsChanged(object sender, RoutedEventArgs e) => Set(PreviewsBox, preferences.SetPreviews);
+    void BadgesChanged(object sender, RoutedEventArgs e) => Set(BadgesBox, preferences.SetBadges);
     void StartupChanged(object sender, RoutedEventArgs e) => Set(StartupBox, Startup.Set);
 
     void Set(CheckBox box, Action<bool> set)

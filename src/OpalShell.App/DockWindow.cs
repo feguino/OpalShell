@@ -42,6 +42,7 @@ sealed class DockWindow : IDisposable
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<(string Pin, string App)> compared = []; // so each pair is looked into once
     PreviewWindow? preview;
+    Dictionary<string, Badge> badges = [];
     readonly IconSet icons;
     IconStyle iconStyle;
     string? pressed, hovered;
@@ -93,7 +94,18 @@ sealed class DockWindow : IDisposable
         if (disposed || dragging) return; // a finished drag refreshes again
         if (model.Update(windows, GetForegroundWindow())) Arrange(); else renderer.UpdateState(model.Items);
         RefreshPreview();
+        UpdateBadges();
         FollowUpdates(windows);
+    }
+
+    /// <summary>Reads what the apps' windows say now.</summary>
+    public void UpdateBadges()
+    {
+        if (disposed) return;
+        badges = !preferences.Badges ? [] : model.Items.Where(i => i.Running)
+            .Select(i => (i.Target, Badge: new Badge(i.Windows.Max(w => Badge.CountIn(PreviewWindow.Title(w), i.Target, names.GetValueOrDefault(i.Target, ""))), i.Windows.Any(docks.WantsAttention))))
+            .Where(b => b.Badge.Any).ToDictionary(b => b.Target, b => b.Badge, StringComparer.OrdinalIgnoreCase);
+        renderer.ShowBadges(badges);
     }
 
     /// <summary>A window of another version than the pinned one: the app may have been updated.</summary>
@@ -259,6 +271,7 @@ sealed class DockWindow : IDisposable
             {
                 if (disposed) return;
                 names[target] = name;
+                UpdateBadges(); // a count can depend on the name
                 if (!dragging && hovered == target && preview?.Target != target) renderer.ShowLabel(target, name, Animations);
                 if (program == null || !model.SetProgram(target, program)) return;
                 Arrange();
@@ -419,7 +432,8 @@ sealed class DockWindow : IDisposable
     {
         string name = names.GetValueOrDefault(target, Path.GetFileNameWithoutExtension(target));
         if (PinTarget.IsBin(target)) return $"{name} - {(binEmpty ? "empty" : "contains files")}";
-        return (model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Count ?? 0) switch { 0 => name, 1 => $"{name} - 1 running window", var n => $"{name} - {n} running windows" };
+        string text = (model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Count ?? 0) switch { 0 => name, 1 => $"{name} - 1 running window", var n => $"{name} - {n} running windows" };
+        return !badges.TryGetValue(target, out Badge badge) ? text : badge.Count > 0 ? $"{text}, {badge.Text} unread" : $"{text}, asks for attention";
     }
 
     /// <summary>Where an item is on the screen, at its normal size.</summary>
@@ -800,6 +814,7 @@ sealed class DockWindow : IDisposable
         }
         AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, "Hide automatically");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
+        AppendMenuW(menu, preferences.Badges ? 8u : 0, 18, "Badges");
         bool startup = Startup.Enabled;
         AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
         AppendMenuW(menu, 0x800, 0, "");
@@ -832,6 +847,11 @@ sealed class DockWindow : IDisposable
         {
             preferences.SetScreen(screenIds[chosen - FirstScreen]);
             docks.Update();
+        }
+        if (chosen == 18)
+        {
+            preferences.SetBadges(!preferences.Badges);
+            docks.ListenForBadges();
         }
         if (chosen == 17)
         {
@@ -1056,6 +1076,7 @@ sealed class DockWindow : IDisposable
                     break;
                 case WM_DESTROY: Dispose(); docks.Closed(this); break;
                 default:
+                    if (message == ShellEvents.Message) docks.HearShell((int)w, l);
                     if (message == taskbarCreated) // Explorer restarted
                     {
                         RegisterAppBar();

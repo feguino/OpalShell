@@ -50,6 +50,9 @@ public sealed record Theme
     public Argb Label { get; init; } = Argb.Parse("#FFF4F6FF");
     public Argb LabelBackground { get; init; } = Argb.Parse("#F0232840");
 
+    public Argb Badge { get; init; } = Argb.Parse("#FFD92D3A");
+    public Argb BadgeText { get; init; } = Argb.Parse("#FFFFFFFF");
+
     /// <summary>A theme with light text is a dark theme.</summary>
     [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
 
@@ -57,6 +60,7 @@ public sealed record Theme
     public Theme WithContrast(Argb back, Argb text, Argb highlight) => this with
     {
         Tint = [back], Border = [text], Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
+        Badge = text, BadgeText = back,
     };
 
     public double Get(Adjustable measure) => measure switch

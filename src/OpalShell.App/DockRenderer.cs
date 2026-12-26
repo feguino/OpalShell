@@ -61,6 +61,8 @@ sealed class DockRenderer : IDisposable
     (string Target, string Text)? labelled;
     (SpriteVisual Line, float X)? insertion;
     ShapeVisual? focus;
+    IReadOnlyDictionary<string, Badge> badges = new Dictionary<string, Badge>();
+    readonly List<(ContainerVisual Icon, ContainerVisual Bubble)> bubbles = [];
     double screenLeft;
     DockGeometry? geometry;
 
@@ -165,6 +167,7 @@ sealed class DockRenderer : IDisposable
         AddSeparator(g);
         Arrange(g, model, null, moved, animate);
         UpdateState(model);
+        DrawBadges();
     }
 
     /// <summary>Slides everything except the dragged item to its place in a new order. The dock's size must be the same.</summary>
@@ -320,6 +323,46 @@ sealed class DockRenderer : IDisposable
             focus.Shapes.Add(shape);
         }
         item.Icon.Children.InsertAtTop(focus);
+    }
+
+    /// <summary>Marks these items with a number, or a dot. All others lose theirs.</summary>
+    public void ShowBadges(IReadOnlyDictionary<string, Badge> value)
+    {
+        if (value.Count == badges.Count && value.All(b => badges.TryGetValue(b.Key, out Badge old) && old.Text == b.Value.Text)) return;
+        badges = value;
+        DrawBadges();
+    }
+
+    void DrawBadges()
+    {
+        foreach (var (icon, old) in bubbles) icon.Children.Remove(old);
+        bubbles.Clear();
+        if (geometry is not { } g) return;
+        float sharp = 1 + (float)g.Magnifier.Amount; // drawn for the largest size it can have
+        foreach (var (target, badge) in badges)
+        {
+            if (!items.TryGetValue(target, out var item)) continue;
+            bool dot = badge.Text == "";
+            float height = MathF.Round((dot ? 12 : 18) * g.Scale), width = height;
+            var bubble = compositor.CreateSpriteVisual(); // it grows and moves with the icon
+            bubble.Brush = compositor.CreateColorBrush(ToColor(theme.Badge));
+            if (!dot)
+            {
+                IconImage image = TextImage.Draw(badge.Text, (int)MathF.Round(11.5f * g.Scale * sharp), 200, theme.BadgeText.R, theme.BadgeText.G, theme.BadgeText.B);
+                var size = new Vector2(image.Width, image.Height) / sharp;
+                width = MathF.Max(height, size.X + 9 * g.Scale);
+                var text = compositor.CreateSpriteVisual();
+                text.Brush = compositor.CreateSurfaceBrush(surfaces.Create(image));
+                text.Size = size;
+                text.Offset = new((width - size.X) / 2, (height - size.Y) / 2, 0);
+                bubble.Children.InsertAtTop(text);
+            }
+            bubble.Size = new(width, height);
+            bubble.Clip = Rounded(bubble.Size, height / 2);
+            bubble.Offset = new(g.IconSize - width + 4 * g.Scale, -4 * g.Scale, 0); // the top right corner
+            item.Icon.Children.InsertAtTop(bubble);
+            bubbles.Add((item.Icon, bubble));
+        }
     }
 
     public void HideLabel() { labelled = null; labelLayer.Children.RemoveAll(); }

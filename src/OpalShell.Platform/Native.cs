@@ -71,6 +71,7 @@ public static class Native
     [DllImport("user32")] public static extern nint GetForegroundWindow();
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint h);
     [DllImport("user32")] public static extern bool IsIconic(nint h);
+    [DllImport("user32")] public static extern bool IsWindow(nint h);
     [DllImport("user32")] public static extern bool IsWindowVisible(nint h);
     [DllImport("user32")] public static extern int GetWindowLongW(nint h, int index);
     [DllImport("user32")] public static extern int GetWindowTextLengthW(nint h);
