@@ -7,26 +7,7 @@ namespace OpalShell.Platform;
 public static class RecycleBin
 {
     /// <summary>Whether all drives' bins are empty. Slow: call it from ShellWorker.</summary>
-    public static bool IsEmpty()
-    {
-        Guid iid = typeof(ShellName.IShellItem).GUID;
-        Marshal.ThrowExceptionForHR(SHCreateItemFromParsingName(PinTarget.RecycleBin, 0, iid, out ShellName.IShellItem bin));
-        try
-        {
-            // Only looks for a first item. Asking for the number of items reads them all.
-            Marshal.ThrowExceptionForHR(bin.BindToHandler(0, new("94F60519-2850-4924-AA5A-D15E84868039"), typeof(IEnumShellItems).GUID, out nint raw)); // BHID_EnumItems
-            var items = (IEnumShellItems)Marshal.GetObjectForIUnknown(raw);
-            Marshal.Release(raw);
-            try
-            {
-                if (items.Next(1, out nint first, out uint got) != 0 || got == 0) return true;
-                Marshal.Release(first);
-                return false;
-            }
-            finally { Marshal.ReleaseComObject(items); }
-        }
-        finally { Marshal.ReleaseComObject(bin); }
-    }
+    public static bool IsEmpty() => !ShellFolder.Items(PinTarget.RecycleBin).Any(); // looks for a first item only; counting reads them all
 
     /// <summary>Whether something can be put in the bin: one file or folder, but not a whole drive.</summary>
     public static bool Takes(string target) =>
@@ -86,14 +67,10 @@ public static class RecycleBin
         }
     }
 
-    [ComImport, Guid("70629033-E363-4A28-A567-0DB78006E6D7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IEnumShellItems { [PreserveSig] int Next(uint count, out nint item, out uint got); }
-
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct SHFILEOPSTRUCT { public nint Owner; public uint Kind; public string From; public string? To; public ushort Flags; public int Aborted; public nint Names; public string? Title; }
     [StructLayout(LayoutKind.Sequential, Pack = 1)] struct SHChangeNotifyEntry { public nint Id; public int Recursive; }
 
-    [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHCreateItemFromParsingName(string path, nint context, in Guid iid, out ShellName.IShellItem item);
     [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHParseDisplayName(string name, nint context, out nint id, uint ask, nint got);
     [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHEmptyRecycleBinW(nint owner, string? drive, uint flags);
     [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHFileOperationW(ref SHFILEOPSTRUCT operation);

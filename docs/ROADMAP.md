@@ -105,7 +105,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 **Done when:** any installed app can be opened from the keyboard in a few key presses, and the launcher uses no resources when it is off.
 
-- [ ] **List installed apps.** Desktop and Store apps with names and icons, kept up to date as apps are installed and removed.
+- [x] **List installed apps.** Desktop and Store apps with names and icons, kept up to date as apps are installed and removed. Manuals, websites and uninstallers are left out. Nothing uses the list until the launcher opens.
 - [ ] **Open with a shortcut or a Dock button.** A shortcut the user can change, using Windows' own registration rather than watching the keyboard.
 - [ ] **Search as you type.** Forgives small typing mistakes and puts frequently used apps first. Searches stay on the PC.
 - [ ] **Show a grid of apps.** Browse by page or scroll, using the current theme.

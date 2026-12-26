@@ -21,6 +21,10 @@ public static class ShellProgram
         finally { Marshal.ReleaseComObject(item); }
     }
 
+    /// <summary>What a Start menu entry opens, and with which arguments. Nothing for a Store app.</summary>
+    internal static (string? Opens, string? Arguments) Link(object item) =>
+        item is IShellItem2 link ? (Text(link, LinkTarget), Text(link, LinkArguments)) : default;
+
     static string? Text(IShellItem2 item, in PropertyKey key)
     {
         nint text = 0;
