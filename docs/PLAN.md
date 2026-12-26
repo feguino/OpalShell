@@ -63,7 +63,7 @@ Copy one file at a time, only when a feature needs it. Remove links to MacDock's
 |---|---|
 | Window and system helpers | `Win32.cs`, `Dpi.cs`, `Snap.cs`, `DockClamp.cs` |
 | App and icon discovery | `AppInfo.cs`, `ShellIcons.cs`, `IconDisk.cs`, `DockScan.cs`, `Pwa.cs` |
-| Menu bar tray icons | `TrayIcons.cs` |
+| Menu bar tray icons | None. `TrayIcons.cs` clicks the taskbar for the user, so OpalShell has its own: see [Menu bar](#menu-bar) |
 | Recycle Bin and drag and drop | `Trash.cs`, `SafeDrop.cs`, `DockDrop.cs` |
 | Paths, backups, GPU choice | `AppPaths.cs`, `SettingsStore.cs`, `GpuChoice.cs` |
 
@@ -151,7 +151,7 @@ How it was measured, and its limits:
 - MacDock keeps at least 150 MB in memory on purpose, so private memory is compared, not the working set.
 - The compositor's own CPU use during magnification was similar for both, about 11–20% of one core.
 
-Measure again at the end of phase 7 in the roadmap.
+The comparison with the menu bar and launcher on is under [Menu bar](#menu-bar).
 
 ### App launcher
 
@@ -169,6 +169,30 @@ Measured on 26 December 2026 on one Windows 11 PC, with 167 apps, at 100% scale.
 - So a second `OpalShell.exe` loads the launcher's icons and then ends. It runs for about 4 seconds after the start, uses up to about 70 MB meanwhile, and runs again for new apps or another icon size. The icons are the same, pixel for pixel. If it crashes, only the icon it was loading is replaced by a plain one.
 - Times are the middle of 12 openings before and 50 now; the slowest first change took 0.09 s. Idle CPU is the middle of a few samples of 10 seconds while the PC was in light use; one sample with the launcher off reached 2.6%.
 - Opening it right after signing in, before the icons are ready, was not measured. They then appear as they load.
+
+### Menu bar
+
+Measured on 26 December 2026 on the same PC as the baseline, now with two screens. OpalShell had the Dock, launcher and menu bar on. MacDock 3.4.1 had its normal features on, which include its menu bar, island and widgets.
+
+| Measure | OpalShell | MacDock | Target | Met |
+|---|---|---|---|---|
+| Start to visible dock | 0.46 s | 0.53 s | At least 30% faster | **No**, 14% |
+| Start to fully drawn dock | 1.02 s | 2.39 s | None | |
+| Private memory after 2 minutes | 38 MB | 230 MB | At least 50% lower | Yes, 83% |
+| CPU when idle, of one core | 0.10% | 7.0% | Under 0.5% | Yes |
+| Frames missed during magnification | 0.1–0.4% | 0.1–1.5% | Under 1% | Yes |
+| CPU during magnification, of one core | About 3–4% | About 27–39% | None | |
+
+- Startup is the middle of five runs, and frames are three runs. Idle CPU is one run of one minute each, with the PC in use for 6–8% of it. The baseline used four minutes, and memory after five.
+- The first start after a build took 2.3 s. It is one of the five, so it doesn't change the middle one.
+- At first the Dock took 0.68 s to show, because the menu bar was made before the Dock was drawn. Now the bar comes after it.
+- With only the Dock on, it takes 0.42 s to show, against 0.32 s in the baseline. The cause has not been looked for.
+
+How it works, where that isn't obvious:
+
+- **Tray icons.** Programs send them to the first window with the taskbar's class name. OpalShell puts a hidden one in front, and passes every message on to the real taskbar, which stays complete. This was chosen over MacDock's `TrayIcons.cs`, which presses keys and clicks the mouse for the user.
+- While Start or quick settings is open, Windows moves its taskbar to a layer other programs can't reach. Changes to icons in that time are missed until the program sends the next one.
+- **Quick settings.** Windows opens the panel without giving it the keyboard, and then it doesn't close by Esc or a click elsewhere. Only the window in use may pass the keyboard on, so a click on those buttons activates the bar, which it otherwise never does.
 
 ## Main risks
 

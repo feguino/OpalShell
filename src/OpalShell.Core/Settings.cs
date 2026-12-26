@@ -45,6 +45,14 @@ public sealed record Settings
     public string Shortcut { get; init; } = "Ctrl+Alt+D";
     /// <summary>Opens the app launcher. Empty for none.</summary>
     public string LauncherShortcut { get; init; } = "";
+    /// <summary>Show a menu bar at the top of the screen.</summary>
+    public bool MenuBar { get; init; }
+    /// <summary>"main", "all" or the ID of one screen.</summary>
+    public string BarScreen { get; init; } = "main";
+    /// <summary>What the menu bar shows, from left to right. Read it with BarItems.From.</summary>
+    public IReadOnlyList<BarChoice?>? BarItems { get; init; }
+    /// <summary>Moves the keyboard to the menu bar while there is one. Empty for none.</summary>
+    public string BarShortcut { get; init; } = "Ctrl+Alt+B";
     /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>
     public IReadOnlyList<LauncherPin?>? LauncherPins { get; init; }
     /// <summary>Folders from before there were LauncherPins. Used only as long as those are missing.</summary>
@@ -104,6 +112,7 @@ public sealed record Settings
         {
             Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
             Screen = s.Screen ?? "main", Shortcut = s.Shortcut ?? new Settings().Shortcut, LauncherShortcut = s.LauncherShortcut ?? "",
+            BarScreen = s.BarScreen ?? "main", BarShortcut = s.BarShortcut ?? new Settings().BarShortcut,
             Adjust = s.Adjust ?? new(),
             Icons = s.Icons ?? new Dictionary<string, string>(),
             Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList(),

@@ -1,7 +1,19 @@
 namespace OpalShell.Core;
 
 /// <summary>An open window and the app it belongs to. Target is an exe path or "shell:AppsFolder\{app id}".</summary>
-public readonly record struct AppWindow(nint Handle, string Target);
+public readonly record struct AppWindow(nint Handle, string Target)
+{
+    /// <summary>The window in use, for a bar that shows its app.</summary>
+    /// <param name="front">The one that has the keyboard, which may belong to no app, such as a menu.</param>
+    /// <param name="last">The one that was in use before, or 0 once it is minimised.</param>
+    /// <param name="desktop">The desktop is in use, so no app is.</param>
+    public static AppWindow? InUse(IReadOnlyList<AppWindow> windows, nint front, nint last, bool desktop)
+    {
+        foreach (AppWindow w in windows) if (w.Handle == front) return w;
+        if (!desktop) foreach (AppWindow w in windows) if (w.Handle == last) return w;
+        return null;
+    }
+}
 
 public sealed record DockItem(string Target, bool Pinned, IReadOnlyList<nint> Windows, bool Active)
 {

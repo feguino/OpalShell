@@ -33,6 +33,10 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Pinned apps in the launcher, in your own order. It opens with them, and **All apps** shows the rest. Folders are among the pinned apps.
 - Your picture and name, settings, user folder and a power menu at the bottom of the launcher.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.
+- Menu bar, off by default: a thin bar at the top that other windows keep clear of. It shows the active app with its window commands, tray icons, network, sound, battery, and the date and time.
+- Each menu bar item can be turned off or moved, and the bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
+- Calendar: click the date and time to see the month, and to open Windows' notifications.
+- Click the network, sound or battery for Windows' quick settings. Turn the wheel over the sound to change the volume.
 - What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.

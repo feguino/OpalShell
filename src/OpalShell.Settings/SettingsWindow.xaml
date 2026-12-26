@@ -14,7 +14,7 @@
             <Setter Property="Opacity" Value="0.75" />
         </Style>
     </Window.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="24,0,24,24">
         <TextBlock Style="{StaticResource Heading}" Text="Appearance" />
         <DockPanel Margin="0,0,0,8">
@@ -61,7 +61,7 @@
         <CheckBox x:Name="TaskbarBox" AutomationProperties.Name="Hide the Windows taskbar" AutomationProperties.HelpText="{Binding ElementName=TaskbarNote, Path=Text}" Checked="TaskbarChanged" Unchecked="TaskbarChanged">
             <StackPanel>
                 <TextBlock Text="Hide the Windows taskbar" />
-                <TextBlock x:Name="TaskbarNote" Style="{StaticResource Note}" Text="This also hides its clock and the icons beside it. Start, quick settings and notifications still open with the Windows key, Windows+A and Windows+N. The taskbar returns when OpalShell closes." />
+                <TextBlock x:Name="TaskbarNote" Style="{StaticResource Note}" Text="This also hides its clock and the icons beside it, which the menu bar can show instead. Start, quick settings and notifications still open with the Windows key, Windows+A and Windows+N. The taskbar returns when OpalShell closes." />
             </StackPanel>
         </CheckBox>
         <DockPanel Margin="0,8,0,0">
@@ -92,6 +92,28 @@
                 <TextBlock Style="{StaticResource Note}" Text="Open the Dock when you sign in." />
             </StackPanel>
         </CheckBox>
+
+        <TextBlock x:Name="BarHeading" Style="{StaticResource Heading}" Text="Menu bar" />
+        <CheckBox x:Name="BarBox" AutomationProperties.Name="Show the menu bar" AutomationProperties.HelpText="{Binding ElementName=BarNote, Path=Text}" Checked="BarChanged" Unchecked="BarChanged">
+            <StackPanel>
+                <TextBlock Text="Show the menu bar" />
+                <TextBlock x:Name="BarNote" Style="{StaticResource Note}" Text="A thin bar at the top of the screen, with the active app, the clock and status icons. Other windows keep clear of it." />
+            </StackPanel>
+        </CheckBox>
+        <StackPanel x:Name="BarOptions">
+            <DockPanel x:Name="BarScreenRow" Margin="0,8,0,0">
+                <ComboBox x:Name="BarScreenBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=BarScreenLabel}" SelectionChanged="BarScreenChosen" />
+                <Label x:Name="BarScreenLabel" Content="S_creen" Target="{Binding ElementName=BarScreenBox}" Padding="0" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Text="Items, from left to right" Margin="0,16,0,4" />
+            <StackPanel x:Name="BarItemList" />
+            <TextBlock x:Name="BarItemsNote" Style="{StaticResource Note}" Margin="0,4,0,12" Text="The active app stays at the left edge. Windows decides which tray icons show on the bar and which are behind the arrow: right-click the arrow to choose." />
+            <DockPanel>
+                <TextBox x:Name="BarShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=BarShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=BarShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                <Label x:Name="BarShortcutLabel" Content="Go to the _menu bar with the keyboard" Target="{Binding ElementName=BarShortcutBox}" Padding="0" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock x:Name="BarShortcutNote" Style="{StaticResource Note}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
     </StackPanel>
     </ScrollViewer>
 </Window>

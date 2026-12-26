@@ -70,6 +70,9 @@ public static class Native
     [DllImport("user32")] public static extern bool DestroyMenu(nint menu);
     [DllImport("user32")] public static extern nint GetForegroundWindow();
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint h);
+    [DllImport("user32")] public static extern nint GetAncestor(nint h, uint which);
+    [DllImport("user32")] public static extern int SetWindowLongW(nint h, int index, int value);
+    [DllImport("user32")] public static extern bool AllowSetForegroundWindow(uint pid);
     [DllImport("user32")] public static extern bool IsIconic(nint h);
     [DllImport("user32")] public static extern bool IsWindow(nint h);
     [DllImport("user32")] public static extern bool IsWindowVisible(nint h);

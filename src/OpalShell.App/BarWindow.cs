@@ -1,0 +1,328 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using OpalShell.Core;
+using OpalShell.Platform;
+using Windows.System;
+using static OpalShell.Platform.Native;
+
+namespace OpalShell.App;
+
+/// <summary>The menu bar on one screen: its place, drawing and input. What is on it comes from the MenuBar.</summary>
+sealed class BarWindow : IReadable
+{
+    const string ClassName = "OpalShell.MenuBar";
+    const uint WM_APPBAR = WM_APP + 1, WM_TIMECHANGE = 0x1E, WM_RBUTTONDOWN = 0x204, WM_LBUTTONDBLCLK = 0x203, WM_MOUSEACTIVATE = 0x21;
+    const nint CoverTimer = 1;
+    static readonly WndProc proc = Route; // one for all bars
+    static readonly Dictionary<nint, BarWindow> open = [];
+    static readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
+    static bool registered;
+
+    readonly MenuBar owner;
+    readonly nint hwnd;
+    readonly HintWindow hint;
+    readonly FullScreenWatch fullScreen;
+    BarRenderer? renderer;
+    BarLayout layout = new(0, 0, []);
+    BarButton? app;
+    IReadOnlyList<BarButton> right = [];
+    Box place; // reserved on the screen
+    (Theme? Theme, Box Place, double Scale) drawnFor;
+    string? hovered, pressed, lit; // under the pointer; the left button went down on it; open
+    int wheel;
+    nint cameFrom;
+    POINT keysAt; // where the pointer was
+    object? access;
+    bool closed, inMenu;
+    bool dismissed; // quick settings, by the click that is under way
+
+    public Screen Screen { get; private set; }
+    public nint Handle => hwnd;
+    public double Scale => GetDpiForWindow(hwnd) / 96.0;
+
+    public BarWindow(MenuBar owner, Screen screen)
+    {
+        (this.owner, Screen) = (owner, screen);
+        nint instance = GetModuleHandleW(null);
+        if (!registered)
+        {
+            var cls = new WNDCLASSEX { Size = Marshal.SizeOf<WNDCLASSEX>(), Style = 8, Proc = proc, Instance = instance, Name = ClassName, Cursor = LoadCursorW(0, 32512) }; // CS_DBLCLKS
+            if (RegisterClassExW(cls) == 0) throw new Win32Exception();
+            registered = true;
+        }
+        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP, ClassName, Title, WS_POPUP, screen.Area.X, screen.Area.Y, 1, 1, 0, 0, instance, 0);
+        if (hwnd == 0) throw new Win32Exception();
+        open[hwnd] = this;
+        DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
+        hint = new HintWindow(hwnd);
+        fullScreen = new(hwnd, CoverTimer, () => Screen.Area);
+        fullScreen.Changed += on =>
+        {
+            if (on) owner.ClosePanel();
+            ShowWindow(hwnd, on ? SW_HIDE : SW_SHOWNOACTIVATE);
+        };
+        AppBar.Register(hwnd, WM_APPBAR);
+    }
+
+    /// <summary>Takes its place on a screen, and draws itself again if the place or theme is new.</summary>
+    public void Place(Screen screen, Theme theme)
+    {
+        if (closed) return;
+        if (screen.Id != Screen.Id) SetWindowPos(hwnd, 0, screen.Area.X, screen.Area.Y, 1, 1, SWP_NOACTIVATE | 0x4); // there first, so the scale is that screen's
+        Screen = screen;
+        double scale = Scale;
+        place = AppBar.ReserveTop(hwnd, screen.Area, (int)Math.Round(BarLayout.BarHeight * scale), place);
+        SetWindowPos(hwnd, -1, place.X, place.Y, place.Width, place.Height, SWP_NOACTIVATE);
+        if (drawnFor == (theme, place, scale)) return;
+        bool first = renderer == null;
+        drawnFor = (theme, place, scale);
+        renderer?.Dispose();
+        renderer = new BarRenderer(hwnd, theme, place.Width, place.Height, scale);
+        Draw();
+        if (first) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+    }
+
+    public void Show(BarButton? app, IReadOnlyList<BarButton> right)
+    {
+        if (closed || app == this.app && right.SequenceEqual(this.right)) return;
+        bool others = !right.Select(b => b.Key).SequenceEqual(this.right.Select(b => b.Key)) || app == null != (this.app == null);
+        (this.app, this.right) = (app, right);
+        Draw();
+        if (others && access != null) ScreenReader.ItemsChanged(access);
+    }
+
+    void Draw()
+    {
+        if (renderer == null) return;
+        layout = renderer.Show(app, right);
+        if (Focused != null && layout.Find(Focused) == null) Focused = layout.Cells.Count > 0 ? layout.Cells[0].Key : null;
+        if (hovered != null && layout.Find(hovered) == null) hovered = null;
+        Mark();
+        ShowHint();
+    }
+
+    BarButton? Button(string? key) => app?.Key == key ? app : right.FirstOrDefault(b => b.Key == key);
+
+    /// <summary>Shows a button as open, or none.</summary>
+    public void Light(string? key)
+    {
+        lit = key;
+        Mark();
+        ShowHint();
+    }
+
+    void Mark() => renderer?.Mark(new[] { hovered, lit }.OfType<string>().Distinct().Select(layout.Find).OfType<Box>(), Focused == null ? null : layout.Find(Focused));
+
+    void ShowHint() => hint.Set(lit == null && hovered != null && hovered != app?.Key ? Button(hovered)?.Hint ?? "" : "", hovered == null ? default : layout.Find(hovered) ?? default);
+
+    void Hover(string? key)
+    {
+        if (key == hovered) return;
+        hovered = key;
+        Mark();
+        ShowHint();
+    }
+
+    /// <summary>Where a button is on the screen.</summary>
+    public Box OnScreen(string key) => (layout.Find(key) ?? default) is var b ? b with { X = place.X + b.X, Y = place.Y + b.Y } : default;
+
+    /// <summary>Shows a Windows menu below the bar.</summary>
+    /// <param name="key">The button it belongs to, or null for the pointer.</param>
+    /// <returns>The choice, or 0.</returns>
+    public int Menu(nint menu, string? key)
+    {
+        GetCursorPos(out POINT at);
+        if (key != null && OnScreen(key) is var b) at = new POINT { X = b.X, Y = b.Bottom };
+        nint before = Before;
+        SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
+        Light(key);
+        inMenu = true;
+        int chosen = TrackPopupMenu(menu, 0x100, at.X, at.Y, 0, hwnd, 0); // return the choice
+        inMenu = false;
+        Activatable(false); // the choice may close or minimize the window in use
+        DestroyMenu(menu);
+        if (closed) return 0;
+        Light(null);
+        Focused = null;
+        Mark();
+        if (GetForegroundWindow() == hwnd && before != 0) SetForegroundWindow(before);
+        return chosen;
+    }
+
+    /// <summary>
+    /// Whether Windows may give this window the keyboard: only while the pointer is on it, for a click (see WM_MOUSEACTIVATE).
+    /// Otherwise it would, whenever the window in use is closed.
+    /// </summary>
+    void Activatable(bool on)
+    {
+        int now = GetWindowLongW(hwnd, GWL_EXSTYLE), wanted = on ? now & ~(int)WS_EX_NOACTIVATE : now | (int)WS_EX_NOACTIVATE;
+        if (now != wanted) SetWindowLongW(hwnd, GWL_EXSTYLE, wanted);
+    }
+
+    /// <summary>Passes the keyboard on if it is here for no reason.</summary>
+    public void Rest()
+    {
+        if (closed || inMenu || Focused != null) return;
+        cameFrom = owner.Active;
+        GiveBack();
+    }
+
+    /// <summary>Leaves the keyboard to the window that had it.</summary>
+    void GiveBack()
+    {
+        if (GetForegroundWindow() == hwnd && cameFrom != 0) SetForegroundWindow(cameFrom);
+    }
+
+    /// <summary>The window to go back to after the bar has been used.</summary>
+    public nint Before => GetForegroundWindow() is var front && front != hwnd ? front : cameFrom;
+
+    // ---------- keyboard and screen readers ----------
+
+    public string Title => "OpalShell Menu bar";
+    public string? Focused { get; private set; }
+    public IReadOnlyList<string> Targets => layout.Cells.Select(c => c.Key).ToList();
+    public string Describe(string target) => Button(target)?.Hint ?? "";
+    public Box Bounds(int index) => OnScreen(layout.Cells[index].Key);
+
+    /// <summary>Moves the keyboard to the bar.</summary>
+    public void UseKeys(string? target = null)
+    {
+        if (closed || !IsWindowVisible(hwnd) || layout.Cells.Count == 0) return;
+        cameFrom = Before;
+        SetForegroundWindow(hwnd);
+        Focus(target ?? layout.Cells[0].Key);
+    }
+
+    public void LeaveKeys(bool back)
+    {
+        if (Focused == null) return;
+        Focused = null;
+        Mark();
+        if (back && cameFrom != 0) SetForegroundWindow(cameFrom);
+    }
+
+    void Focus(string key)
+    {
+        if (layout.Find(key) == null) return;
+        GetCursorPos(out keysAt);
+        bool moved = key != Focused;
+        Focused = key;
+        Mark();
+        if (moved && access != null) ScreenReader.Focused(access, key);
+    }
+
+    public void OpenSoon(string target) => DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (!closed) owner.Click(this, target, right: false, twice: false, keys: true); }));
+
+    /// <returns>False if the key means nothing here.</returns>
+    bool KeyPressed(int key)
+    {
+        if (Focused == null) return false;
+        int count = layout.Cells.Count, at = layout.Cells.ToList().FindIndex(c => c.Key == Focused);
+        if (key == 9) key = GetKeyState(0x10) < 0 ? 0x25 : 0x27; // Tab, or back with Shift
+        switch (key)
+        {
+            case 0x25: Focus(layout.Cells[(at - 1 + count) % count].Key); return true; // Left
+            case 0x27: Focus(layout.Cells[(at + 1) % count].Key); return true; // Right
+            case 0x24: Focus(layout.Cells[0].Key); return true; // Home
+            case 0x23: Focus(layout.Cells[^1].Key); return true; // End
+            case 0x0D or 0x20 or 0x28: owner.Click(this, Focused, right: false, twice: false, keys: true); return true; // Enter, Space, Down
+            case 0x1B: LeaveKeys(true); return true; // Esc
+            default: return false;
+        }
+    }
+
+    // ---------- window ----------
+
+    void PointerMoved(int x, int y)
+    {
+        GetCursorPos(out POINT now);
+        if (Focused != null && (now.X, now.Y) != (keysAt.X, keysAt.Y)) LeaveKeys(true);
+        Activatable(true);
+        Hover(layout.At(x, y));
+        var track = new TRACKMOUSEEVENT { Size = Marshal.SizeOf<TRACKMOUSEEVENT>(), Flags = 2, Hwnd = hwnd }; // TME_LEAVE
+        TrackMouseEvent(ref track);
+    }
+
+    nint Receive(uint message, nint w, nint l)
+    {
+        int x = (short)(l & 0xFFFF), y = (short)((l >> 16) & 0xFFFF);
+        switch (message)
+        {
+            case WM_MOUSEMOVE: PointerMoved(x, y); return 0;
+            case WM_MOUSELEAVE: Activatable(false); Hover(null); return 0;
+            case WM_MOUSEACTIVATE:
+                // The bar leaves the keyboard where it is, except for quick settings: only the window in use may give it the
+                // keyboard, and it closes by losing that.
+                GetCursorPos(out POINT over);
+                ScreenToClient(hwnd, ref over);
+                dismissed = QuickSettings.IsOpen;
+                if (!dismissed && !MenuBar.OpensQuickSettings(layout.At(over.X, over.Y))) return 3; // MA_NOACTIVATE
+                cameFrom = owner.Active;
+                return 1; // MA_ACTIVATE
+            case WM_LBUTTONDOWN: pressed = layout.At(x, y); return 0;
+            case WM_LBUTTONUP:
+                string? was = pressed;
+                pressed = null;
+                bool quick = was != null && layout.At(x, y) == was && MenuBar.OpensQuickSettings(was), again = quick && dismissed;
+                dismissed = false;
+                if (!quick || again) GiveBack();
+                if (again) return 0;
+                if (was != null && layout.At(x, y) == was) owner.Click(this, was, right: false, twice: false, keys: false);
+                return 0;
+            case WM_LBUTTONDBLCLK: if (layout.At(x, y) is { } twice) owner.Click(this, twice, right: false, twice: true, keys: false); return 0;
+            case WM_RBUTTONUP: owner.Click(this, layout.At(x, y), right: true, twice: false, keys: false); return 0;
+            case WM_CONTEXTMENU: if (Focused != null) owner.Click(this, Focused, right: true, twice: false, keys: true); return 0;
+            case WM_MOUSEWHEEL:
+                var at = new POINT { X = x, Y = y };
+                ScreenToClient(hwnd, ref at);
+                wheel += (short)((w >> 16) & 0xFFFF);
+                if (layout.At(at.X, at.Y) is { } turned && wheel / 60 != 0) owner.Turned(turned, wheel / 60); // a notch, 120, is two steps
+                wheel %= 60;
+                return 0;
+            case WM_KEYDOWN when KeyPressed((int)w): return 0;
+            case WM_ACTIVATE when (w & 0xFFFF) == 0: LeaveKeys(false); return 0; // another window is in use
+            case WM_ACTIVATE when (w & 0xFFFF) == 1: // not by a click: perhaps Windows chose it because another window closed
+                DispatcherQueue.GetForCurrentThread().TryEnqueue(Rest);
+                return 0;
+            case WM_APPBAR when w == AppBar.PlaceChanged: owner.PlaceSoon(); return 0;
+            case WM_APPBAR when w == AppBar.FullScreen: fullScreen.Follow(l != 0); return 0;
+            case WM_TIMER when w == CoverTimer: fullScreen.Check(); return 0;
+            case WM_TIMECHANGE: owner.TimeChanged(); return 0;
+            case WM_SETTINGCHANGE when l != 0 && Marshal.PtrToStringUni(l) == "intl": owner.RegionChanged(); return 0;
+            case WM_DISPLAYCHANGE or WM_DPICHANGED: owner.PlaceSoon(); return 0;
+            case Battery.Message:
+                if (w == Battery.Changed) owner.BatteryChanged();
+                else if (w == 0x12) owner.TimeChanged(); // PBT_APMRESUMEAUTOMATIC: the PC was asleep
+                return 1;
+            case WM_CLOSE: return 0; // it goes with the setting
+            case WM_GETOBJECT when (int)l == -25: return ScreenReader.Answer(this, ref access, w, l); // UiaRootObjectId
+            default:
+                if (message == taskbarCreated) // Explorer restarted, and knows nothing of the reserved space
+                {
+                    AppBar.Register(hwnd, WM_APPBAR);
+                    place = default;
+                    owner.PlaceSoon();
+                }
+                return DefWindowProcW(hwnd, message, w, l);
+        }
+    }
+
+    static nint Route(nint h, uint message, nint w, nint l)
+    {
+        if (!open.TryGetValue(h, out BarWindow? self)) return DefWindowProcW(h, message, w, l); // being created or destroyed
+        try { return self.Receive(message, w, l); }
+        catch (Exception ex) { Log.Error(ex); return 0; } // must never cross into Windows' code
+    }
+
+    /// <summary>Removes the bar and gives its space back.</summary>
+    public void Close()
+    {
+        if (closed) return;
+        closed = true;
+        open.Remove(hwnd);
+        AppBar.Remove(hwnd);
+        hint.Dispose();
+        renderer?.Dispose();
+        DestroyWindow(hwnd);
+    }
+}

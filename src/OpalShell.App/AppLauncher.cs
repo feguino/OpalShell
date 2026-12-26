@@ -58,7 +58,7 @@ sealed class AppLauncher : IDisposable
         window.Pushed += button =>
         {
             window?.Close(false);
-            if (button == LauncherButton.Settings) SettingsProcess.Open(preferences.Folder);
+            if (button == LauncherButton.Settings) docks.OpenSettings();
             else if (button == LauncherButton.Account) docks.Run("Account settings", () => Platform.Launcher.Open("ms-settings:yourinfo"));
             else docks.Run("Your folder", () => Platform.Launcher.Open(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
         };

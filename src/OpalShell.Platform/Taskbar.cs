@@ -73,7 +73,22 @@ public static class Taskbar
         return SHAppBarMessage(message, ref data);
     }
 
-    static nint Main => FindWindowW("Shell_TrayWnd", null);
+    internal const string ClassName = "Shell_TrayWnd";
+
+    /// <summary>Explorer's own, not the one a TrayHost makes.</summary>
+    internal static nint Main
+    {
+        get
+        {
+            nint found = 0;
+            while ((found = FindWindowExW(0, found, ClassName, null)) != 0)
+            {
+                GetWindowThreadProcessId(found, out uint owner);
+                if (owner != Environment.ProcessId && AppWindows.Program(found) is { } program && Path.GetFileName(program).Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)) return found;
+            }
+            return 0;
+        }
+    }
 
     /// <summary>The main taskbar, and the ones on other screens.</summary>
     static IEnumerable<nint> Windows()

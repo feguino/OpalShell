@@ -32,6 +32,7 @@ A report showing that any of these is untrue is very welcome.
 - Importing a profile refuses network paths, and files other than programs. It lists any web links, and asks before changing anything.
 - It changes the Windows taskbar only if you turn on **Hide the Windows taskbar**, and puts it back when it closes.
 - It reads the clipboard only when you choose **Add to Dock > Copied web link**.
+- While the menu bar shows tray icons, OpalShell receives the messages that programs send to the Windows taskbar, uses only the ones about tray icons, and passes them all on. It doesn't save them. Clicks on an icon go to the program that owns it.
 - Windows draws the window previews. OpalShell doesn't read, save or send what they show.
 - It writes only to its settings folder (`%APPDATA%\OpalShell`), its log and a note of your taskbar setting (`%LOCALAPPDATA%\OpalShell`), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
 

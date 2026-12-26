@@ -52,7 +52,15 @@ public static class AppWindows
         return true;
     }
 
-    static string? ProcessTarget(uint pid)
+    /// <summary>The program file a window belongs to, or null.</summary>
+    internal static string? Program(nint window)
+    {
+        GetWindowThreadProcessId(window, out uint pid);
+        return ProcessTarget(pid, storeId: false);
+    }
+
+    /// <param name="storeId">Give a Store app's ID instead of its file.</param>
+    static string? ProcessTarget(uint pid, bool storeId = true)
     {
         nint p = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION: also works for elevated apps
         if (p == 0) return null;
@@ -60,7 +68,7 @@ public static class AppWindows
         {
             var buffer = new char[1024];
             int length = buffer.Length;
-            if (GetApplicationUserModelId(p, ref length, buffer) == 0) return AppsFolder + new string(buffer, 0, length - 1);
+            if (storeId && GetApplicationUserModelId(p, ref length, buffer) == 0) return AppsFolder + new string(buffer, 0, length - 1);
             length = buffer.Length;
             return QueryFullProcessImageNameW(p, 0, buffer, ref length) ? new string(buffer, 0, length) : null;
         }

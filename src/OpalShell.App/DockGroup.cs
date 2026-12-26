@@ -17,8 +17,9 @@ sealed class DockGroup : IDisposable
     readonly DispatcherQueueTimer soon; // waits until the windows have stopped changing
     (Argb Back, Argb Text, Argb Highlight)? contrast = HighContrast.Colours;
     (Theme Plain, Theme Shown)? theme;
-    const int DockShortcut = 1, LauncherShortcut = 2;
+    const int DockShortcut = 1, LauncherShortcut = 2, BarShortcut = 3;
     readonly Dictionary<int, (nint Hwnd, Shortcut? Shortcut)> shortcuts = []; // registered now
+    MenuBar? menuBar; // only while it is turned on
     AppLauncher? launcher; // only while there is a way to open it
     nint listening; // the dock that hears of titles and attention, or 0
     readonly HashSet<nint> attention = []; // windows that asked for it
@@ -36,6 +37,7 @@ sealed class DockGroup : IDisposable
         soon.Tick += (_, _) => Log.Guard(Refresh);
         watcher.Changed += soon.Start; // starts again while events keep coming
         watcher.Changed += taskbar.KeepHidden;
+        watcher.Changed += () => menuBar?.WindowsChanged();
         Place();
         if (docks.Count == 0) throw new InvalidOperationException("Windows reports no screens.");
     }
@@ -87,7 +89,31 @@ sealed class DockGroup : IDisposable
         ListenForBadges();
         HideTaskbar();
         FollowLauncher();
+        if (menuBar == null && preferences.MenuBar) queue.TryEnqueue(DispatcherQueuePriority.Low, FollowMenuBar); // the Dock is drawn first
+        else FollowMenuBar();
     }
+
+    // ---------- menu bar ----------
+
+    /// <summary>Shows the menu bar, removes it, or follows a change of its settings.</summary>
+    public void FollowMenuBar()
+    {
+        if (disposed) return;
+        bool had = menuBar != null;
+        if (preferences.MenuBar) Log.Guard(() => (menuBar ??= new MenuBar(this, preferences, icons)).Follow());
+        else
+        {
+            menuBar?.Dispose();
+            menuBar = null;
+        }
+        if (had == (menuBar != null)) return;
+        ListenForShortcuts();
+        if (menuBar != null) Refresh(); // it needs to know the app in use
+    }
+
+    /// <summary>Opens the Settings window.</summary>
+    /// <param name="menuBar">At the part about the menu bar.</param>
+    public void OpenSettings(bool menuBar = false) => SettingsProcess.Open(preferences.Folder, menuBar);
 
     // ---------- Windows taskbar ----------
 
@@ -131,6 +157,7 @@ sealed class DockGroup : IDisposable
     {
         Listen(DockShortcut, preferences.Shortcut);
         Listen(LauncherShortcut, preferences.LauncherShortcut);
+        Listen(BarShortcut, menuBar != null ? preferences.BarShortcut : null);
     }
 
     void Listen(int id, Shortcut? wanted)
@@ -146,7 +173,7 @@ sealed class DockGroup : IDisposable
 
     public void ShortcutPressed(int id)
     {
-        if (id == LauncherShortcut) OpenLauncher(ScreenInUse); else UseKeys();
+        if (id == LauncherShortcut) OpenLauncher(ScreenInUse); else if (id == BarShortcut) menuBar?.UseKeys(ScreenInUse); else UseKeys();
     }
 
     // ---------- app launcher ----------
@@ -198,6 +225,7 @@ sealed class DockGroup : IDisposable
     {
         ForEach(d => d.ReloadIcons(targets));
         launcher?.ReloadIcons(targets);
+        menuBar?.ReloadIcons(targets);
     }
 
     // ---------- keyboard: the dock ----------
@@ -233,6 +261,7 @@ sealed class DockGroup : IDisposable
         attention.Remove(GetForegroundWindow()); // it has been looked at
         attention.RemoveWhere(w => !IsWindow(w));
         if (windows != null) ForEach(d => d.ShowWindows(windows));
+        if (windows != null) Log.Guard(() => menuBar?.ShowWindows(windows));
         if (refreshAgain) { refreshAgain = false; Refresh(); }
     }
 
@@ -258,6 +287,7 @@ sealed class DockGroup : IDisposable
         if (!matched && colours == contrast) return;
         (contrast, theme) = (colours, null);
         ForEach(d => d.UsePreferences());
+        FollowMenuBar();
         if (matched) Log.Write($"theme {preferences.ThemeId}, to match Windows");
     }
 
@@ -285,6 +315,7 @@ sealed class DockGroup : IDisposable
         watcher.Dispose();
         taskbar.Dispose();
         launcher?.Dispose();
+        Log.Guard(() => menuBar?.Dispose());
         SettingsProcess.Close();
         foreach (DockWindow dock in docks) dock.Close();
         Shell.Dispose();

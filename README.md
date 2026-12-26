@@ -36,9 +36,22 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Settings...** in the right-click menu opens a window with these options, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
 - Export your pinned apps and theme as a profile, and import one
 
+## The menu bar
+
+Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in Settings. It takes a thin strip at the top of the screen, which other windows keep clear of, and hides while a full-screen app is open.
+
+- **Active app:** click its name to maximise, minimise or close its window, or move it to the next screen
+- **Tray icons:** the icons other programs put beside the Windows clock. The ones Windows hides are behind the arrow. Windows' own settings decide which are which: right-click the arrow to choose
+- **Network, sound and battery:** click one for Windows' quick settings. Turn the wheel over the sound to change the volume. The battery shows only on PCs that have one
+- **Date and time:** written as in your region. Click for a calendar, with a button for notifications
+- In Settings, turn items off, change their order, and choose the main screen, another one, or all of them
+- Press **Ctrl+Alt+B** to use it from the keyboard: arrow keys to choose, Enter to open, the menu key for its menu, Esc to go back
+
+Tray icons depend on Windows behaviour that Microsoft doesn't document, so a Windows update may stop them. The rest of the bar, and the taskbar's own icons, don't depend on it. An icon that changes while Windows' Start menu or quick settings is open may show the change late.
+
 ## The Windows taskbar
 
-OpalShell leaves the Windows taskbar alone unless you turn on **Hide the Windows taskbar**. That also hides the clock and the icons beside it. Start, quick settings and notifications still open with the Windows key, Windows+A and Windows+N.
+OpalShell leaves the Windows taskbar alone unless you turn on **Hide the Windows taskbar**. That also hides the clock and the icons beside it, which the [menu bar](#the-menu-bar) can show instead. The two settings are separate. Start, quick settings and notifications still open with the Windows key, Windows+A and Windows+N.
 
 The taskbar comes back when OpalShell closes, even if it crashes or is stopped in Task Manager: while the taskbar is hidden, a second, small `OpalShell.exe` waits to put it back. If you are ever left without a taskbar, press Windows+R and run `OpalShell.exe --restore-taskbar` with its full path, or start OpalShell again and turn the option off.
 

@@ -33,6 +33,13 @@ public sealed class Preferences
     /// <summary>Moves the keyboard to the dock. Null for none.</summary>
     public Shortcut? Shortcut { get; private set; }
     public Shortcut? LauncherShortcut { get; private set; }
+    public bool MenuBar { get; private set; }
+    /// <summary>For Screen.Pick.</summary>
+    public string BarScreen { get; private set; } = "";
+    /// <summary>Every item, from left to right.</summary>
+    public IReadOnlyList<(BarItem Item, bool On)> BarItems { get; private set; } = [];
+    /// <summary>Moves the keyboard to the menu bar. Null for none.</summary>
+    public Shortcut? BarShortcut { get; private set; }
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
     public bool UsesLauncher => LauncherShortcut != null || Pins.Any(PinTarget.IsLauncher);
     public LauncherPins LauncherPins { get; private set; } = LauncherPins.From(null);
@@ -64,6 +71,7 @@ public sealed class Preferences
         (Previews, Badges, AutoHide, HideTaskbar, IconSet) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconSet);
         Screen = settings.Screen;
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
+        (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
         Shortcut? Read(string text)
         {
@@ -207,6 +215,30 @@ public sealed class Preferences
     {
         LauncherShortcut = shortcut;
         Save(s => s with { LauncherShortcut = shortcut?.ToString() ?? "" });
+    }
+
+    public void SetMenuBar(bool on)
+    {
+        MenuBar = on;
+        Save(s => s with { MenuBar = on });
+    }
+
+    public void SetBarScreen(string choice)
+    {
+        BarScreen = choice;
+        Save(s => s with { BarScreen = choice });
+    }
+
+    public void SetBarItems(IReadOnlyList<(BarItem Item, bool On)> items)
+    {
+        BarItems = items;
+        Save(s => s with { BarItems = Core.BarItems.Write(items) });
+    }
+
+    public void SetBarShortcut(Shortcut? shortcut)
+    {
+        BarShortcut = shortcut;
+        Save(s => s with { BarShortcut = shortcut?.ToString() ?? "" });
     }
 
     public void SetLauncherPins(LauncherPins pins)

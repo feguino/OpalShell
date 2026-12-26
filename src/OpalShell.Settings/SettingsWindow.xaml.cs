@@ -27,7 +27,7 @@ public sealed partial class SettingsWindow : Window
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, bool hasIcons, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    SettingsWindow(Preferences preferences, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
         (this.preferences, this.changed, this.tryOut, this.log) = (preferences, changed, tryOut, log);
         InitializeComponent();
@@ -41,16 +41,22 @@ public sealed partial class SettingsWindow : Window
         Title = WindowTitle;
         if (!hasIcons) IconsBox.Visibility = Visibility.Collapsed;
         ShowCurrent();
+        if (menuBar) Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+        {
+            BarBox.Focus();
+            Page.ScrollToVerticalOffset(Page.VerticalOffset + BarHeading.TranslatePoint(default, Page).Y - 8);
+        });
         Activated += (_, _) => Try(Reload, tell: false); // the Dock's own menu may have changed something
     }
 
     /// <summary>Shows the window and returns when it is closed. Needs an STA thread.</summary>
+    /// <param name="menuBar">Start at the part about the menu bar.</param>
     /// <param name="changed">Called after each change is saved.</param>
     /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
-    public static void Run(Preferences preferences, bool hasIcons, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    public static void Run(Preferences preferences, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, hasIcons, changed, tryOut, log));
+        app.Run(new SettingsWindow(preferences, hasIcons, menuBar, changed, tryOut, log));
     }
 
     // ---------- sliders ----------
@@ -120,7 +126,8 @@ public sealed partial class SettingsWindow : Window
             MatchBox.IsChecked = preferences.MatchWindows;
             IconsBox.IsChecked = preferences.IconSet;
             PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
-            ShowScreens();
+            ShowScreens(ScreenBox, ScreenRow, preferences.Screen);
+            ShowBar();
             ShortcutBox.Text = preferences.Shortcut?.ToString() ?? "Off";
             ShortcutNote.Text = "Select the box and press a combination such as Ctrl+Alt+D. Backspace turns it off.";
             LauncherBox.Text = preferences.LauncherShortcut?.ToString() ?? "Off";
@@ -138,25 +145,83 @@ public sealed partial class SettingsWindow : Window
 
     sealed record ScreenEntry(string Id, string Name) { public override string ToString() => Name; } // read out by screen readers
 
-    void ShowScreens()
+    static void ShowScreens(ComboBox box, FrameworkElement row, string choice)
     {
         IReadOnlyList<Core.Screen> screens = Screens.List();
         List<ScreenEntry> entries = [new(Core.Screen.MainScreen, "Main screen"), new(Core.Screen.AllScreens, "All screens"), .. screens.Select(s => new ScreenEntry(s.Id, s.Name))];
-        int chosen = entries.FindIndex(e => e.Id.Equals(preferences.Screen, StringComparison.OrdinalIgnoreCase));
+        int chosen = entries.FindIndex(e => e.Id.Equals(choice, StringComparison.OrdinalIgnoreCase));
         if (chosen < 0)
         {
             chosen = entries.Count;
-            entries.Add(new(preferences.Screen, "Screen not connected"));
+            entries.Add(new(choice, "Screen not connected"));
         }
-        ScreenBox.ItemsSource = entries;
-        ScreenBox.SelectedIndex = chosen;
-        ScreenRow.Visibility = screens.Count > 1 || chosen > 0 ? Visibility.Visible : Visibility.Collapsed;
+        box.ItemsSource = entries;
+        box.SelectedIndex = chosen;
+        row.Visibility = screens.Count > 1 || chosen > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void ScreenChosen(object sender, SelectionChangedEventArgs e)
     {
         if (ScreenBox.SelectedItem is ScreenEntry screen) Change(() => preferences.SetScreen(screen.Id));
     }
+
+    // ---------- menu bar ----------
+
+    void ShowBar()
+    {
+        BarBox.IsChecked = preferences.MenuBar;
+        BarOptions.IsEnabled = preferences.MenuBar;
+        ShowScreens(BarScreenBox, BarScreenRow, preferences.BarScreen);
+        BarShortcutBox.Text = preferences.BarShortcut?.ToString() ?? "Off";
+        BarShortcutNote.Text = "Then use the arrow keys, Enter and Esc. Backspace turns the shortcut off.";
+        var had = (Keyboard.FocusedElement as FrameworkElement)?.Tag; // the list is made again, so the keyboard has to find its place
+        BarItemList.Children.Clear();
+        for (int i = 0; i < preferences.BarItems.Count; i++) BarItemList.Children.Add(ItemRow(i));
+        if (had is not (BarItem or (BarItem, int))) return;
+        List<Control> controls = BarItemList.Children.OfType<DockPanel>().SelectMany(r => r.Children.OfType<Control>()).ToList();
+        Control? same = controls.Find(c => had.Equals(c.Tag));
+        if (same is { IsEnabled: false }) same = controls.Find(c => c.IsEnabled && c.Tag is (BarItem item, int) && had is (BarItem before, int) && item == before); // at the end: the other direction
+        same?.Focus();
+    }
+
+    DockPanel ItemRow(int index)
+    {
+        IReadOnlyList<(BarItem Item, bool On)> items = preferences.BarItems;
+        var (item, on) = items[index];
+        string name = item switch { BarItem.App => "Active app", BarItem.Tray => "Tray icons", BarItem.Clock => "Date and time", _ => item.ToString() };
+        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+        foreach (int by in new[] { 1, -1 }) // the last one is at the right edge
+        {
+            var move = new Button
+            {
+                Content = new TextBlock { Text = by < 0 ? "\uE70E" : "\uE70D", FontFamily = new("Segoe Fluent Icons"), FontSize = 11 }, Width = 32, Height = 32, Padding = new(0), Margin = new(6, 0, 0, 0),
+                ToolTip = by < 0 ? "Move left" : "Move right", Tag = (item, by), IsEnabled = !BarItems.Move(items, item, by).SequenceEqual(items),
+            };
+            AutomationProperties.SetName(move, $"Move {name} {(by < 0 ? "left" : "right")}");
+            move.Click += (_, _) => Change(() => preferences.SetBarItems(BarItems.Move(preferences.BarItems, item, by)));
+            DockPanel.SetDock(move, Dock.Right);
+            row.Children.Add(move);
+        }
+        var box = new CheckBox { Content = item == BarItem.Battery && Battery.Read() == null ? $"{name} (this PC has none)" : name, IsChecked = on, Tag = item, VerticalAlignment = VerticalAlignment.Center };
+        box.Checked += Changed; // not Click, which a screen reader does not raise
+        box.Unchecked += Changed;
+        void Changed(object _, RoutedEventArgs e)
+        {
+            bool now = box.IsChecked == true;
+            Change(() => preferences.SetBarItems(BarItems.Set(preferences.BarItems, item, now)));
+        }
+        row.Children.Add(box);
+        return row;
+    }
+
+    void BarScreenChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (BarScreenBox.SelectedItem is ScreenEntry screen) Change(() => preferences.SetBarScreen(screen.Id));
+    }
+
+    void BarChanged(object sender, RoutedEventArgs e) => Set(BarBox, preferences.SetMenuBar);
+
+    // ---------- changes ----------
 
     /// <summary>Makes one change to the settings as they are now, and shows the result.</summary>
     void Change(Action change)
@@ -199,14 +264,15 @@ public sealed partial class SettingsWindow : Window
         Key key = e.Key == Key.System ? e.SystemKey : e.Key; // System: Alt is held
         if (key is Key.Tab or Key.Escape || (key == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt)) return; // these keep their meaning
         e.Handled = true;
-        bool launcher = sender == LauncherBox;
-        Action<Shortcut?> set = launcher ? preferences.SetLauncherShortcut : preferences.SetShortcut;
+        var (now, set, note) = sender == LauncherBox ? (preferences.LauncherShortcut, (Action<Shortcut?>)preferences.SetLauncherShortcut, LauncherNote)
+            : sender == BarShortcutBox ? (preferences.BarShortcut, preferences.SetBarShortcut, BarShortcutNote)
+            : (preferences.Shortcut, preferences.SetShortcut, ShortcutNote);
         if (key is Key.Back or Key.Delete) { Change(() => set(null)); return; }
         var held = (ShortcutKeys)(int)Keyboard.Modifiers; // both have Windows' values
         if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) held |= ShortcutKeys.Win;
         var pressed = new Shortcut(held, KeyInterop.VirtualKeyFromKey(key));
-        if (!pressed.Usable || pressed == (launcher ? preferences.LauncherShortcut : preferences.Shortcut)) return; // perhaps not finished yet
-        if (!Hotkey.IsFree(pressed)) { (launcher ? LauncherNote : ShortcutNote).Text = $"{pressed} is already used by Windows or another app."; return; }
+        if (!pressed.Usable || pressed == now) return; // perhaps not finished yet
+        if (!Hotkey.IsFree(pressed)) { note.Text = $"{pressed} is already used by Windows or another app."; return; }
         Change(() => set(pressed));
     }
 

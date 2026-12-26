@@ -65,7 +65,7 @@ static class ScreenReader
 }
 
 /// <summary>
-/// Describes the dock or the launcher to screen readers and other assistive programs: a button for each item. It is only
+/// Describes the dock, the launcher or the menu bar to screen readers and other assistive programs: a button for each item. It is only
 /// used through ScreenReader.
 /// </summary>
 sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragmentRoot // calls arrive on the window's own thread
@@ -89,7 +89,7 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
     public IRawElementProviderSimple HostRawElementProvider => AutomationInteropProvider.HostProviderFromHandle(view.Handle);
     public object? GetPatternProvider(int pattern) => null;
     public object? GetPropertyValue(int property) =>
-        property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (view is DockWindow ? ControlType.ToolBar : ControlType.Pane).Id
+        property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (view is DockWindow or BarWindow ? ControlType.ToolBar : ControlType.Pane).Id
         : property == AutomationElementIdentifiers.NameProperty.Id ? view.Title
         : property == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id ? true
         : null;

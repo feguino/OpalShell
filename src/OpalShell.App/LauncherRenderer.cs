@@ -44,15 +44,9 @@ sealed class LauncherRenderer : IDisposable
         float radius = (float)theme.CornerRadius * scale;
         root.Clip = compositor.Rounded(root.Size, radius);
         target.Root = root;
-        foreach (CompositionBrush brush in new CompositionBrush[] { compositor.CreateHostBackdropBrush(), compositor.Paint(theme.LabelBackground) })
-        {
-            var layer = compositor.CreateSpriteVisual();
-            layer.Brush = brush;
-            layer.Size = root.Size;
-            root.Children.InsertAtTop(layer);
-        }
+        compositor.Backdrop(root, theme.LabelBackground);
         float stroke = MathF.Max(1, scale);
-        root.Children.InsertAtTop(Ring(root.Size, radius, stroke, compositor.Gradient(theme.Border)));
+        root.Children.InsertAtTop(compositor.Ring(root.Size, radius, stroke, compositor.Gradient(theme.Border)));
 
         Box view = layout.View;
         var window = compositor.CreateContainerVisual(); // shows only the lines in view
@@ -72,7 +66,7 @@ sealed class LauncherRenderer : IDisposable
         fill.Size = size;
         fill.Clip = compositor.Rounded(size, 10 * scale);
         selection.Children.InsertAtTop(fill);
-        selection.Children.InsertAtTop(Ring(size, 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator)));
+        selection.Children.InsertAtTop(compositor.Ring(size, 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator)));
 
         root.Children.InsertAtTop(bar = compositor.CreateSpriteVisual());
         bar.Brush = compositor.Paint(theme.Label with { A = 0x70 });
@@ -115,27 +109,13 @@ sealed class LauncherRenderer : IDisposable
         line.IsVisible = false;
     }
 
-    SpriteVisual Plate(Box box, byte strength)
-    {
-        var plate = compositor.CreateSpriteVisual();
-        plate.Brush = compositor.Paint(theme.Label with { A = strength });
-        plate.Offset = new(box.X, box.Y, 0);
-        plate.Size = new(box.Width, box.Height);
-        plate.Clip = compositor.Rounded(plate.Size, 10 * (float)layout.Scale);
-        return plate;
-    }
-
-    void Clear(ContainerVisual container)
-    {
-        foreach (Visual old in container.Children.ToList()) if (old is SpriteVisual sprite) Free(sprite); else old.Dispose();
-        container.Children.RemoveAll();
-    }
+    SpriteVisual Plate(Box box, byte strength) => compositor.Plate(box, 10 * (float)layout.Scale, theme.Label with { A = strength });
 
     /// <summary>Names the button at the top.</summary>
     /// <param name="back">It leads back to the pinned apps, not to all apps.</param>
     public void ShowToggle(bool back)
     {
-        Clear(toggle);
+        Visuals.Clear(toggle);
         Box box = layout.Button(LauncherButton.All);
         float scale = (float)layout.Scale;
         SpriteVisual symbol = Text(back ? "\uE72B" : "\uE71D", 14, box.Width, face: "Segoe Fluent Icons"), name = Text(back ? "Pinned" : "All apps", 14, box.Width - (int)(40 * scale));
@@ -177,13 +157,13 @@ sealed class LauncherRenderer : IDisposable
     /// <param name="hint">Shown beside the symbols at the bottom, or "".</param>
     public void Focus(LauncherButton? button, string hint)
     {
-        Clear(focus);
+        Visuals.Clear(focus);
         selection.IsVisible = selecting && button == null;
         if (button is not { } b) return;
         Box box = layout.Button(b);
         float scale = (float)layout.Scale;
         focus.Children.InsertAtTop(Plate(box, 0x1E));
-        ShapeVisual ring = Ring(new(box.Width, box.Height), 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator));
+        ShapeVisual ring = compositor.Ring(new(box.Width, box.Height), 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator));
         ring.Offset = new(box.X, box.Y, 0);
         focus.Children.InsertAtTop(ring);
         if (hint == "") return;
@@ -211,7 +191,7 @@ sealed class LauncherRenderer : IDisposable
         foreach (SpriteVisual old in drawn)
         {
             content.Children.Remove(old);
-            Free(old);
+            Visuals.Free(old);
         }
         drawn.Clear();
         icons.Clear();
@@ -223,7 +203,7 @@ sealed class LauncherRenderer : IDisposable
         if (note != null)
         {
             root.Children.Remove(note);
-            Free(note);
+            Visuals.Free(note);
             note = null;
         }
         if (items.Count == 0)
@@ -233,17 +213,6 @@ sealed class LauncherRenderer : IDisposable
             root.Children.InsertAtTop(note);
         }
         ScrollTo(0, false);
-    }
-
-    /// <summary>Gives back a picture's graphics memory now. .NET would not hurry, as it can't see that memory.</summary>
-    static void Free(SpriteVisual visual)
-    {
-        if (visual.Brush is CompositionSurfaceBrush brush)
-        {
-            (brush.Surface as CompositionDrawingSurface)?.Dispose();
-            brush.Dispose();
-        }
-        visual.Dispose();
     }
 
     /// <summary>Shows what is typed in the search box.</summary>
@@ -257,7 +226,7 @@ sealed class LauncherRenderer : IDisposable
     /// <param name="typing">With a cursor behind the text. Otherwise a pencil shows that it can be changed.</param>
     void ShowField(string symbol, string text, string hint, bool typing)
     {
-        foreach (Visual old in field.Children.ToList()) Free((SpriteVisual)old);
+        foreach (Visual old in field.Children.ToList()) Visuals.Free((SpriteVisual)old);
         field.Children.RemoveAll();
         float scale = (float)layout.Scale, left = MathF.Round(38 * scale);
         Put(Text(symbol, 15, layout.Search.Height, face: "Segoe Fluent Icons"), MathF.Round(12 * scale));
@@ -286,29 +255,8 @@ sealed class LauncherRenderer : IDisposable
 
     float BarHeight => MathF.Round((float)layout.View.Height * layout.View.Height / (layout.View.Height + layout.MaxScroll));
 
-    ShapeVisual Ring(Vector2 size, float radius, float stroke, CompositionBrush brush)
-    {
-        var line = compositor.CreateRoundedRectangleGeometry();
-        line.Offset = new(stroke / 2);
-        line.Size = size - new Vector2(stroke);
-        line.CornerRadius = new(MathF.Max(0, radius - stroke / 2));
-        var shape = compositor.CreateSpriteShape(line);
-        shape.StrokeBrush = brush;
-        shape.StrokeThickness = stroke;
-        var ring = compositor.CreateShapeVisual();
-        ring.Size = size;
-        ring.Shapes.Add(shape);
-        return ring;
-    }
-
-    SpriteVisual Text(string text, double size, int room, int lines = 1, string? face = null)
-    {
-        IconImage image = TextImage.Draw(text, (int)Math.Round(size * layout.Scale), room, theme.Label.R, theme.Label.G, theme.Label.B, face, lines);
-        var visual = compositor.CreateSpriteVisual();
-        visual.Brush = compositor.CreateSurfaceBrush(surfaces.Create(image));
-        visual.Size = new(image.Width, image.Height);
-        return visual;
-    }
+    SpriteVisual Text(string text, double size, int room, int lines = 1, string? face = null) =>
+        compositor.Text(surfaces, text, (int)Math.Round(size * layout.Scale), room, theme.Label, face, lines);
 
     public void ScrollTo(int scroll, bool animate)
     {

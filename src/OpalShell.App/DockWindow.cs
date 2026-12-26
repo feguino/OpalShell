@@ -51,7 +51,7 @@ sealed class DockWindow : IDisposable, IReadable
     IconStyle iconStyle;
     string? pressed, hovered;
     POINT pressedAt;
-    nint fullScreen; // the last window that filled this screen
+    readonly FullScreenWatch fullScreen;
     bool tucked, approaching, menuOpen; // hidden at the edge; the pointer is at the edge
     bool dragging, dropping, hovering, trying, showingOff, disposed;
 
@@ -80,7 +80,9 @@ sealed class DockWindow : IDisposable, IReadable
         open[hwnd] = this;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
         renderer = new DockRenderer(hwnd, theme);
-        RegisterAppBar();
+        fullScreen = new(hwnd, CoverTimer, () => Screen.Area);
+        fullScreen.Changed += on => { ClosePreview(); ShowWindow(hwnd, on ? SW_HIDE : SW_SHOWNOACTIVATE); };
+        AppBar.Register(hwnd, WM_APPBAR);
         model.Update([], 0);
         Arrange();
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -791,6 +793,7 @@ sealed class DockWindow : IDisposable, IReadable
         }
         AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, "Hide automatically");
         AppendMenuW(menu, preferences.HideTaskbar ? 8u : 0, 19, "Hide the Windows taskbar");
+        AppendMenuW(menu, preferences.MenuBar ? 8u : 0, 21, "Menu bar");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         AppendMenuW(menu, preferences.Badges ? 8u : 0, 18, "Badges");
         bool startup = Startup.Enabled;
@@ -832,12 +835,17 @@ sealed class DockWindow : IDisposable, IReadable
             docks.ListenForBadges();
         }
         if (chosen == 19) SetHideTaskbar(!preferences.HideTaskbar);
+        if (chosen == 21)
+        {
+            preferences.SetMenuBar(!preferences.MenuBar);
+            docks.FollowMenuBar();
+        }
         if (chosen == 17)
         {
             preferences.SetAutoHide(!preferences.AutoHide);
             docks.ForEach(d => d.UsePreferences());
         }
-        if (chosen == 11) SettingsProcess.Open(preferences.Folder);
+        if (chosen == 11) docks.OpenSettings();
         if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, "Add a file to the Dock"));
         if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, "Add a folder to the Dock"));
         if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException("Copy a web address first, such as https://example.com, then try again."));
@@ -857,6 +865,7 @@ sealed class DockWindow : IDisposable, IReadable
             docks.ForEach(d => d.UsePreferences());
         }
         if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) docks.ForEach(d => d.UsePreferences());
+        if (chosen == 7 || chosen == 8 || chosen >= FirstTheme) docks.FollowMenuBar();
         if (chosen != 2) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
         Arrange();
@@ -972,6 +981,7 @@ sealed class DockWindow : IDisposable, IReadable
         preferences.Import(profile, own);
         docks.ForEach(d => d.UsePreferences());
         docks.FollowLauncher();
+        docks.FollowMenuBar();
         Log.Write($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
 
         static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? $"\nand {all.Count - 8} more" : "");
@@ -995,39 +1005,8 @@ sealed class DockWindow : IDisposable, IReadable
 
     // ---------- window ----------
 
-    /// <summary>Registering as an app bar makes Windows report full-screen apps. No screen space is reserved.</summary>
-    void RegisterAppBar()
-    {
-        var d = new APPBARDATA { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd, Callback = WM_APPBAR };
-        SHAppBarMessage(0, ref d);
-    }
-
     static nint Route(nint h, uint message, nint w, nint l) =>
         open.TryGetValue(h, out DockWindow? dock) ? dock.Receive(h, message, w, l) : DefWindowProcW(h, message, w, l); // being created or destroyed
-
-    /// <summary>
-    /// Leaves the screen to a full-screen app. Windows also says that one has ended when another screen is used, while a
-    /// film, for example, still fills this one. The dock then stays away until it really has.
-    /// </summary>
-    void FollowFullScreen(bool on)
-    {
-        if (on && Fills(GetForegroundWindow())) fullScreen = GetForegroundWindow();
-        bool waiting = !on && StillCovered();
-        if (waiting) SetTimer(hwnd, CoverTimer, 500, 0); else KillTimer(hwnd, CoverTimer);
-        if (waiting) return;
-        ClosePreview();
-        ShowWindow(hwnd, on ? SW_HIDE : SW_SHOWNOACTIVATE);
-    }
-
-    bool StillCovered() => Fills(fullScreen) && MonitorFromWindow(GetForegroundWindow(), 2) != MonitorFromWindow(fullScreen, 2);
-
-    bool Fills(nint window)
-    {
-        if (window == 0 || !IsWindowVisible(window) || IsIconic(window) || !GetWindowRect(window, out RECT r)) return false;
-        if (DwmGetWindowAttribute(window, DWMWA_CLOAKED, out int cloaked, 4) == 0 && cloaked != 0) return false; // on another virtual desktop
-        Box all = Screen.Area;
-        return r.Left <= all.X && r.Top <= all.Y && r.Right >= all.Right && r.Bottom >= all.Bottom;
-    }
 
     nint Receive(nint h, uint message, nint w, nint l)
     {
@@ -1056,8 +1035,8 @@ sealed class DockWindow : IDisposable, IReadable
                     break;
                 case WM_TIMER when w == ShowOffTimer: StopShowingOff(); break;
                 case WM_TIMER when w == PreviewTimer: UpdatePreview(); break;
-                case WM_APPBAR when w == 2: FollowFullScreen(l != 0); break;
-                case WM_TIMER when w == CoverTimer: if (!StillCovered()) FollowFullScreen(false); break;
+                case WM_APPBAR when w == AppBar.FullScreen: fullScreen.Follow(l != 0); break;
+                case WM_TIMER when w == CoverTimer: fullScreen.Check(); break;
                 case WM_SETTINGCHANGE when w == 0x2F: // SPI_SETWORKAREA
                 case WM_DISPLAYCHANGE:
                 case WM_DPICHANGED: docks.Update(); break;
@@ -1082,7 +1061,7 @@ sealed class DockWindow : IDisposable, IReadable
                     if (message == ShellEvents.Message) docks.HearShell((int)w, l);
                     if (message == taskbarCreated) // Explorer restarted
                     {
-                        RegisterAppBar();
+                        AppBar.Register(hwnd, WM_APPBAR);
                         docks.ExplorerRestarted();
                         binWatched = false; // it was Explorer that sent the news
                         WatchBin();
@@ -1106,8 +1085,7 @@ sealed class DockWindow : IDisposable, IReadable
         ClosePreview();
         drops?.Dispose();
         binWatcher?.Dispose();
-        var d = new APPBARDATA { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd };
-        SHAppBarMessage(1, ref d);
+        AppBar.Remove(hwnd);
         renderer.Dispose();
     }
 }

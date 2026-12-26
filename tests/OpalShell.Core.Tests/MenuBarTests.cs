@@ -1,0 +1,255 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Text;
+using OpalShell.Core;
+
+public sealed class MenuBarTests
+{
+    static readonly DateTime Now = new(2026, 12, 26, 14, 5, 30, 500);
+    // Not the user's own changes to a region, which would make the tests depend on the PC.
+    static CultureInfo Region(string name) => new(name, useUserOverride: false);
+
+    // ---------- items ----------
+
+    [Fact]
+    public void Shows_everything_unless_told_otherwise() =>
+        Assert.Equal(Enum.GetValues<BarItem>().Select(i => (i, true)), BarItems.From(null));
+
+    [Fact]
+    public void Odd_settings_still_give_every_item_once()
+    {
+        var items = BarItems.From([new("clock", false), null, new("weather"), new("sound"), new("CLOCK"), new(null), new("app")]);
+        Assert.Equal(Enum.GetValues<BarItem>().Order(), items.Select(i => i.Item).Order());
+        Assert.Equal((BarItem.App, true), items[0]);
+        Assert.Contains((BarItem.Clock, false), items);
+        Assert.True(Place(BarItem.Clock) < Place(BarItem.Sound)); // the user's order
+
+        int Place(BarItem item) => items.Select(i => i.Item).ToList().IndexOf(item);
+    }
+
+    [Fact]
+    public void Order_and_choices_survive_the_file()
+    {
+        var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, -1), BarItem.Network, false);
+        Assert.Equal([BarItem.App, BarItem.Tray, BarItem.Network, BarItem.Sound, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
+        Assert.Equal(items, BarItems.From(BarItems.Write(items)));
+    }
+
+    [Theory]
+    [InlineData(BarItem.App, 1)]
+    [InlineData(BarItem.Tray, -1)]
+    [InlineData(BarItem.Clock, 1)]
+    public void The_active_app_stays_first_and_nothing_leaves_the_bar(BarItem item, int by) =>
+        Assert.Equal(BarItems.From(null), BarItems.Move(BarItems.From(null), item, by));
+
+    [Fact]
+    public void Preferences_keep_the_bar()
+    {
+        string dir = Directory.CreateTempSubdirectory("opalshell-test").FullName;
+        try
+        {
+            Preferences Open() => new(dir, dir, () => false, _ => { });
+            Preferences first = Open();
+            Assert.False(first.MenuBar);
+            Assert.Equal("Ctrl+Alt+B", first.BarShortcut.ToString());
+            first.SetMenuBar(true);
+            first.SetBarScreen("all");
+            first.SetBarShortcut(null);
+            first.SetBarItems(BarItems.Set(first.BarItems, BarItem.Tray, false));
+            Preferences again = Open();
+            Assert.True(again.MenuBar);
+            Assert.Equal("all", again.BarScreen);
+            Assert.Null(again.BarShortcut);
+            Assert.Equal(first.BarItems, again.BarItems);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    // ---------- layout ----------
+
+    [Fact]
+    public void App_is_at_the_left_and_the_rest_at_the_right()
+    {
+        BarLayout bar = BarLayout.Create(1000, 1.5, ("app", 200), [("sound", 50), ("clock", 150)]);
+        Assert.Equal(48, bar.Height);
+        Assert.Equal(new Box(9, 0, 200, 48), bar.Find("app"));
+        Assert.Equal(new Box(841, 0, 150, 48), bar.Find("clock"));
+        Assert.Equal("sound", bar.At(840, 47));
+        Assert.Null(bar.At(500, 10));
+        Assert.Null(bar.Find("tray"));
+    }
+
+    [Fact]
+    public void Narrow_bar_shortens_the_app_and_keeps_the_clock()
+    {
+        BarLayout bar = BarLayout.Create(400, 1, ("app", 300), [("sound", 50), ("clock", 150)]);
+        Assert.Equal(182, bar.Find("app")!.Value.Width);
+        BarLayout tiny = BarLayout.Create(190, 1, ("app", 300), [("sound", 50), ("clock", 150)]);
+        Assert.Equal(["clock"], tiny.Cells.Select(c => c.Key));
+    }
+
+    // ---------- clock and calendar ----------
+
+    [Theory]
+    [InlineData("en-US", "Sat, Dec 26", "2:05 PM")]
+    [InlineData("en-GB", "Sat 26 Dec", "14:05")]
+    [InlineData("fr-FR", "Sam 26 déc", "14:05")]
+    [InlineData("de-DE", "Sa 26 Dez", "14:05")]
+    public void Clock_follows_the_region(string region, string date, string time)
+    {
+        Assert.Equal(date, Plain(BarClock.Date(Now, Region(region))));
+        Assert.Equal(time, Plain(BarClock.Time(Now, Region(region))));
+
+        // Windows versions differ in kinds of spaces and in dots after short names.
+        static string Plain(string text) => text.Replace('\u202F', ' ').Replace('\u00A0', ' ').Replace(".", "");
+    }
+
+    [Fact]
+    public void Clock_wakes_up_just_after_the_minute()
+    {
+        DateTime next = Now.AddMilliseconds(BarClock.UntilNextMinute(Now));
+        Assert.Equal(6, next.Minute);
+        Assert.Equal(0, next.Second);
+    }
+
+    [Theory]
+    [InlineData("en-US", 29, DayOfWeek.Sunday)]
+    [InlineData("fr-FR", 30, DayOfWeek.Monday)]
+    public void Calendar_starts_on_the_regions_first_day(string region, int first, DayOfWeek day)
+    {
+        CalendarMonth month = CalendarMonth.Create(Now, 0, Region(region));
+        Assert.Equal(42, month.Days.Count);
+        Assert.Equal((first.ToString(), day, false), (month.Days[0].Text, month.Days[0].Date.DayOfWeek, month.Days[0].InMonth));
+        Assert.Equal(26, month.Days.Single(d => d.Today).Date.Day);
+        Assert.Equal(31, month.Days.Count(d => d.InMonth));
+    }
+
+    [Theory]
+    [InlineData(-10, 28)] // February 2026
+    [InlineData(2, 28)]
+    [InlineData(14, 29)] // February 2028
+    public void Calendar_goes_to_other_months(int months, int days)
+    {
+        CalendarMonth month = CalendarMonth.Create(new(2026, 12, 31), months, Region("en-US"));
+        Assert.Equal(days, month.Days.Count(d => d.InMonth));
+        Assert.DoesNotContain(month.Days, d => d.Today);
+    }
+
+    [Theory]
+    [InlineData("ar-SA")]
+    [InlineData("fa-IR")]
+    [InlineData("th-TH")]
+    [InlineData("he-IL")]
+    [InlineData("ja-JP")]
+    public void Other_calendars_work_as_far_as_one_can_go(string region)
+    {
+        foreach (int months in new[] { 0, 1, -1, CalendarMonth.Furthest, -CalendarMonth.Furthest })
+        {
+            CalendarMonth month = CalendarMonth.Create(Now, months, Region(region));
+            Assert.Equal(1, month.Days.Count(d => d.InMonth && d.Text == 1.ToString(Region(region))));
+            Assert.InRange(month.Days.Count(d => d.InMonth), 28, 32);
+        }
+    }
+
+    // ---------- windows ----------
+
+    [Theory]
+    [InlineData(2, 1, false, 2)]
+    [InlineData(9, 1, false, 1)] // a menu, or the bar itself
+    [InlineData(9, 1, true, 0)] // the desktop
+    [InlineData(9, 7, false, 0)] // closed
+    public void Active_app_stays_until_another_one_or_the_desktop_is_used(int front, int last, bool desktop, int expected) =>
+        Assert.Equal(expected, (int)(AppWindow.InUse([new(1, "a"), new(2, "b")], front, last, desktop)?.Handle ?? 0));
+
+
+    [Fact]
+    public void Window_keeps_its_place_on_another_screen()
+    {
+        Box from = new(0, 32, 1920, 1048), to = new(1920, -476, 1080, 1920);
+        Assert.Equal(new Box(1920, -476, 800, 600), Screen.Carry(new(0, 32, 800, 600), from, to));
+        Assert.Equal(new Box(2200, 844, 800, 600), Screen.Carry(new(1120, 480, 800, 600), from, to));
+        Box large = Screen.Carry(new(-8, 24, 1936, 1064), from, to);
+        Assert.Equal((1920, 1080), (large.X, large.Width));
+    }
+
+    // ---------- tray icons ----------
+
+    const uint Callback = 1, Icon = 2, Tip = 4, State = 8, Id = 0x20;
+
+    static byte[] Bytes(TrayAction action, uint window, uint number, uint flags = 0, uint callback = 0, uint icon = 0, string tip = "", bool hidden = false, uint version = 0, Guid id = default)
+    {
+        var data = new byte[1484];
+        void Put(int at, uint value) => BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(at), value);
+        Put(0, 0x34753423); Put(4, (uint)action); Put(8, 956); Put(12, window); Put(16, number); Put(20, flags); Put(24, callback); Put(28, icon);
+        Encoding.Unicode.GetBytes(tip, data.AsSpan(32, 256));
+        Put(288, hidden ? 1u : 0); Put(292, 1); Put(808, version);
+        id.TryWriteBytes(data.AsSpan(944));
+        return data;
+    }
+
+    static TrayMessage Message(TrayAction action, uint window, uint number, uint flags = 0, uint callback = 0, uint icon = 0, string tip = "", bool hidden = false, uint version = 0, Guid id = default) =>
+        TrayMessage.Read(Bytes(action, window, number, flags, callback, icon, tip, hidden, version, id))!;
+
+    [Fact]
+    public void Tray_icon_comes_changes_and_goes()
+    {
+        var list = new TrayList();
+        list.Apply(Message(TrayAction.Add, 10, 5, Callback | Icon | Tip, 0x8001, 77, "Backup\r\nUp to date"));
+        list.Apply(Message(TrayAction.SetVersion, 10, 5, version: 4));
+        TrayIcon icon = list.Apply(Message(TrayAction.Change, 10, 5, Icon, icon: 78))!;
+        Assert.Equal(("Backup", 0x8001u, 78u, 4u), (icon.Name, icon.Callback, icon.Icon, icon.Version));
+        Assert.True(list.Apply(Message(TrayAction.Change, 10, 5, State, hidden: true))!.Hidden);
+        list.Apply(Message(TrayAction.Remove, 10, 5));
+        Assert.Empty(list.Icons);
+    }
+
+    [Fact]
+    public void Icon_with_an_id_is_found_without_its_window()
+    {
+        Guid id = Guid.NewGuid();
+        var list = new TrayList();
+        list.Apply(Message(TrayAction.Add, 10, 0, Id | Tip, tip: "One", id: id));
+        list.Apply(Message(TrayAction.Change, 0, 0, Id | Tip, tip: "Two", id: id));
+        Assert.Equal((10u, "Two"), (list.Icons.Single().Window, list.Icons.Single().Tip));
+        list.Apply(Message(TrayAction.Add, 20, 0, Id, id: id)); // started again
+        Assert.Equal(20u, list.Icons.Single().Window);
+        list.Apply(Message(TrayAction.Remove, 0, 0, Id, id: id));
+        Assert.Empty(list.Icons);
+    }
+
+    [Fact]
+    public void Nonsense_adds_nothing()
+    {
+        var list = new TrayList();
+        Assert.Null(TrayMessage.Read([]));
+        Assert.Null(TrayMessage.Read(Bytes(TrayAction.Add, 1, 1).AsSpan(0, 963)));
+        Assert.Null(TrayMessage.Read(Bytes((TrayAction)9, 1, 1)));
+        Assert.Null(TrayMessage.Read(new byte[2000]));
+        list.Apply(Message(TrayAction.Add, 0, 1, Icon)); // no window to tell of clicks
+        list.Apply(Message(TrayAction.SetVersion, 1, 1, version: 4));
+        list.Apply(Message(TrayAction.Add, 1, 1, Id, id: new("7820AE73-23E3-4229-82C1-E41CB67D5B9C"))); // Windows' own sound icon
+        Assert.Empty(list.Icons);
+        for (uint i = 0; i < 1000; i++) list.Apply(Message(TrayAction.Add, 1, i, Icon));
+        Assert.InRange(list.Icons.Count, 1, 300);
+        Assert.Equal(128, Message(TrayAction.Add, 1, 1, Tip, tip: new string('x', 128)).Tip!.Length); // with no end
+    }
+
+    [Fact]
+    public void Icons_of_ended_programs_are_dropped()
+    {
+        var list = new TrayList();
+        list.Apply(Message(TrayAction.Add, 1, 1));
+        list.Apply(Message(TrayAction.Add, 2, 1));
+        Assert.True(list.Sweep(w => w == 2));
+        Assert.False(list.Sweep(w => w == 2));
+        Assert.Equal(2u, list.Icons.Single().Window);
+    }
+
+    [Fact]
+    public void Clicks_are_told_in_the_way_the_program_expects()
+    {
+        var old = new TrayIcon("a", 1, 7, default);
+        Assert.Equal((7u, 0x202u), old.Message(0x202, 100, 20));
+        Assert.Equal((100u | 0xFFF6u << 16, 0x202u | 7u << 16), (old with { Version = 4 }).Message(0x202, 100, -10));
+    }
+}

@@ -47,7 +47,7 @@ static class Program
 
             if (settings)
             {
-                SettingsProcess.Run(preferences, icons.Any);
+                SettingsProcess.Run(preferences, icons.Any, args.Contains(SettingsProcess.MenuBarArgument));
                 return 0;
             }
 

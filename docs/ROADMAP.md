@@ -16,7 +16,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [4. Languages](#phase-4-languages) | OpalShell in your language | Not started |
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
-| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Not started |
+| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; startup, a laptop and a day of use open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | Not started |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
 
@@ -120,13 +120,16 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 **Done when:** the bar shows the right information all day with idle CPU still under 0.5% of one core, and turning it off gives back its space and resources.
 
-- [ ] **Add the bar.** A thin bar at the top that reserves its space, follows the theme and hides for full-screen apps.
-- [ ] **Show the clock and calendar.** Date and time in the user's regional format, with a small calendar on click.
-- [ ] **Show the active app.** Its name and icon, with simple window commands.
-- [ ] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly.
-- [ ] **Show tray icons.** The icons other programs put beside the Windows clock. This depends on undocumented Windows behaviour, so it must fail without affecting the rest.
-- [ ] **Choose what appears.** Turn each item on or off and change the order.
-- [ ] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on.
+- [x] **Add the bar.** A thin bar at the top that reserves its space, follows the theme and hides for full-screen apps. Off by default, on the main screen or on all of them, and usable from the keyboard with Ctrl+Alt+B.
+- [x] **Show the clock and calendar.** Date and time in the user's regional format, with a small calendar on click. The calendar has a button for Windows' notifications.
+- [x] **Show the active app.** Its name and icon, with commands to maximise, minimise, move and close its window.
+- [x] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly. A click opens Windows' quick settings.
+- [ ] **Try the battery and Wi-Fi icons.** On a laptop: the PC used so far has no battery and a cable.
+- [x] **Show tray icons.** The icons other programs put beside the Windows clock, with the ones Windows hides behind an arrow. This depends on undocumented Windows behaviour, so it has a thread of its own and can fail without affecting the rest.
+- [x] **Choose what appears.** Turn each item on or off and change the order.
+- [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness meet their targets; startup doesn't. The results are in the [plan](PLAN.md#menu-bar).
+- [ ] **Start faster.** The Dock shows after 0.46 s, 14% before MacDock's. The target is 30%. Start with what has slowed the Dock alone from 0.32 to 0.42 s.
+- [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.
 
 ## Phase 8: Version 1.0
 
