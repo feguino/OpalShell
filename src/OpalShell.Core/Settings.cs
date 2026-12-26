@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace OpalShell.Core;
 
@@ -44,8 +45,10 @@ public sealed record Settings
     public string Shortcut { get; init; } = "Ctrl+Alt+D";
     /// <summary>Opens the app launcher. Empty for none.</summary>
     public string LauncherShortcut { get; init; } = "";
-    /// <summary>Groups of apps in the launcher. Read them with AppFolders.From.</summary>
-    public IReadOnlyList<AppFolder?>? LauncherFolders { get; init; } = [];
+    /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>
+    public IReadOnlyList<LauncherPin?>? LauncherPins { get; init; }
+    /// <summary>Folders from before there were LauncherPins. Used only as long as those are missing.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<LauncherPin?>? LauncherFolders { get; init; }
     /// <summary>Pictures chosen for single apps: the app, written like a pin, and a file name in "chosen-icons".</summary>
     public IReadOnlyDictionary<string, string> Icons { get; init; } = new Dictionary<string, string>();
     /// <summary>Paths of programs, files or folders (environment variables allowed), web links, or "shell:AppsFolder\{app id}".</summary>

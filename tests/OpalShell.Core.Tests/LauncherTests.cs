@@ -49,6 +49,41 @@ public class LauncherTests
     }
 
     [Theory]
+    [InlineData(10, 0, true, 0, false, false)] // left edge: in front of it
+    [InlineData(58, 0, true, 0, true, false)] // middle: into it
+    [InlineData(110, 0, true, 1, false, true)] // right edge: behind it
+    [InlineData(50, 0, false, 0, false, false)] // folders don't go into anything
+    [InlineData(60, 0, false, 1, false, true)]
+    [InlineData(6 * 116 + 110, 0, true, 7, false, true)] // the end of a line
+    [InlineData(6 * 116 + 58, 2 * 116 + 5, true, 20, false, true)] // after the last one
+    public void Dragged_items_go_between_or_into_others(int x, int y, bool mayGroup, int index, bool into, bool atEnd)
+    {
+        LauncherLayout g = Grid(20);
+        Assert.Equal(new LauncherPlace(index, into, atEnd), g.Place(g.View.X + x, g.View.Y + y, 0, mayGroup));
+        Assert.Null(g.Place(5, 5, 0, mayGroup));
+    }
+
+    [Theory]
+    [InlineData(1920, 1032, 1.0)]
+    [InlineData(1366, 728, 1.25)]
+    [InlineData(1280, 680, 2.0)]
+    public void Buttons_are_found_and_overlap_nothing(int width, int height, double scale)
+    {
+        LauncherLayout g = Grid(100, width, height, scale) with { AccountWidth = (int)(100 * scale) };
+        Box panel = new(0, 0, g.Width, g.Height);
+        LauncherButton[] all = Enum.GetValues<LauncherButton>();
+        foreach (LauncherButton button in all)
+        {
+            Box b = g.Button(button);
+            Assert.True(panel.Contains(b.X, b.Y) && panel.Contains(b.Right - 1, b.Bottom - 1));
+            Assert.Equal(button, g.ButtonAt(b.X + b.Width / 2, b.Y + b.Height / 2));
+            foreach (Box other in all.Where(o => o != button).Select(g.Button).Append(g.View).Append(g.Search))
+                Assert.True(b.Right <= other.X || other.Right <= b.X || b.Bottom <= other.Y || other.Bottom <= b.Y);
+        }
+        Assert.Null(g.ButtonAt(g.View.X + 5, g.View.Y + 5));
+    }
+
+    [Theory]
     [InlineData(0, Left, 0)]
     [InlineData(6, Right, 7)] // on to the next line
     [InlineData(19, Right, 19)]

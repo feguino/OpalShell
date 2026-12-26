@@ -177,9 +177,12 @@ sealed class DockGroup : IDisposable
         }
     }
 
-    public void Open(InstalledApp app)
+    public void Open(InstalledApp app) => Run(app.Name, () => Platform.Launcher.Open(app.Target));
+
+    /// <summary>Does something slow in the background, and tells the user if it fails.</summary>
+    public void Run(string what, Action action)
     {
-        if (docks.Count > 0) docks[0].Start(app.Name, () => Platform.Launcher.Open(app.Target));
+        if (docks.Count > 0) docks[0].Start(what, action);
     }
 
     public bool IsPinned(InstalledApp app) => docks.Count > 0 && docks[0].HasPin(app);

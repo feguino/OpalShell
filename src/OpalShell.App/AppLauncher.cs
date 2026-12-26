@@ -18,6 +18,8 @@ sealed class AppLauncher : IDisposable
     AppSearch search = new([]);
     readonly Dictionary<string, IconImage> pictures = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> asked = new(StringComparer.OrdinalIgnoreCase); // pictures that are loaded, or will be
+    (string Name, string Picture) user = (Environment.UserName, "");
+    const string UserPicture = @"opalshell:user\"; // followed by its file
     IconStyle style;
     LauncherWindow? window;
     bool listed;
@@ -32,6 +34,11 @@ sealed class AppLauncher : IDisposable
         source = new InstalledApps(worker, Log.Error);
         source.Changed += () => queue.TryEnqueue(() => Log.Guard(Listed));
         source.Start();
+        worker.Run(() =>
+        {
+            string name = Account.Name();
+            queue.TryEnqueue(() => { if (!disposed) Log.Guard(() => { user.Name = name; Show(); }); });
+        });
     }
 
     /// <summary>Opens the launcher, or closes it if it is open.</summary>
@@ -47,13 +54,26 @@ sealed class AppLauncher : IDisposable
             worker.Run(use.Add(app.Target, Today));
         };
         window.PinChosen += docks.SetPin;
-        window.FoldersChanged += preferences.SetLauncherFolders;
+        window.PinsChanged += preferences.SetLauncherPins;
+        window.Pushed += button =>
+        {
+            window?.Close(false);
+            if (button == LauncherButton.Settings) SettingsProcess.Open(preferences.Folder);
+            else if (button == LauncherButton.Account) docks.Run("Account settings", () => Platform.Launcher.Open("ms-settings:yourinfo"));
+            else docks.Run("Your folder", () => Platform.Launcher.Open(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+        };
+        window.PowerChosen += action =>
+        {
+            window?.Close(true);
+            docks.Run(action.ToString(), () => Power.Do(action));
+        };
         UseStyle(window.Scale);
+        user.Picture = Account.Picture(style.Pixels) is { } file ? UserPicture + file : "";
         LoadPictures();
         Show();
     }
 
-    void Show() => window?.Show(source.Apps, preferences.LauncherFolders, text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? "No apps found" : "Looking for your apps...", DockWindow.Animations);
+    void Show() => window?.Show(source.Apps, preferences.LauncherPins, user, text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? "No apps found" : "Looking for your apps...", DockWindow.Animations);
 
     static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
@@ -63,7 +83,7 @@ sealed class AppLauncher : IDisposable
         listed = true;
         search = new AppSearch(source.Apps);
         var now = source.Apps.Select(a => a.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (string gone in asked.Where(t => !now.Contains(t)).ToList()) Drop(gone);
+        foreach (string gone in asked.Where(t => !now.Contains(t) && t != user.Picture).ToList()) Drop(gone);
         LoadPictures();
         Show();
     }
@@ -91,6 +111,7 @@ sealed class AppLauncher : IDisposable
     {
         IconStyle wanted = style;
         var missing = source.Apps.Where(a => asked.Add(a.Target)).Select(a => (a.Target, preferences.ChosenIcon(a.Target))).ToList();
+        if (user.Picture != "" && asked.Add(user.Picture)) missing.Insert(0, (user.Picture, user.Picture[UserPicture.Length..]));
         if (missing.Count == 0) return;
         worker.Run(() => IconProcess.Load(preferences.Folder, missing, wanted, Loaded, () => disposed || wanted != style));
 

@@ -2,33 +2,61 @@ namespace OpalShell.Core;
 
 public enum LauncherMove { Left, Right, Up, Down, PageUp, PageDown, First, Last }
 
+/// <summary>The launcher's buttons outside the grid. All switches between all apps and the pinned ones.</summary>
+public enum LauncherButton { All, Account, Settings, Folder, Power }
+
+/// <summary>Where something that is being dragged would go.</summary>
+/// <param name="Index">Into this item, or in front of it.</param>
+/// <param name="AtEnd">In front of it, but the pointer is beside the item before, which may be on the line above.</param>
+public readonly record struct LauncherPlace(int Index, bool Into, bool AtEnd);
+
 /// <summary>
-/// The launcher's search box and the grid below it, in physical pixels from the panel's top left corner. It scrolls by whole pixels; "scroll" is how
+/// The launcher's search box, the grid below it and the bar at the bottom, in physical pixels from the panel's top left corner. It scrolls by whole pixels; "scroll" is how
 /// far the apps have moved up.
 /// </summary>
-public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWidth, int CellHeight, int IconSize, int Padding, int Header, double Scale)
+public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWidth, int CellHeight, int IconSize, int Padding, int Header, int Footer, double Scale)
 {
+    /// <summary>Depends on the user's name.</summary>
+    public int AccountWidth { get; init; }
+
     const int MostColumns = 7, MostRows = 5;
 
     /// <param name="room">The size of the screen without the taskbar.</param>
     public static LauncherLayout Create(int count, Box room, double scale)
     {
         int Px(double v) => (int)Math.Round(v * scale);
-        int width = Px(116), height = Px(116), padding = Px(20), header = Px(48);
+        int width = Px(116), height = Px(116), padding = Px(20), header = Px(54), footer = Px(60);
         int columns = Math.Clamp(((int)(room.Width * 0.94) - 2 * padding) / width, 1, MostColumns);
-        int most = Math.Clamp(((int)(room.Height * 0.85) - 2 * padding - header) / height, 1, MostRows);
-        return new(count, columns, Math.Clamp(Lines(count, columns), 1, most), width, height, Px(52), padding, header, scale);
+        int most = Math.Clamp(((int)(room.Height * 0.85) - padding - header - footer) / height, 1, MostRows);
+        return new(count, columns, Math.Clamp(Lines(count, columns), 1, most), width, height, Px(52), padding, header, footer, scale);
     }
 
     static int Lines(int count, int columns) => (count + columns - 1) / columns;
 
     public int Width => Columns * CellWidth + 2 * Padding;
-    public int Height => Header + Rows * CellHeight + 2 * Padding;
+    public int Height => Padding + Header + Rows * CellHeight + Footer;
     /// <summary>The part where apps are visible.</summary>
     public Box View => new(Padding, Padding + Header, Columns * CellWidth, Rows * CellHeight);
-    public Box Search => new(Padding, Padding, Columns * CellWidth, Header - Padding / 2);
-    /// <summary>The start of the search box, with its symbol. While a folder is open, that is the way back.</summary>
-    public Box Symbol => Search with { Width = (int)Math.Round(38 * Scale) };
+    public Box Search => new(Padding, Padding, Columns * CellWidth - Px(126), Header - Padding / 2);
+    int Px(double v) => (int)Math.Round(v * Scale);
+
+    public Box Button(LauncherButton button)
+    {
+        int size = Px(44), y = Height - Footer + (Footer - size) / 2, edge = Px(13);
+        return button switch
+        {
+            LauncherButton.All => new(Width - Padding - Px(116), Padding, Px(116), Search.Height),
+            LauncherButton.Account => new(edge, y, AccountWidth, size),
+            _ => new(Width - edge - size - (LauncherButton.Power - button) * Px(48), y, size, size),
+        };
+    }
+
+    /// <summary>The button at a point of the panel, or null.</summary>
+    public LauncherButton? ButtonAt(int x, int y)
+    {
+        foreach (LauncherButton b in Enum.GetValues<LauncherButton>()) if (Button(b).Contains(x, y)) return b;
+        return null;
+    }
     public int MaxScroll => Math.Max(0, Lines(Count, Columns) - Rows) * CellHeight;
 
     /// <summary>An app's place inside the scrolled part, which starts at the corner of View.</summary>
@@ -40,6 +68,18 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
         if (!View.Contains(x, y)) return -1;
         int index = (y - View.Y + scroll) / CellHeight * Columns + (x - Padding) / CellWidth;
         return index < Count ? index : -1;
+    }
+
+    /// <summary>Where a dragged item would go at a point of the panel, or null outside the grid.</summary>
+    /// <param name="mayGroup">In the middle of another item, it would go into that.</param>
+    public LauncherPlace? Place(int x, int y, int scroll, bool mayGroup)
+    {
+        if (!View.Contains(x, y)) return null;
+        int index = At(x, y, scroll);
+        if (index < 0) return new(Count, false, Count > 0); // the free space after the last one
+        double part = (double)((x - Padding) % CellWidth) / CellWidth;
+        if (mayGroup && part is >= 0.25 and < 0.75) return new(index, true, false);
+        return part < 0.5 ? new(index, false, false) : new(index + 1, false, true);
     }
 
     /// <summary>The first app that is at least partly visible, and the one after the last.</summary>

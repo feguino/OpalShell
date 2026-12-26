@@ -30,6 +30,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - App launcher: all your installed apps in one panel, opened from a Dock button (**Add to Dock > App launcher**) or a shortcut chosen in Settings. Off until you add one of them. Its icons are loaded by a second `OpalShell.exe` that runs for a few seconds, which saves about 36 MB of memory.
 - Search in the launcher as you type. It forgives small typing mistakes and puts the apps you open often first.
 - Pin from the launcher: drag an app to the Dock, or right-click it to pin or unpin it.
+- Pinned apps in the launcher, in your own order. It opens with them, and **All apps** shows the rest. Folders are among the pinned apps.
+- Your picture and name, settings, user folder and a power menu at the bottom of the launcher.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.
 - What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.
