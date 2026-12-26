@@ -18,7 +18,9 @@ public sealed class DockModel(IEnumerable<string> pins)
 
     List<string> pins = pins.Distinct(Same).ToList();
     List<string> extras = [];
-    ILookup<string, nint> open = Array.Empty<AppWindow>().ToLookup(w => w.Target, w => w.Handle);
+    readonly Dictionary<string, string> programs = new(Same); // by Start menu target
+    IReadOnlyList<AppWindow> windows = [];
+    ILookup<string, nint> open = Array.Empty<AppWindow>().ToLookup(w => w.Target, w => w.Handle); // by item
     nint foreground;
     (string Target, List<string> Pins, List<string> Extras)? drag;
 
@@ -30,12 +32,33 @@ public sealed class DockModel(IEnumerable<string> pins)
     public bool Update(IReadOnlyList<AppWindow> windows, nint foreground)
     {
         this.foreground = foreground;
-        open = windows.ToLookup(w => w.Target, w => w.Handle, Same);
-        extras.RemoveAll(t => !open.Contains(t));
-        foreach (AppWindow w in windows)
-            if (!pins.Contains(w.Target, Same) && !extras.Contains(w.Target, Same)) extras.Add(w.Target);
+        this.windows = windows;
+        Assign();
         return Compose();
     }
+
+    /// <summary>Tells the model which program a Start menu target starts, so that its windows join that pin.</summary>
+    /// <returns>True when items were added, removed or moved. During a drag nothing changes until the next update.</returns>
+    public bool SetProgram(string target, string program)
+    {
+        programs[target] = program;
+        if (drag != null) return false;
+        Assign();
+        return Compose();
+    }
+
+    /// <summary>Gives every window to an item. Needed whenever the windows, pins or programs change.</summary>
+    void Assign()
+    {
+        open = windows.ToLookup(w => Owner(w.Target), w => w.Handle, Same);
+        extras.RemoveAll(t => !open.Contains(t) || pins.Contains(t, Same));
+        foreach (var item in open)
+            if (!pins.Contains(item.Key, Same) && !extras.Contains(item.Key, Same)) extras.Add(item.Key);
+    }
+
+    /// <summary>The pin for exactly this app, else the first Start menu pin that starts it, else the app itself.</summary>
+    string Owner(string app) => pins.Contains(app, Same) ? app
+        : pins.Find(p => programs.TryGetValue(p, out string? program) && Same.Equals(program, app)) ?? app;
 
     bool Compose()
     {
@@ -54,7 +77,8 @@ public sealed class DockModel(IEnumerable<string> pins)
     {
         List<string> old = pins;
         pins = targets.Distinct(Same).ToList();
-        extras = old.Where(open.Contains).Concat(extras).Where(t => !pins.Contains(t, Same)).ToList();
+        extras = old.Where(open.Contains).SelectMany(t => new[] { t, programs.GetValueOrDefault(t, t) }).Concat(extras).Distinct(Same).ToList();
+        Assign();
         Compose();
     }
 
@@ -62,8 +86,8 @@ public sealed class DockModel(IEnumerable<string> pins)
     public void Pin(string target)
     {
         if (pins.Contains(target, Same)) return;
-        extras.RemoveAll(t => Same.Equals(t, target));
         pins.Add(target);
+        Assign();
         Compose();
     }
 
@@ -72,8 +96,8 @@ public sealed class DockModel(IEnumerable<string> pins)
     {
         int i = pins.FindIndex(t => Same.Equals(t, target));
         if (i < 0) return;
-        if (open.Contains(target)) extras.Add(pins[i]);
         pins.RemoveAt(i);
+        Assign();
         Compose();
     }
 

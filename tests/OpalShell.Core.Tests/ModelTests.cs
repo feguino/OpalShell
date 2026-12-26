@@ -31,6 +31,81 @@ public class ModelTests
         Assert.Empty(m.Items);
     }
 
+    const string Code = @"C:\Apps\Code.exe", CodePin = @"shell:AppsFolder\Code";
+
+    static string Show(DockModel m) => string.Join(" ", m.Items.Select(i => $"{(i.Pinned ? "*" : "")}{i.Target}:{string.Join(",", i.Windows)}"));
+
+    [Fact]
+    public void Start_menu_pin_takes_its_programs_windows()
+    {
+        var m = new DockModel([CodePin, "b"]);
+        m.Update([new(1, Code), new(2, "c")], 1);
+        Assert.Equal($"*{CodePin}: *b: {Code}:1 c:2", Show(m)); // not known yet
+        Assert.True(m.SetProgram(CodePin, Code.ToUpperInvariant()));
+        Assert.Equal($"*{CodePin}:1 *b: c:2", Show(m));
+        Assert.True(m.Items[0].Active);
+        Assert.False(m.SetProgram(CodePin, Code));
+        Assert.False(m.Update([new(3, Code), new(1, Code), new(2, "c")], 3));
+        Assert.Equal($"*{CodePin}:3,1 *b: c:2", Show(m));
+    }
+
+    [Fact]
+    public void Exact_pin_comes_before_a_start_menu_pin()
+    {
+        var m = new DockModel([CodePin, Code]);
+        m.SetProgram(CodePin, Code);
+        m.Update([new(1, Code)], 1);
+        Assert.Equal($"*{CodePin}: *{Code}:1", Show(m));
+        m.Unpin(Code);
+        Assert.Equal($"*{CodePin}:1", Show(m));
+        m.Pin(Code);
+        Assert.Equal($"*{CodePin}: *{Code}:1", Show(m));
+    }
+
+    [Fact]
+    public void Unpinned_start_menu_app_stays_while_it_runs()
+    {
+        var m = new DockModel(["a", CodePin]);
+        m.SetProgram(CodePin, Code);
+        m.Update([new(1, Code), new(2, "c")], 1);
+        m.Unpin(CodePin);
+        Assert.Equal($"*a: c:2 {Code}:1", Show(m));
+
+        m.SetPins([CodePin]);
+        Assert.Equal($"*{CodePin}:1 c:2", Show(m));
+        m.SetPins(["a"]);
+        Assert.Equal($"*a: {Code}:1 c:2", Show(m));
+        m.Update([], 0);
+        Assert.Equal("*a:", Show(m));
+    }
+
+    [Fact]
+    public void Program_found_during_a_drag_counts_from_the_next_update()
+    {
+        var m = new DockModel(["a", CodePin]);
+        AppWindow[] windows = [new(1, Code)];
+        m.Update(windows, 1);
+        m.BeginDrag("a");
+        Assert.False(m.SetProgram(CodePin, Code));
+        Assert.Equal(3, m.Items.Count);
+        m.EndDrag(true);
+        Assert.True(m.Update(windows, 1));
+        Assert.Equal($"*a: *{CodePin}:1", Show(m));
+    }
+
+    [Theory]
+    [InlineData(Code, null, true)]
+    [InlineData(Code, "", true)]
+    [InlineData(Code, "--source-shortcut-location=start-menu", true)]
+    [InlineData(Code, "--source-shortcut-location=start-menu --app-id=x", false)]
+    [InlineData(Code, "/k setup.bat", false)]
+    [InlineData(@"C:\Windows\system32\eventvwr.msc", null, false)]
+    [InlineData("https://example.com/a.exe", null, false)]
+    [InlineData("::{52205FD8-5DFB-447D-801A-D0B52F2E83E1}", null, false)]
+    [InlineData(null, null, false)]
+    public void Only_plain_links_name_a_program(string? path, string? arguments, bool known) =>
+        Assert.Equal(known ? path : null, StartLink.Program(path, arguments));
+
     [Fact]
     public void Click_launches_activates_minimises_or_cycles()
     {

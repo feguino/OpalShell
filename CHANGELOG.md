@@ -11,6 +11,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Dock with pinned and running apps, marks for running and active apps, and magnification.
 - Click to open an app, bring it to the front, minimise it or go to its next window.
 - Drag to reorder and pin, and pin or unpin from the right-click menu.
+- An app pinned from the Start menu keeps one icon while it runs.
 - App names above the icon under the pointer.
 - The Dock hides while a full-screen app is open.
 - Start with Windows, off by default.

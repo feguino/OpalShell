@@ -114,7 +114,7 @@ sealed class DockWindow : IDisposable
         List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();
         if (style != iconStyle) { iconStyle = style; renderer.ForgetIconsExcept(targets); }
         renderer.Build(geometry, model.Items, x, Animations);
-        foreach (string target in missing) { LoadIcon(target, style); LoadName(target); }
+        foreach (string target in missing) { LoadIcon(target, style); LoadDetails(target); }
         FollowPointer();
     }
 
@@ -141,13 +141,23 @@ sealed class DockWindow : IDisposable
         }
     }
 
-    void LoadName(string target)
+    /// <summary>Finds the app's name and, for a desktop app pinned from the Start menu, its program.</summary>
+    void LoadDetails(string target)
     {
         if (names.ContainsKey(target)) return;
         shell.Run(() =>
         {
             string name = ShellName.Of(target);
-            queue.TryEnqueue(() => Guard(() => { names[target] = name; if (!disposed && !dragging && hovered == target && preview?.Target != target) renderer.ShowLabel(target, name, Animations); }));
+            string? program = ShellProgram.Of(target);
+            queue.TryEnqueue(() => Guard(() =>
+            {
+                if (disposed) return;
+                names[target] = name;
+                if (!dragging && hovered == target && preview?.Target != target) renderer.ShowLabel(target, name, Animations);
+                if (program == null || !model.SetProgram(target, program)) return;
+                Arrange();
+                RefreshPreview();
+            }));
         });
     }
 
