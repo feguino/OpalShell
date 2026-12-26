@@ -26,7 +26,8 @@ A report showing that any of these is untrue is very welcome.
 
 - It runs with your normal rights and never asks for administrator rights.
 - It makes no network connections of its own.
-- It doesn't record what you type or watch the keyboard.
+- It doesn't record what you type or watch the keyboard. What you search for in the launcher is not saved.
+- The launcher remembers which apps you open from it, how often and on which day, to put those first. That stays in `app-use.json` in the settings folder. Delete the file to start again.
 - Themes and profiles are data. They can't contain code.
 - Importing a profile refuses network paths, and files other than programs. It lists any web links, and asks before changing anything.
 - It changes the Windows taskbar only if you turn on **Hide the Windows taskbar**, and puts it back when it closes.

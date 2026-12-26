@@ -7,10 +7,10 @@ public static class TextImage
 {
     /// <summary>Smooth text on a transparent background, cut with "…" at the maximum width.</summary>
     /// <param name="lines">More than one: long text continues on the next line, and lines are centred.</param>
-    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string face = TextFont, int lines = 1)
+    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1)
     {
         nint dc = CreateCompatibleDC(0);
-        nint font = CreateFont(pixelHeight, face, 4); // 4: greyscale smoothing
+        nint font = CreateFont(pixelHeight, face ?? TextFont, 4); // 4: greyscale smoothing
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
         try
         {

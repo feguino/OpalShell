@@ -45,6 +45,16 @@ static class ScreenReader
         AutomationInteropProvider.RaiseAutomationEvent(focus, ((ItemsAccess)access).Find(target), new AutomationEventArgs(focus));
     }
 
+    /// <summary>Something to read out that isn't an item.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Say(object access, string text)
+    {
+        if (AutomationInteropProvider.ClientsAreListening) UiaRaiseNotificationEvent((ItemsAccess)access, 4, 1, text, "OpalShell"); // other; the latest one matters
+    }
+
+    [DllImport("UIAutomationCore")]
+    static extern int UiaRaiseNotificationEvent(IRawElementProviderSimple provider, int kind, int processing, [MarshalAs(UnmanagedType.BStr)] string text, [MarshalAs(UnmanagedType.BStr)] string id);
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ItemsChanged(object access)
     {

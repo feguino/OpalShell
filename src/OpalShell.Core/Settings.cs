@@ -141,7 +141,7 @@ public sealed record Settings
     }
 
     /// <summary>Replaces the file in one step, once the new text is really on the disk: a power cut leaves the old or the new one.</summary>
-    static void Write(string path, string text)
+    internal static void Write(string path, string text)
     {
         string temp = path + ".tmp";
         using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write))

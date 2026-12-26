@@ -3,10 +3,10 @@ namespace OpalShell.Core;
 public enum LauncherMove { Left, Right, Up, Down, PageUp, PageDown, First, Last }
 
 /// <summary>
-/// The launcher's grid, in physical pixels from the panel's top left corner. It scrolls by whole pixels; "scroll" is how
+/// The launcher's search box and the grid below it, in physical pixels from the panel's top left corner. It scrolls by whole pixels; "scroll" is how
 /// far the apps have moved up.
 /// </summary>
-public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWidth, int CellHeight, int IconSize, int Padding, double Scale)
+public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWidth, int CellHeight, int IconSize, int Padding, int Header, double Scale)
 {
     const int MostColumns = 7, MostRows = 5;
 
@@ -14,18 +14,19 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
     public static LauncherLayout Create(int count, Box room, double scale)
     {
         int Px(double v) => (int)Math.Round(v * scale);
-        int width = Px(116), height = Px(116), padding = Px(20);
+        int width = Px(116), height = Px(116), padding = Px(20), header = Px(48);
         int columns = Math.Clamp(((int)(room.Width * 0.94) - 2 * padding) / width, 1, MostColumns);
-        int most = Math.Clamp(((int)(room.Height * 0.85) - 2 * padding) / height, 1, MostRows);
-        return new(count, columns, Math.Clamp(Lines(count, columns), 1, most), width, height, Px(52), padding, scale);
+        int most = Math.Clamp(((int)(room.Height * 0.85) - 2 * padding - header) / height, 1, MostRows);
+        return new(count, columns, Math.Clamp(Lines(count, columns), 1, most), width, height, Px(52), padding, header, scale);
     }
 
     static int Lines(int count, int columns) => (count + columns - 1) / columns;
 
     public int Width => Columns * CellWidth + 2 * Padding;
-    public int Height => Rows * CellHeight + 2 * Padding;
+    public int Height => Header + Rows * CellHeight + 2 * Padding;
     /// <summary>The part where apps are visible.</summary>
-    public Box View => new(Padding, Padding, Columns * CellWidth, Rows * CellHeight);
+    public Box View => new(Padding, Padding + Header, Columns * CellWidth, Rows * CellHeight);
+    public Box Search => new(Padding, Padding, Columns * CellWidth, Header - Padding / 2);
     public int MaxScroll => Math.Max(0, Lines(Count, Columns) - Rows) * CellHeight;
 
     /// <summary>An app's place inside the scrolled part, which starts at the corner of View.</summary>
@@ -35,7 +36,7 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
     public int At(int x, int y, int scroll)
     {
         if (!View.Contains(x, y)) return -1;
-        int index = (y - Padding + scroll) / CellHeight * Columns + (x - Padding) / CellWidth;
+        int index = (y - View.Y + scroll) / CellHeight * Columns + (x - Padding) / CellWidth;
         return index < Count ? index : -1;
     }
 

@@ -18,7 +18,7 @@ public sealed class InstalledApps : IDisposable
     readonly Timer timer;
     readonly Lock gate = new();
     PackageCatalog? packages;
-    int step;
+    int step = -1; // before the first change
     bool disposed;
 
     /// <summary>Sorted by name. Empty until the first Changed.</summary>
@@ -39,6 +39,13 @@ public sealed class InstalledApps : IDisposable
     {
         lock (gate) if (!disposed) Watch(); // first, so that nothing is missed in between
         Update();
+        lock (gate)
+        {
+            // Once more a little later: Windows' own list may not be complete yet, for example just after signing in.
+            if (disposed || step >= 0) return;
+            step = waits.Length - 1;
+            timer.Change(10_000, Timeout.Infinite);
+        }
     });
 
     void Watch()

@@ -38,11 +38,12 @@ public class LauncherTests
             for (int i = first; i < end; i++)
             {
                 Box c = g.Cell(i);
-                int x = g.Padding + c.X + c.Width / 2, y = g.Padding + c.Y + c.Height / 2 - scroll;
+                int x = g.Padding + c.X + c.Width / 2, y = g.View.Y + c.Y + c.Height / 2 - scroll;
                 if (g.View.Contains(x, y)) Assert.Equal(i, g.At(x, y, scroll));
             }
         }
         Assert.Equal(-1, g.At(2, 2, 0)); // the margin
+        Assert.Equal(-1, g.At(g.Search.X + 5, g.Search.Y + 5, 0));
         Assert.Equal(167, g.Visible(g.MaxScroll).End);
         Assert.Equal(-1, g.At(g.View.Right - 1, g.View.Bottom - 1, g.MaxScroll)); // the last line isn't full
     }

@@ -15,6 +15,8 @@ sealed class AppLauncher : IDisposable
     readonly AppIcons icons;
     readonly ShellWorker worker = new(Log.Error); // its own: loading every icon takes seconds, and the dock must not wait for that
     readonly InstalledApps source;
+    readonly AppUse use;
+    AppSearch search = new([]);
     readonly Dictionary<string, IconImage> pictures = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<string> asked = new(StringComparer.OrdinalIgnoreCase); // pictures that are loaded, or will be
     IconStyle style;
@@ -27,6 +29,7 @@ sealed class AppLauncher : IDisposable
     {
         (this.docks, this.preferences, this.icons) = (docks, preferences, icons);
         UseStyle(scale);
+        use = new AppUse(Path.Combine(preferences.Folder, "app-use.json"), Log.Write);
         source = new InstalledApps(worker, Log.Error);
         source.Changed += () => queue.TryEnqueue(() => Log.Guard(Listed));
         source.Start();
@@ -38,18 +41,26 @@ sealed class AppLauncher : IDisposable
         if (window != null) { window.Close(true); return; }
         window = new LauncherWindow(docks.Theme, screen);
         window.Closed += () => window = null;
-        window.Chosen += app => { window?.Close(false); docks.Open(app); };
+        window.Chosen += app =>
+        {
+            window?.Close(false);
+            docks.Open(app);
+            worker.Run(use.Add(app.Target, Today));
+        };
         UseStyle(window.Scale);
         LoadPictures();
         Show();
     }
 
-    void Show() => window?.Show(source.Apps, pictures.GetValueOrDefault, listed ? "No apps found" : "Looking for your apps...", DockWindow.Animations);
+    void Show() => window?.Show(text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? "No apps found" : "Looking for your apps...", DockWindow.Animations);
+
+    static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
     void Listed()
     {
         if (disposed) return;
         listed = true;
+        search = new AppSearch(source.Apps);
         var now = source.Apps.Select(a => a.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (string gone in asked.Where(t => !now.Contains(t)).ToList()) Drop(gone);
         LoadPictures();

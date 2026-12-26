@@ -21,7 +21,10 @@ sealed class LauncherWindow : IReadable
     readonly nint cameFrom = GetForegroundWindow();
     LauncherLayout layout = LauncherLayout.Create(0, default, 1);
     LauncherRenderer? renderer;
-    IReadOnlyList<InstalledApp> apps = [];
+    IReadOnlyList<InstalledApp> apps = []; // those that are shown
+    Func<string, IReadOnlyList<InstalledApp>> find = _ => [];
+    string query = "", empty = "";
+    char half; // the first part of a character that comes in two
     int selected = -1, scroll, wheel;
     POINT pointer; // where it was when the panel last changed under it
     object? access;
@@ -41,34 +44,56 @@ sealed class LauncherWindow : IReadable
             registered = true;
         }
         current = this;
-        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, Title, WS_POPUP, screen.Work.X, screen.Work.Y, 1, 1, 0, 0, instance, 0);
+        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, Caption, WS_POPUP, screen.Work.X, screen.Work.Y, 1, 1, 0, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
     }
 
     public double Scale => GetDpiForWindow(hwnd) / 96.0; // that of the screen it is on
 
-    /// <summary>Shows these apps, also when it is open already.</summary>
+    /// <summary>Shows the apps, also when it is open already and they have changed.</summary>
+    /// <param name="find">The apps that fit what is typed, or all of them for "".</param>
     /// <param name="picture">An app's icon, or null while it isn't loaded.</param>
-    /// <param name="message">Shown instead if there are no apps.</param>
-    public void Show(IReadOnlyList<InstalledApp> list, Func<string, IconImage?> picture, string message, bool animate)
+    /// <param name="empty">Shown if there are no apps at all.</param>
+    public void Show(Func<string, IReadOnlyList<InstalledApp>> find, Func<string, IconImage?> picture, string empty, bool animate)
     {
+        (this.find, this.empty) = (find, empty);
         string? target = Focused;
         bool first = renderer == null;
         renderer?.Dispose();
-        apps = list;
-        layout = LauncherLayout.Create(apps.Count, screen.Work, Scale);
-        renderer = new LauncherRenderer(hwnd, theme, layout, apps, picture);
-        if (apps.Count == 0) renderer.ShowMessage(message);
+        layout = LauncherLayout.Create(find("").Count, screen.Work, Scale); // keeps its size while searching
+        renderer = new LauncherRenderer(hwnd, theme, layout, picture);
+        if (query != "") renderer.ShowQuery(query);
         Box work = screen.Work;
         SetWindowPos(hwnd, -1, work.X + (work.Width - layout.Width) / 2, work.Y + (work.Height - layout.Height) / 2, layout.Width, layout.Height, SWP_NOACTIVATE);
-        (selected, scroll) = (-1, 0);
-        Select(Math.Max(target == null ? 0 : Index(target), 0), false);
-        if (access != null) ScreenReader.ItemsChanged(access);
+        List(target);
         if (!first) return;
         if (animate) renderer.FadeIn();
         ShowWindow(hwnd, 5); // SW_SHOW
         SetForegroundWindow(hwnd);
+    }
+
+    /// <summary>Shows the apps that fit what is typed.</summary>
+    /// <param name="target">Goes to this one if it is among them, or else to the first.</param>
+    void List(string? target)
+    {
+        string? before = Focused;
+        apps = find(query);
+        layout = layout with { Count = apps.Count };
+        renderer?.SetApps(layout, apps, query == "" ? empty : "No apps match");
+        (selected, scroll) = (-1, 0);
+        GetCursorPos(out pointer);
+        if (access != null) ScreenReader.ItemsChanged(access);
+        Select(Math.Max(target == null ? 0 : Index(target), 0), false, told: before);
+        if (apps.Count == 0 && access != null) ScreenReader.Say(access, query == "" ? empty : "No apps match");
+    }
+
+    void Search(string text)
+    {
+        if (text == query) return;
+        query = text;
+        renderer?.ShowQuery(text);
+        List(null);
     }
 
     public void SetPicture(string target, IconImage image)
@@ -98,14 +123,15 @@ sealed class LauncherWindow : IReadable
     }
 
     /// <param name="reveal">Scroll so that it is completely visible.</param>
-    void Select(int index, bool animate, bool reveal = true)
+    /// <param name="told">The app a screen reader is on already.</param>
+    void Select(int index, bool animate, bool reveal = true, string? told = null)
     {
         if (index >= apps.Count) index = -1;
         if (index >= 0 && reveal) ScrollTo(layout.Reveal(index, scroll), animate);
         if (index == selected) return;
         selected = index;
         renderer?.Select(index);
-        if (index >= 0 && access != null) ScreenReader.Focused(access, apps[index].Target);
+        if (index >= 0 && access != null && apps[index].Target != told) ScreenReader.Focused(access, apps[index].Target);
     }
 
     void ScrollTo(int to, bool animate)
@@ -133,17 +159,21 @@ sealed class LauncherWindow : IReadable
             _ => null,
         };
         if (move is { } m) { Select(selected < 0 ? layout.Move(0, LauncherMove.First) : layout.Move(selected, m), true); return true; }
-        if (key == 0x1B) { Close(true); return true; } // Esc
+        if (key == 0x1B) { if (query == "") Close(true); else Search(""); return true; } // Esc
         if (key == 0x0D) { Choose(selected); return true; } // Enter
         return false;
     }
 
-    /// <summary>Goes to the next app whose name starts with this letter.</summary>
-    void LetterTyped(char letter)
+    void Typed(char letter)
     {
-        if (letter <= ' ') return;
-        for (int i = 1; i <= apps.Count; i++)
-            if ((selected + i) % apps.Count is var at && apps[at].Name.StartsWith(letter.ToString(), StringComparison.CurrentCultureIgnoreCase)) { Select(at, true); return; }
+        char first = half;
+        half = '\0';
+        if (letter == '\b' && query != "") Search(query[..^(query.Length > 1 && char.IsSurrogatePair(query, query.Length - 2) ? 2 : 1)]);
+        else if (letter == '\x7F') Search(query.TrimEnd() is var text && text.LastIndexOf(' ') is >= 0 and var end ? text[..(end + 1)] : ""); // Ctrl+Backspace: a word
+        else if (char.IsControl(letter) || letter == ' ' && query == "" || query.Length >= 100) return;
+        else if (char.IsHighSurrogate(letter)) half = letter;
+        else if (!char.IsLowSurrogate(letter)) Search(query + letter);
+        else if (first != '\0') Search(query + first + letter);
     }
 
     void PointerMoved(int x, int y)
@@ -156,7 +186,8 @@ sealed class LauncherWindow : IReadable
     // ---------- screen readers ----------
 
     nint IReadable.Handle => hwnd;
-    public string Title => "OpalShell Apps";
+    const string Caption = "OpalShell Apps";
+    public string Title => query == "" ? $"{Caption}, type to search" : $"{Caption}, {apps.Count} for {query}";
     public IReadOnlyList<string> Targets => apps.Select(a => a.Target).ToList();
     public string? Focused => selected >= 0 ? apps[selected].Target : null;
     public string Describe(string target) => Index(target) is >= 0 and var i ? apps[i].Name : "";
@@ -188,7 +219,7 @@ sealed class LauncherWindow : IReadable
                 wheel %= 120;
                 return 0;
             case WM_KEYDOWN when KeyPressed((int)w): return 0;
-            case WM_CHAR: LetterTyped((char)w); return 0;
+            case WM_CHAR: Typed((char)w); return 0;
             case WM_ACTIVATE when (w & 0xFFFF) == 0: Close(false); return 0; // another window is in use
             case WM_CLOSE: Close(true); return 0;
             case WM_DISPLAYCHANGE or WM_DPICHANGED: Close(true); return 0;

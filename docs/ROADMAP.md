@@ -107,8 +107,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 - [x] **List installed apps.** Desktop and Store apps with names and icons, kept up to date as apps are installed and removed. Manuals, websites and uninstallers are left out.
 - [x] **Open with a shortcut or a Dock button.** The button is under **Add to Dock** in the right-click menu, and the shortcut is set in Settings, using Windows' own registration rather than watching the keyboard. The launcher is off, and loads nothing, until one of them is chosen.
-- [ ] **Search as you type.** Forgives small typing mistakes and puts frequently used apps first. Searches stay on the PC.
-- [x] **Show a grid of apps.** Scroll with the wheel, move with the arrow keys or jump to a letter, using the current theme. Screen readers can use it too.
+- [x] **Search as you type.** Forgives small typing mistakes and puts frequently used apps first. Also finds apps by initials ("vsc") and program name ("regedit"). Searches stay on the PC.
+- [x] **Show a grid of apps.** Scroll with the wheel, move with the arrow keys, using the current theme. Screen readers can use it too.
 - [ ] **Pin from the launcher.** Drag an app to the Dock, or right-click it.
 - [ ] **Group apps in folders.** Drag one app onto another to make a folder, then name it.
 - [ ] **Measure it.** It should open in under 0.2 seconds and leave the idle CPU target unchanged. Early figures: it opens in about 0.05 seconds, but keeping 167 app icons ready takes about 40 MB of memory, most of it held by Windows' own icon code. See whether that can be reduced.
