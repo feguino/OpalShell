@@ -12,6 +12,7 @@ namespace OpalShell.Core;
 [JsonSerializable(typeof(Settings))]
 [JsonSerializable(typeof(Theme))]
 [JsonSerializable(typeof(Profile))]
+[JsonSerializable(typeof(IconPack))]
 [JsonSerializable(typeof(Dictionary<string, AppUse.Use?>), TypeInfoPropertyName = "Uses")]
 [JsonSerializable(typeof(Dictionary<string, string[]?>), TypeInfoPropertyName = "IconMap")]
 [JsonSerializable(typeof(Dictionary<string, string>), TypeInfoPropertyName = "Texts")]
@@ -31,8 +32,8 @@ public sealed record Settings
     public string DarkTheme { get; set; } = "opal";
     /// <summary>The user's own sizes and timing, kept when the theme changes.</summary>
     public Adjustments Adjust { get; set; } = new();
-    /// <summary>Use OpalShell's images for the apps that have one.</summary>
-    public bool IconSet { get; set; } = true;
+    /// <summary>The folder name of an icon pack. Empty for apps' own icons.</summary>
+    public string IconPack { get; set; } = IconPackStore.Default;
     /// <summary>Show an app's windows when the pointer rests on it.</summary>
     public bool Previews { get; set; } = true;
     /// <summary>Show unread counts, and which apps ask for attention.</summary>
@@ -117,6 +118,7 @@ public sealed record Settings
             Language = s.Language ?? "", Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
             Screen = s.Screen ?? "main", Shortcut = s.Shortcut ?? new Settings().Shortcut, LauncherShortcut = s.LauncherShortcut ?? "",
             BarScreen = s.BarScreen ?? "main", BarShortcut = s.BarShortcut ?? new Settings().BarShortcut,
+            IconPack = s.IconPack ?? IconPackStore.Default,
             Adjust = s.Adjust ?? new(),
             Icons = s.Icons ?? new Dictionary<string, string>(),
             Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList(),

@@ -22,6 +22,7 @@ public sealed partial class SettingsWindow : Window
 
     readonly Preferences preferences;
     readonly LanguageStore languages;
+    readonly IconPackStore packs;
     string language; // the choice that is in use
     readonly Action changed;
     readonly Action<Adjustable, double> tryOut;
@@ -31,9 +32,9 @@ public sealed partial class SettingsWindow : Window
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, LanguageStore languages, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
-        (this.preferences, this.languages, language, this.changed, this.tryOut, this.log) = (preferences, languages, preferences.Language, changed, tryOut, log);
+        (this.preferences, this.languages, this.packs, language, this.changed, this.tryOut, this.log) = (preferences, languages, packs, preferences.Language, changed, tryOut, log);
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height; // scrolls if the screen is too small
         Loaded += (_, _) => FitScreen();
@@ -45,7 +46,6 @@ public sealed partial class SettingsWindow : Window
         Closing += (_, _) => Try(SaveSliders);
         SourceInitialized += (_, _) => WindowMark.Set(new WindowInteropHelper(this).Handle, Mark);
         Turn();
-        if (!hasIcons) IconsBox.Visibility = Visibility.Collapsed;
         ShowCurrent();
         if (menuBar) Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
         {
@@ -59,10 +59,10 @@ public sealed partial class SettingsWindow : Window
     /// <param name="menuBar">Start at the part about the menu bar.</param>
     /// <param name="changed">Called after each change is saved.</param>
     /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
-    public static void Run(Preferences preferences, LanguageStore languages, bool hasIcons, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, languages, hasIcons, menuBar, changed, tryOut, log));
+        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, changed, tryOut, log));
     }
 
     /// <summary>Keeps the title in view on a screen that is lower than the main one.</summary>
@@ -173,7 +173,10 @@ public sealed partial class SettingsWindow : Window
             ThemeBox.ItemsSource = themes;
             ThemeBox.SelectedIndex = themes.ToList().FindIndex(t => t.Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase));
             MatchBox.IsChecked = preferences.MatchWindows;
-            IconsBox.IsChecked = preferences.IconSet;
+            string pack = packs.InUse(preferences.IconPack);
+            List<IconPackEntry> iconChoices = [new("", Words.Of("menu.icons.own")), .. packs.List()];
+            IconsBox.ItemsSource = iconChoices;
+            IconsBox.SelectedIndex = iconChoices.FindIndex(p => p.Id.Equals(pack, StringComparison.OrdinalIgnoreCase));
             PositionBox.ItemsSource = new[] { Words.Of("menu.position.bottom"), Words.Of("menu.position.left"), Words.Of("menu.position.right") };
             PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
             ShowScreens(ScreenBox, ScreenRow, preferences.Screen);
@@ -308,6 +311,19 @@ public sealed partial class SettingsWindow : Window
         if (ThemeBox.SelectedItem is ThemeEntry theme) Change(() => preferences.UseTheme(theme.Id));
     }
 
+    void IconsChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (IconsBox.SelectedItem is IconPackEntry pack) Change(() => preferences.SetIconPack(pack.Id));
+    }
+
+    void NewPackClicked(object sender, RoutedEventArgs e)
+    {
+        Try(() => Launcher.Open(packs.Create(preferences.Pins)));
+        Try(ShowCurrent);
+    }
+
+    void IconFolderClicked(object sender, RoutedEventArgs e) => Try(() => Launcher.Open(Directory.CreateDirectory(packs.UserFolder).FullName));
+
     void PositionChosen(object sender, SelectionChangedEventArgs e)
     {
         var position = (DockPosition)PositionBox.SelectedIndex;
@@ -332,7 +348,6 @@ public sealed partial class SettingsWindow : Window
     }
 
     void MatchChanged(object sender, RoutedEventArgs e) => Set(MatchBox, preferences.SetMatchWindows);
-    void IconsChanged(object sender, RoutedEventArgs e) => Set(IconsBox, preferences.SetIconSet);
     void HideChanged(object sender, RoutedEventArgs e) => Set(HideBox, preferences.SetAutoHide);
     void TaskbarChanged(object sender, RoutedEventArgs e) => Set(TaskbarBox, preferences.SetHideTaskbar);
     void PreviewsChanged(object sender, RoutedEventArgs e) => Set(PreviewsBox, preferences.SetPreviews);

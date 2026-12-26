@@ -20,7 +20,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | Not started |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
 
-**Next up:** finish the open tasks in phase 2, then clear the icon set for publishing (phase 3).
+**Next up:** finish the open tasks in phase 2, then add light and dark versions of the icons (phase 3), if they are still wanted.
 
 ## Phase 1: Foundation
 
@@ -62,9 +62,10 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Support your own themes.** Theme files in the user's folder appear in the menu. They hold only sizes, colours and timing, never code.
 - [x] **Export and import profiles.** Pinned apps and theme in one file, with a backup before each import and unsafe paths left out.
 - [x] **Add the app icon.** One logo for `OpalShell.exe`, its Settings window and the README: a shell in the colours of an opal, in `logo/`.
-- [x] **Show the icon set in the Dock.** Match each image to its app, prefer a light or dark version that suits the theme, and use the app's normal icon when there is no match. `icons/icons.json` lists which apps each image is for.
-- [ ] **Clear the icon set for publishing.** Record where each image comes from and its licence, and replace any that can't be shared. Some, such as `explorer`, `settings` and `store`, are Apple's artwork, which the plan rules out. Until then, published packages leave the images out.
-- [ ] **Add light and dark versions.** Optional second versions in `icons/light` and `icons/dark`, which are empty today.
+- [x] **Show the icon set in the Dock.** Match each image to its app, prefer a light or dark version that suits the theme, and use the app's normal icon when there is no match. `icons/names.json` lists the names of each app.
+- [x] **Clear the icon set for publishing.** The images used so far could not be shared, so 14 new ones were drawn for Windows' own apps, the launcher and the Recycle Bin. Apps of other companies show their own icons. [`icons/README.md`](../icons/README.md) records the sources.
+- [x] **Add icon packs.** Switch between packs, and make your own from a folder of images. The [guide](ICON-PACKS.md) explains how.
+- [ ] **Add light and dark versions.** Optional second versions in the `light` and `dark` folders of `icons/opalshell`, which has none today.
 - [x] **Follow Windows' light and dark mode.** An optional setting that changes theme when Windows does, using the last light and last dark theme chosen.
 - [x] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original. OpalShell keeps its own copy of the image.
 - [x] **Build the Settings window.** Theme, Match Windows, icons, previews and startup in one place. The Dock shows each change at once.

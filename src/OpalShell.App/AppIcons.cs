@@ -4,15 +4,27 @@ using OpalShell.Platform;
 
 namespace OpalShell.App;
 
-/// <param name="UseSet">Prefer OpalShell's own images.</param>
+/// <param name="Pack">For IconPackStore.Open.</param>
 /// <param name="Dark">For a dark theme.</param>
-readonly record struct IconStyle(int Pixels, bool UseSet, bool Dark);
+/// <param name="Edition">Another number reads the pack again.</param>
+readonly record struct IconStyle(int Pixels, string Pack, bool Dark, int Edition);
 
 /// <summary>Finds the picture for anything that can be pinned.</summary>
-sealed class AppIcons(IconSet set)
+sealed class AppIcons(IconPackStore packs)
 {
-    /// <summary>Whether there are images of OpalShell's own.</summary>
-    public bool AnySet => set.Any;
+    readonly Lock reading = new();
+    (string Pack, int Edition, IconSet? Set)? last;
+
+    public IconPackStore Packs => packs;
+
+    IconSet? Set(IconStyle style)
+    {
+        lock (reading)
+        {
+            if (last is not { } l || (l.Pack, l.Edition) != (style.Pack, style.Edition)) last = l = (style.Pack, style.Edition, packs.Open(style.Pack));
+            return l.Set;
+        }
+    }
 
     /// <summary>Always gives a picture, if need be a plain stand-in. Slow: call it from a ShellWorker.</summary>
     /// <param name="chosen">The user's own picture for it, or null.</param>
@@ -20,17 +32,18 @@ sealed class AppIcons(IconSet set)
     public IconImage Load(string target, IconStyle style, string? chosen, Action<bool>? binIs = null)
     {
         IconImage? image = FromFile(chosen, style);
+        IconSet? set = Set(style);
         try
         {
             if (PinTarget.IsBin(target))
             {
                 bool empty = RecycleBin.IsEmpty();
                 binIs?.Invoke(empty);
-                if (style.UseSet) image ??= FromFile(set.FindBin(empty, style.Dark), style);
+                image ??= FromFile(set?.FindBin(empty, style.Dark), style);
             }
             else if (PinTarget.IsLauncher(target))
-                image ??= (style.UseSet ? FromFile(set.FindLauncher(style.Dark), style) : null) ?? GlyphIcon.Apps(style.Pixels);
-            else if (style.UseSet) image ??= FromFile(set.Find(target, style.Dark), style);
+                image ??= FromFile(set?.FindLauncher(style.Dark), style) ?? GlyphIcon.Apps(style.Pixels);
+            else image ??= FromFile(set?.Find(target, style.Dark), style);
             return image ?? (PinTarget.IsLink(target) ? GlyphIcon.Link(style.Pixels) : ShellIcon.Load(target, style.Pixels));
         }
         catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException or UnauthorizedAccessException)

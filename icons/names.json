@@ -1,14 +1,16 @@
 {
-  // Which apps each image is for: a program's file name without ".exe", or the start of a Store app's ID.
-  // An image whose own name matches, such as "zoom.png" for Zoom.exe, needs no line here.
+  // Names that mean the same app, for every icon pack: the usual name of its image, then its program's file name without
+  // ".exe" or the start of its Store ID. An image may have any of them. Apps with only one name, such as Zoom, need no line.
   "android_studio": [ "studio64" ],
   "calculator": [ "calc", "calculatorapp", "Microsoft.WindowsCalculator" ],
+  "calendar": [ "hxcalendarappimm" ],
   "clock": [ "Microsoft.WindowsAlarms" ],
   "davinci_resolve": [ "resolve" ],
   "explorer": [ "Microsoft.Windows.Explorer" ],
   "firefox": [ "Mozilla.Firefox" ],
   "google_chrome": [ "chrome" ],
   "intellij_pycharm": [ "pycharm64", "pycharm" ],
+  "mail": [ "hxoutlook", "microsoft.windowscommunicationsapps" ],
   "microsoft_edge": [ "msedge" ],
   "microsoft_excel": [ "excel", "Microsoft.Office.EXCEL.EXE.15" ],
   "microsoft_onenote": [ "onenote", "Microsoft.Office.ONENOTE.EXE.15" ],

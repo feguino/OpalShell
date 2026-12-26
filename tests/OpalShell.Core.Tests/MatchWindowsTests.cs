@@ -22,9 +22,9 @@ public sealed class MatchWindowsTests : IDisposable
         window.Reload();
         window.UseTheme("pearl");
         window.SetPreviews(false);
-        window.SetIconSet(false);
+        window.SetIconPack("");
         dock.Reload();
-        Assert.True(dock is { ThemeId: "pearl", Previews: false, IconSet: false, MatchWindows: false });
+        Assert.True(dock is { ThemeId: "pearl", Previews: false, IconPack: "", MatchWindows: false });
         Assert.False(dock.Theme.IsDark);
         Assert.Equal(["a"], dock.Pins);
         window.SetMatchWindows(true);

@@ -47,7 +47,7 @@ static class IconProcess
                 using (var questions = new BinaryWriter(process.StandardInput.BaseStream, Encoding.UTF8))
                 {
                     questions.Write(style.Pixels);
-                    questions.Write(style.UseSet);
+                    questions.Write(style.Pack);
                     questions.Write(style.Dark);
                     questions.Write(apps.Count - done);
                     foreach (var (target, chosen) in apps.Skip(done))
@@ -88,7 +88,7 @@ static class IconProcess
         GetMessageW(out _, 0, 0, 0);
 
         using var questions = new BinaryReader(Console.OpenStandardInput(), Encoding.UTF8);
-        var style = new IconStyle(questions.ReadInt32(), questions.ReadBoolean(), questions.ReadBoolean());
+        var style = new IconStyle(questions.ReadInt32(), questions.ReadString(), questions.ReadBoolean(), 0);
         var apps = new (string Target, string Chosen)[questions.ReadInt32()];
         for (int i = 0; i < apps.Length; i++) apps[i] = (questions.ReadString(), questions.ReadString());
 

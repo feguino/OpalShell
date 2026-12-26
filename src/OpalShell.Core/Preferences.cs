@@ -45,7 +45,10 @@ public sealed class Preferences
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
     public bool UsesLauncher => LauncherShortcut != null || Pins.Any(PinTarget.IsLauncher);
     public LauncherPins LauncherPins { get; private set; } = LauncherPins.From(null);
-    public bool IconSet { get; private set; }
+    /// <summary>For IconPackStore.Open.</summary>
+    public string IconPack { get; private set; } = "";
+    /// <summary>Goes up each time a pack is chosen, even the same one: its images may have changed.</summary>
+    public int IconEdition { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
     public IReadOnlyList<ThemeEntry> Themes => themes.List();
@@ -70,7 +73,7 @@ public sealed class Preferences
         Settings settings = Settings.Load(file, log);
         chosenIcons.Clear();
         Remember(settings.Pins);
-        (Previews, Badges, AutoHide, HideTaskbar, IconSet) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconSet);
+        (Previews, Badges, AutoHide, HideTaskbar, IconPack) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconPack);
         (Language, Screen) = (settings.Language, settings.Screen);
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
@@ -158,10 +161,12 @@ public sealed class Preferences
         Save(s => s with { Language = id });
     }
 
-    public void SetIconSet(bool on)
+    /// <param name="id">Or "" for apps' own icons.</param>
+    public void SetIconPack(string id)
     {
-        IconSet = on;
-        Save(s => s with { IconSet = on });
+        IconPack = id;
+        IconEdition++;
+        Save(s => s with { IconPack = id });
     }
 
     /// <summary>The picture the user chose for this app, or null.</summary>

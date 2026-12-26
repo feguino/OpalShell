@@ -43,7 +43,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
 - Match Windows: the theme can follow Windows' light and dark mode.
-- OpalShell icons for popular apps, which can be turned off, and support for your own icons. The images are in local builds only for now.
+- Matching icons for Windows' own apps, the launcher and the Recycle Bin, drawn for OpalShell.
+- Icon packs: choose one under **Icons** in the right-click menu or in Settings, or use apps' own icons. **New icon pack...** makes a folder with instructions for a pack of your own.
 - Choose your own icon for any app from the right-click menu, and go back to the original.
 - The settings file has a backup, used by itself if the file is damaged.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
@@ -55,7 +56,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Languages written from right to left: the Dock, launcher, menu bar and Settings are laid out the other way round.
 - `dev.ps1`, with commands to build, test, run, package and clean.
 - GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
-- Roadmap, contributing guide, security policy and translation guide.
+- Roadmap, contributing guide, security policy, translation guide and icon pack guide.
 
 ### Fixed
 

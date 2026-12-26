@@ -4,18 +4,18 @@ namespace OpalShell.Core;
 
 /// <summary>
 /// Images to show instead of apps' own icons. Each folder may hold "name.png" or "name.ico", versions for one kind of
-/// theme in "light" and "dark", and an "icons.json" that says which apps an image is for.
+/// theme in "light" and "dark", and a "pack.json" that says which other apps an image is for.
 /// </summary>
 /// <param name="folders">The first folder with an image for an app wins.</param>
-public sealed class IconSet(IReadOnlyList<string> folders, Action<string> log)
+/// <param name="names">Names that mean the same app, so an image may have any of them: see <see cref="ReadNames"/>.</param>
+public sealed class IconSet(IReadOnlyList<string> folders, IReadOnlyDictionary<string, string[]> names, Action<string> log)
 {
     static readonly StringComparer Same = StringComparer.OrdinalIgnoreCase;
     const string AppsFolder = @"shell:AppsFolder\";
+    public const string EmptyBin = "trash_empty", FullBin = "trash_full", Launcher = "launchpad";
 
     // Read when first needed, off the UI thread.
     readonly Lazy<List<(string Folder, Dictionary<string, string> Images)>> sets = new(() => folders.Select(f => (f, ReadMap(f, log))).ToList());
-
-    public bool Any { get; } = folders.Any(f => Directory.Exists(f) && Directory.EnumerateFiles(f, "*", SearchOption.AllDirectories).Any(IsImage));
 
     /// <summary>The image for an app, or null to use its own icon.</summary>
     public string? Find(string target, bool dark)
@@ -25,18 +25,21 @@ public sealed class IconSet(IReadOnlyList<string> folders, Action<string> log)
     }
 
     /// <summary>The image for the Recycle Bin, or null.</summary>
-    public string? FindBin(bool empty, bool dark) => FindNamed(empty ? "trash_empty" : "trash_full", dark);
+    public string? FindBin(bool empty, bool dark) => FindNamed(empty ? EmptyBin : FullBin, dark);
 
     /// <summary>The image for the launcher's button, or null.</summary>
-    public string? FindLauncher(bool dark) => FindNamed("launchpad", dark);
+    public string? FindLauncher(bool dark) => FindNamed(Launcher, dark);
 
     string? FindNamed(string app, bool dark)
     {
         foreach (var (folder, images) in sets.Value)
-            foreach (string name in images.TryGetValue(app, out string? mapped) ? [mapped, app] : new[] { app })
+        {
+            IEnumerable<string> known = [app, .. names.GetValueOrDefault(app) ?? []];
+            foreach (string name in images.TryGetValue(app, out string? mapped) ? known.Prepend(mapped) : known)
                 foreach (string place in new[] { Path.Combine(folder, dark ? "dark" : "light"), folder })
                     foreach (string type in new[] { ".png", ".ico" })
                         if (Path.Combine(place, name + type) is var file && File.Exists(file)) return file;
+        }
         return null;
     }
 
@@ -52,20 +55,29 @@ public sealed class IconSet(IReadOnlyList<string> folders, Action<string> log)
         return id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 ? id : "";
     }
 
-    static bool IsImage(string file) => Path.GetExtension(file).ToLowerInvariant() is ".png" or ".ico";
+    /// <summary>Reads "names.json": the usual name of an app's image, and the app's other names.</summary>
+    /// <returns>For each name, all names of that app, the usual one first.</returns>
+    public static IReadOnlyDictionary<string, string[]> ReadNames(string file, Action<string> log)
+    {
+        var all = new Dictionary<string, string[]>(Same);
+        try
+        {
+            foreach (var (image, apps) in JsonSerializer.Deserialize(File.ReadAllText(file), Json.Default.IconMap) ?? [])
+            {
+                string[] group = [image, .. (apps ?? []).OfType<string>()];
+                foreach (string name in group) all[name] = group;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { log($"{file}: {ex.Message}"); }
+        return all;
+    }
 
     static Dictionary<string, string> ReadMap(string folder, Action<string> log)
     {
         var images = new Dictionary<string, string>(Same);
-        string file = Path.Combine(folder, "icons.json");
-        if (!File.Exists(file)) return images;
-        try
-        {
-            foreach (var (image, apps) in JsonSerializer.Deserialize(File.ReadAllText(file), Json.Default.IconMap) ?? [])
-                foreach (string app in apps ?? [])
-                    if (app != null) images[app] = Path.GetFileName(image); // never outside the folder
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { log($"{file}: {ex.Message}"); }
+        foreach (var (image, apps) in IconPack.TryRead(folder, log)?.Apps ?? new Dictionary<string, string[]?>())
+            foreach (string app in apps ?? [])
+                if (app != null) images[app] = Path.GetFileName(image); // never outside the folder
         return images;
     }
 }

@@ -100,7 +100,7 @@ sealed class AppLauncher : IDisposable
     /// <summary>In another size or kind, every icon has to be loaded again.</summary>
     void UseStyle(double scale)
     {
-        var wanted = new IconStyle(LauncherLayout.Create(0, default, scale).IconSize, preferences.IconSet, docks.Theme.IsDark);
+        var wanted = new IconStyle(LauncherLayout.Create(0, default, scale).IconSize, preferences.IconPack, docks.Theme.IsDark, preferences.IconEdition);
         if (wanted == style) return;
         style = wanted;
         pictures.Clear();

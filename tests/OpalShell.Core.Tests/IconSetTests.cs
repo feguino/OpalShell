@@ -13,7 +13,9 @@ public sealed class IconSetTests : IDisposable
         return file;
     }
 
-    IconSet Open() => new([Path.Combine(dir, "mine"), Path.Combine(dir, "bundled")], _ => { });
+    readonly List<string> log = [];
+    IconSet Open() => new([Path.Combine(dir, "mine"), Path.Combine(dir, "bundled")], new Dictionary<string, string[]>(), log.Add);
+    IconPackStore Store() => new(Path.Combine(dir, "bundled"), Path.Combine(dir, "mine"), log.Add);
 
     [Theory]
     [InlineData(@"C:\Program Files\Google\Chrome\Application\chrome.exe", "chrome")]
@@ -31,7 +33,7 @@ public sealed class IconSetTests : IDisposable
     public void Images_match_by_list_or_by_their_own_name()
     {
         string chrome = Add("bundled/google_chrome.png"), zoom = Add("bundled/zoom.ico");
-        Add("bundled/icons.json", """{ "google_chrome": [ "chrome" ] }""");
+        Add("bundled/pack.json", """{ "name": "x", "apps": { "google_chrome": [ "chrome" ] } }""");
         Assert.Equal(chrome, Open().Find(@"C:\x\Chrome.exe", true));
         Assert.Equal(zoom, Open().Find(@"C:\x\zoom.exe", true));
         Assert.Null(Open().Find(@"C:\x\other.exe", true));
@@ -62,18 +64,113 @@ public sealed class IconSetTests : IDisposable
     public void A_broken_or_hostile_list_is_harmless()
     {
         string outside = Add("outside.png");
-        Add("mine/icons.json", "{ nonsense");
-        Add("bundled/icons.json", """{ "../outside": [ "a", null ], "b": null }""");
+        Add("mine/pack.json", "{ nonsense");
+        Add("bundled/pack.json", """{ "apps": { "../outside": [ "a", null ], "b": null } }""");
         Assert.True(File.Exists(outside));
         Assert.Null(Open().Find(@"C:\a.exe", true));
     }
 
+    // ---------- packs ----------
+
     [Fact]
-    public void Empty_folders_count_as_no_set()
+    public void A_pack_is_a_folder_with_a_name()
     {
-        Directory.CreateDirectory(Path.Combine(dir, "bundled", "dark"));
-        Assert.False(Open().Any);
-        Add("bundled/a.png");
-        Assert.True(Open().Any);
+        Add("bundled/opalshell/pack.json", """{ "name": "OpalShell" }""");
+        Add("mine/neon/pack.json", """{ "name": " Neon\nlights ", "author": "Me", "licence": "CC0" }""");
+        Add("mine/plain/pack.json", "{}");
+        Add("mine/broken/pack.json", "nonsense");
+        Add("mine/light/a.png");
+        Assert.Equal([new("neon", "Neonlights"), new("opalshell", "OpalShell"), new("plain", "plain")], Store().List());
+        Assert.Single(log);
+    }
+
+    [Fact]
+    public void The_users_pack_replaces_a_bundled_one_and_single_images_come_before_both()
+    {
+        Add("bundled/names.json", "{}");
+        Add("bundled/opalshell/pack.json", """{ "name": "OpalShell" }""");
+        string bundled = Add("bundled/opalshell/a.png");
+        Assert.Equal(bundled, Store().Open("opalshell")!.Find(@"C:\a.exe", true));
+        Add("mine/opalshell/pack.json", """{ "name": "Mine" }""");
+        string mine = Add("mine/opalshell/a.png");
+        Assert.Equal("Mine", Assert.Single(Store().List()).Name);
+        Assert.Equal(mine, Store().Open("opalshell")!.Find(@"C:\a.exe", true));
+        string single = Add("mine/a.png");
+        Assert.Equal(single, Store().Open("opalshell")!.Find(@"C:\a.exe", true));
+    }
+
+    [Fact]
+    public void Without_a_pack_apps_keep_their_icons_and_a_lost_pack_becomes_the_bundled_one()
+    {
+        Add("bundled/names.json", "{}");
+        Add("bundled/opalshell/pack.json", "{}");
+        string image = Add("bundled/opalshell/a.png");
+        Add("outside/pack.json", "{}");
+        Assert.Null(Store().Open(""));
+        Assert.Equal("", Store().InUse(""));
+        foreach (string id in new[] { "gone", @"..\outside", "..", "." })
+        {
+            Assert.Equal(image, Store().Open(id)!.Find(@"C:\a.exe", true));
+            Assert.Equal("opalshell", Store().InUse(id));
+        }
+    }
+
+    [Theory]
+    [InlineData("microsoft_visual_studio_code")]
+    [InlineData("code")]
+    [InlineData("Microsoft.VisualStudioCode")]
+    public void An_image_may_have_any_name_of_its_app(string name)
+    {
+        Add("bundled/names.json", """{ "microsoft_visual_studio_code": [ "code", "Microsoft.VisualStudioCode" ] }""");
+        Add("mine/x/pack.json", "{}");
+        string image = Add($"mine/x/{name}.png");
+        IconSet set = Store().Open("x")!;
+        Assert.Equal(image, set.Find(@"C:\vs\Code.exe", true), ignoreCase: true);
+        Assert.Equal(image, set.Find(@"shell:AppsFolder\Microsoft.VisualStudioCode", true), ignoreCase: true);
+        Assert.Null(set.Find(@"C:\other.exe", true));
+    }
+
+    [Fact]
+    public void A_new_pack_can_be_chosen_and_never_replaces_another()
+    {
+        Add("bundled/names.json", """{ "google_chrome": [ "chrome" ] }""");
+        string[] pins = [@"C:\x\chrome.exe", @"C:\x\zoom.exe", @"C:\folder", PinTarget.RecycleBin];
+        string first = Store().Create(pins), second = Store().Create(pins);
+        Assert.NotEqual(first, second);
+        Assert.Equal(["My icons", "My icons 2"], Store().List().Select(p => p.Name));
+        Assert.Equal(["  google_chrome.png", "  zoom.png", "  launchpad.png", "  trash_empty.png", "  trash_full.png"], File.ReadAllLines(Path.Combine(first, "how-to.txt")).Where(l => l.StartsWith("  ")));
+        Assert.Null(Store().Open("my-icons")!.Find(@"C:\x\chrome.exe", true));
+        Assert.Empty(log);
+    }
+
+    [Fact]
+    public void The_choice_of_a_pack_is_saved()
+    {
+        Preferences New() => new(Path.Combine(dir, "settings"), dir, () => false, log.Add);
+        Preferences first = New();
+        Assert.Equal("opalshell", first.IconPack);
+        first.SetIconPack("neon");
+        int edition = first.IconEdition;
+        first.SetIconPack("neon"); // reads its images again
+        Assert.NotEqual(edition, first.IconEdition);
+        Assert.Equal("neon", New().IconPack);
+        New().SetIconPack("");
+        Assert.Equal("", New().IconPack);
+    }
+
+    [Fact]
+    public void Every_image_of_the_bundled_pack_is_used_and_has_its_drawing()
+    {
+        string icons = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(icons, "OpalShell.slnx"))) icons = Path.GetDirectoryName(icons)!;
+        icons = Path.Combine(icons, "icons");
+        var names = IconSet.ReadNames(Path.Combine(icons, "names.json"), log.Add);
+        string pack = Path.Combine(icons, IconPackStore.Default);
+        Assert.NotNull(IconPack.TryRead(pack, log.Add));
+        string[] images = Directory.GetFiles(pack, "*.png").Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
+        Assert.NotEmpty(images);
+        Assert.Equal(images, Directory.GetFiles(Path.Combine(pack, "drawings")).Select(f => Path.GetFileNameWithoutExtension(f)!));
+        Assert.DoesNotContain(images, i => !names.ContainsKey(i) && i is not (IconSet.EmptyBin or IconSet.FullBin or IconSet.Launcher));
+        Assert.Empty(log);
     }
 }

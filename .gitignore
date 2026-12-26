@@ -6,6 +6,8 @@ artifacts/
 *.log
 TestResults/
 
-# Icon images stay local until their licences are recorded. To publish a cleared one: git add -f icons/name.png
-/icons/**/*.png
-/icons/**/*.ico
+# Only OpalShell's own icon pack belongs here. Images whose licence isn't recorded must not be published.
+/icons/*.png
+/icons/*.ico
+/icons/*/
+!/icons/opalshell/

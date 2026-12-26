@@ -45,7 +45,8 @@ If PowerShell says that running scripts is disabled, allow them for the current 
 - Never leave a `catch` block empty. Catch only what you expect, and log it.
 - Put visible text in `languages/en.json`, not in the code. The [translation guide](docs/TRANSLATING.md#for-developers) says how.
 - To change the logo, edit the SVG files in `logo/`, then run `.\logo\make.ps1` to make the icon again. Sizes under 32 pixels have their own drawings: the same shell, without the tile and with wider gaps.
-- Treat themes, profiles, languages and other files from users as untrusted.
+- To change an icon, edit its SVG file in `icons/opalshell/drawings`, then run `.\icons\make.ps1`. Add only images that may be shared, and note their source in [`icons/README.md`](icons/README.md).
+- Treat themes, profiles, icon packs, languages and other files from users as untrusted.
 - Add a library only if it is really needed, and discuss it first.
 - Build warnings count as errors.
 

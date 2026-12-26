@@ -42,12 +42,15 @@
                 <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.match.note}" />
             </StackPanel>
         </CheckBox>
-        <CheckBox x:Name="IconsBox" AutomationProperties.Name="{local:Word settings.icons}" Checked="IconsChanged" Unchecked="IconsChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.icons}" />
-                <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.icons.note}" />
-            </StackPanel>
-        </CheckBox>
+        <DockPanel Margin="0,8,0,4">
+            <ComboBox x:Name="IconsBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=IconsLabel}" SelectionChanged="IconsChosen" />
+            <Label x:Name="IconsLabel" Content="{local:Word settings.icons}" Target="{Binding ElementName=IconsBox}" Padding="0" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.icons.note}" />
+        <WrapPanel Margin="0,8,0,0">
+            <Button Content="{local:Word menu.icons.new}" Margin="0,0,8,0" Click="NewPackClicked" />
+            <Button Content="{local:Word menu.icons.folder}" Click="IconFolderClicked" />
+        </WrapPanel>
 
         <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.size}" />
         <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.size.note}" Margin="0,0,0,8" />

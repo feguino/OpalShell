@@ -69,7 +69,7 @@ sealed class MenuBar : IDisposable
             if (bar == null) bars.Add(bar = new BarWindow(this, screen));
             bar.Place(screen, docks.Theme);
         }
-        var needed = new IconStyle((int)Math.Ceiling(18 * bars.Max(b => b.Scale)), preferences.IconSet, docks.Theme.IsDark);
+        var needed = new IconStyle((int)Math.Ceiling(18 * bars.Max(b => b.Scale)), preferences.IconPack, docks.Theme.IsDark, preferences.IconEdition);
         if (needed != style)
         {
             style = needed;

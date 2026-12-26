@@ -55,6 +55,7 @@ Rules:
 
 ### Languages
 
+- Icon packs are folders of images with a `pack.json`: only pictures and text, never code. See the [guide](ICON-PACKS.md).
 - One flat JSON file for each language in `languages/`, with a name and a text on each line. The English file is also inside the program, so there is always something to show.
 - A text that can't be used, for example because a placeholder is missing, is replaced by the English one when the file is loaded. A bad file can't break a menu.
 - One English file is read at every start and one more for another language. The published package started in 268 ms in English and 272 ms in French, which is within the usual variation.

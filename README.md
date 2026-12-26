@@ -35,7 +35,8 @@ A fast, customisable dock for Windows 11. Free and open source.
 - App names above the icon under the pointer
 - Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once
 - **Theme > Match Windows** follows Windows' light and dark mode, using the last light and last dark theme you chose
-- Matching icons for popular apps. Turn them off with **OpalShell icons** in the right-click menu. Not included in published packages yet
+- Matching icons for Windows' own apps, the launcher and the Recycle Bin. **Icons** in the right-click menu or in Settings switches to another icon pack, or to apps' own icons
+- Make your own icon pack with **Icons > New icon pack...**: a folder of images, no code. The [guide](docs/ICON-PACKS.md) explains how
 - **Settings...** in the right-click menu opens a window with these options, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
 - Export your pinned apps and theme as a profile, and import one
 
@@ -80,7 +81,7 @@ Restart OpalShell after changing `settings.json` by hand. If the file can't be r
 - **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. It appears in the **Theme** menu. After an edit, choose it again to see the change.
 - **Languages:** add or change one with a text file in `%APPDATA%\OpalShell\languages`. The [translation guide](docs/TRANSLATING.md) explains how.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
-- **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `chrome.png` for `chrome.exe`. Square PNGs of 256 pixels or more look best. For a different version in light or dark themes, add it to a `light` or `dark` folder inside. To use one image for several apps, or for a Store app, list them in an `icons.json` there, like the one in this repository's `icons` folder. Restart OpalShell afterwards.
+- **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `zoom.png` for `Zoom.exe`. It is used with every icon pack. For a whole set that you can switch to, make an [icon pack](docs/ICON-PACKS.md).
 - **Profiles:** right-click and choose **Profile**. A profile is one file with your pinned apps and theme. Importing replaces both, after saving your current setup to `%APPDATA%\OpalShell\before-import.json`; import that file to go back. Apps that aren't installed are left out. For safety, so are network paths and files that aren't programs, except when you import your own `before-import.json`.
 - **Another settings folder:** start with `--data <folder>`, useful for testing.
 - **Log:** `%LOCALAPPDATA%\OpalShell\opalshell.log`
@@ -91,6 +92,7 @@ OpalShell makes no network connections.
 | Folder | Contains |
 |---|---|
 | `languages` | All text that people see, one file for each language |
+| `icons` | The icon pack that comes with OpalShell |
 | `logo` | The logo, and the icon made from it |
 | `src/OpalShell.Core` | Layout, dock items, settings, themes and languages. No Windows calls. |
 | `src/OpalShell.Platform` | Windows APIs: open windows, window events, icons |
@@ -101,7 +103,7 @@ OpalShell makes no network connections.
 ## More
 - [Roadmap](docs/ROADMAP.md): what is done and what comes next
 - [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md) and [translating](docs/TRANSLATING.md)
+- [Contributing](CONTRIBUTING.md), [translating](docs/TRANSLATING.md) and [making icon packs](docs/ICON-PACKS.md)
 - [Security policy](SECURITY.md)
 - [Plan](docs/PLAN.md): goals, design and measurements
 

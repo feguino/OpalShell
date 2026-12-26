@@ -155,7 +155,7 @@ sealed class DockWindow : IDisposable, IReadable
         SetWindowPos(hwnd, -1, at.X, at.Y, at.Width, at.Height, SWP_NOACTIVATE);
         SetClickArea(Enlarged);
 
-        var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconSet, theme.IsDark);
+        var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconPack, theme.IsDark, preferences.IconEdition);
         List<string> targets = model.Items.Select(i => i.Target).ToList();
         // In a new style every icon is loaded again; the old ones stay visible until then.
         List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();
@@ -732,7 +732,7 @@ sealed class DockWindow : IDisposable, IReadable
         }
     });
 
-    const int FirstPosition = 50, FirstScreen = 60, FirstTheme = 100, FirstLanguage = 1000; // menu ids from here on are positions, screens, themes and languages
+    const int FirstPosition = 50, FirstScreen = 60, FirstPack = 100, FirstTheme = 300, FirstLanguage = 1000; // menu ids from here on are positions, screens, icon packs, themes and languages
 
     const int FirstWindow = 30, MaxWindows = 15; // menu ids for an app's windows
 
@@ -772,7 +772,17 @@ sealed class DockWindow : IDisposable, IReadable
         AppendMenuW(profileMenu, 0, 5, Words.Of("menu.profile.import"));
         AppendMenuW(menu, 0x10, themeMenu, Words.Of("menu.theme"));
         AppendMenuW(menu, 0x10, profileMenu, Words.Of("menu.profile"));
-        if (icons.AnySet) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, Words.Of("menu.icons"));
+        IReadOnlyList<IconPackEntry> packs = icons.Packs.List();
+        string pack = icons.Packs.InUse(preferences.IconPack);
+        nint iconMenu = CreatePopupMenu();
+        AppendMenuW(iconMenu, pack == "" ? 8u : 0, 8, Words.Of("menu.icons.own"));
+        AppendMenuW(iconMenu, 0x800, 0, "");
+        for (int i = 0; i < Math.Min(packs.Count, FirstTheme - FirstPack); i++)
+            AppendMenuW(iconMenu, packs[i].Id.Equals(pack, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstPack + i, packs[i].Name.Replace("&", "&&"));
+        AppendMenuW(iconMenu, 0x800, 0, "");
+        AppendMenuW(iconMenu, 0, 22, Words.Of("menu.icons.new"));
+        AppendMenuW(iconMenu, 0, 23, Words.Of("menu.icons.folder"));
+        AppendMenuW(menu, 0x10, iconMenu, Words.Of("menu.icons"));
         nint positionMenu = CreatePopupMenu();
         foreach (DockPosition p in Enum.GetValues<DockPosition>()) AppendMenuW(positionMenu, preferences.Position == p ? 8u : 0, FirstPosition + (int)p, PositionName(p));
         AppendMenuW(menu, 0x10, positionMenu, Words.Of("menu.position"));
@@ -783,7 +793,7 @@ sealed class DockWindow : IDisposable, IReadable
             AddScreen(Words.Of("screen.main"), 0);
             AddScreen(Words.Of("screen.all"), 1);
             AppendMenuW(screenMenu, 0x800, 0, "");
-            foreach (Screen s in screens.Take(FirstTheme - FirstScreen - 2))
+            foreach (Screen s in screens.Take(FirstPack - FirstScreen - 2))
             {
                 screenIds.Add(s.Id);
                 AddScreen(s.Name, screenIds.Count - 1);
@@ -833,7 +843,7 @@ sealed class DockWindow : IDisposable, IReadable
             preferences.SetPosition((DockPosition)(chosen - FirstPosition));
             docks.ForEach(d => d.UsePreferences());
         }
-        if (chosen is >= FirstScreen and < FirstTheme)
+        if (chosen is >= FirstScreen and < FirstPack)
         {
             preferences.SetScreen(screenIds[chosen - FirstScreen]);
             docks.Update();
@@ -863,11 +873,14 @@ sealed class DockWindow : IDisposable, IReadable
         if (chosen == 20) Add(() => PinTarget.Launcher);
         if (chosen == 9) ChooseIcon(target!);
         if (chosen == 10) UseIcon(target!, null);
-        if (chosen == 8)
+        bool packChosen = chosen == 8 || chosen is >= FirstPack and < FirstTheme;
+        if (packChosen)
         {
-            preferences.SetIconSet(!preferences.IconSet);
+            preferences.SetIconPack(chosen == 8 ? "" : packs[chosen - FirstPack].Id);
             docks.ForEach(d => d.Arrange());
         }
+        if (chosen == 22) docks.Run(Words.Of("menu.icons"), () => Launcher.Open(icons.Packs.Create(preferences.Pins)));
+        if (chosen == 23) docks.Run(Words.Of("menu.icons"), () => Launcher.Open(Directory.CreateDirectory(icons.Packs.UserFolder).FullName));
         if (chosen == 7)
         {
             preferences.SetMatchWindows(!preferences.MatchWindows);
@@ -880,7 +893,7 @@ sealed class DockWindow : IDisposable, IReadable
             return;
         }
         if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) docks.ForEach(d => d.UsePreferences());
-        if (chosen == 7 || chosen == 8 || chosen >= FirstTheme) docks.FollowMenuBar();
+        if (chosen == 7 || packChosen || chosen >= FirstTheme) docks.FollowMenuBar();
         if (chosen != 2) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
         Arrange();

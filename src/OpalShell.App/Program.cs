@@ -27,7 +27,7 @@ static class Program
         }
         if (args is [IconProcess.Argument, var dockId, "--data", var folder])
         {
-            Log.Guard(() => IconProcess.Run(int.Parse(dockId), new AppIcons(Images(folder))));
+            Log.Guard(() => IconProcess.Run(int.Parse(dockId), new AppIcons(Packs(folder))));
             return 0;
         }
         bool settings = args.Contains(SettingsProcess.Argument);
@@ -46,11 +46,11 @@ static class Program
 
             var languages = new LanguageStore(Path.Combine(AppContext.BaseDirectory, "languages"), Path.Combine(data, "languages"), () => System.Globalization.CultureInfo.CurrentUICulture, Log.Write);
             Words.Current = languages.Load(preferences.Language);
-            var icons = Images(data);
+            var packs = Packs(data);
 
             if (settings)
             {
-                SettingsProcess.Run(preferences, languages, icons.Any, args.Contains(SettingsProcess.MenuBarArgument));
+                SettingsProcess.Run(preferences, languages, packs, args.Contains(SettingsProcess.MenuBarArgument));
                 return 0;
             }
 
@@ -58,7 +58,7 @@ static class Program
             var options = new OpalShell.Platform.DispatcherQueueOptions { Size = 12, ThreadType = 2, ApartmentType = 0 };
             Marshal.ThrowExceptionForHR(CreateDispatcherQueueController(options, out _));
 
-            using var docks = new DockGroup(preferences, new AppIcons(icons), languages);
+            using var docks = new DockGroup(preferences, new AppIcons(packs), languages);
             Log.Write($"started in {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms");
             while (GetMessageW(out var message, 0, 0, 0) > 0)
             {
@@ -74,5 +74,5 @@ static class Program
         }
     }
 
-    static IconSet Images(string data) => new([Path.Combine(data, "icons"), Path.Combine(AppContext.BaseDirectory, "icons")], Log.Write);
+    static IconPackStore Packs(string data) => new(Path.Combine(AppContext.BaseDirectory, "icons"), Path.Combine(data, "icons"), Log.Write);
 }
