@@ -48,12 +48,13 @@ sealed class AppLauncher : IDisposable
             worker.Run(use.Add(app.Target, Today));
         };
         window.PinChosen += docks.SetPin;
+        window.FoldersChanged += preferences.SetLauncherFolders;
         UseStyle(window.Scale);
         LoadPictures();
         Show();
     }
 
-    void Show() => window?.Show(text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? "No apps found" : "Looking for your apps...", DockWindow.Animations);
+    void Show() => window?.Show(source.Apps, preferences.LauncherFolders, text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? "No apps found" : "Looking for your apps...", DockWindow.Animations);
 
     static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 

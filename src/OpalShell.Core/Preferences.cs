@@ -35,6 +35,7 @@ public sealed class Preferences
     public Shortcut? LauncherShortcut { get; private set; }
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
     public bool UsesLauncher => LauncherShortcut != null || Pins.Any(PinTarget.IsLauncher);
+    public AppFolders LauncherFolders { get; private set; } = AppFolders.From(null);
     public bool IconSet { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
@@ -63,6 +64,7 @@ public sealed class Preferences
         (Previews, Badges, AutoHide, HideTaskbar, IconSet) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconSet);
         Screen = settings.Screen;
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
+        LauncherFolders = AppFolders.From(settings.LauncherFolders);
         Shortcut? Read(string text)
         {
             if (!Core.Shortcut.TryParse(text, out Shortcut? shortcut) && text != "") log($"settings: {text} can't be used as a shortcut");
@@ -205,6 +207,12 @@ public sealed class Preferences
     {
         LauncherShortcut = shortcut;
         Save(s => s with { LauncherShortcut = shortcut?.ToString() ?? "" });
+    }
+
+    public void SetLauncherFolders(AppFolders folders)
+    {
+        LauncherFolders = folders;
+        Save(s => s with { LauncherFolders = folders.List });
     }
 
     public void SetHideTaskbar(bool on)

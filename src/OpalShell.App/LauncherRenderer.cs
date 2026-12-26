@@ -14,15 +14,16 @@ sealed class LauncherRenderer : IDisposable
     readonly SurfaceFactory surfaces;
     readonly Theme theme;
     LauncherLayout layout;
-    IReadOnlyList<InstalledApp> apps = [];
+    IReadOnlyList<LauncherItem> items = [];
     readonly Func<string, IconImage?> picture;
     readonly ContainerVisual root, content; // content moves up when scrolling
     readonly ContainerVisual selection;
     readonly SpriteVisual bar;
-    readonly ContainerVisual search;
+    readonly ContainerVisual field; // what the search box shows
     SpriteVisual? note;
-    readonly Dictionary<int, SpriteVisual> icons = []; // of the apps that have been drawn
-    readonly List<SpriteVisual> drawn = []; // those icons, and the names
+    readonly HashSet<int> made = []; // the items that have been drawn
+    readonly Dictionary<string, SpriteVisual> icons = new(StringComparer.OrdinalIgnoreCase); // by app, also the small ones on folders
+    readonly List<SpriteVisual> drawn = []; // everything that belongs to the items
 
     /// <param name="picture">An app's icon, or null while it isn't loaded.</param>
     public LauncherRenderer(nint hwnd, Theme theme, LauncherLayout layout, Func<string, IconImage?> picture)
@@ -71,25 +72,20 @@ sealed class LauncherRenderer : IDisposable
         bar.Brush = compositor.Paint(theme.Label with { A = 0x70 });
 
         Box box = layout.Search;
-        var field = compositor.CreateSpriteVisual();
-        field.Brush = compositor.Paint(theme.Label with { A = 0x14 });
-        field.Offset = new(box.X, box.Y, 0);
-        field.Size = new(box.Width, box.Height);
-        field.Clip = compositor.Rounded(field.Size, 10 * scale);
-        root.Children.InsertAtTop(field);
-        SpriteVisual glass = Text("\uE721", 15, box.Height, face: "Segoe Fluent Icons");
-        glass.Offset = new(MathF.Round(12 * scale), MathF.Round((box.Height - glass.Size.Y) / 2), 0);
-        field.Children.InsertAtTop(glass);
-        field.Children.InsertAtTop(search = compositor.CreateContainerVisual());
-        search.Offset = new(MathF.Round(38 * scale), 0, 0);
-        ShowQuery("");
+        var back = compositor.CreateSpriteVisual();
+        back.Brush = compositor.Paint(theme.Label with { A = 0x14 });
+        back.Offset = new(box.X, box.Y, 0);
+        back.Size = new(box.Width, box.Height);
+        back.Clip = compositor.Rounded(back.Size, 10 * scale);
+        root.Children.InsertAtTop(back);
+        back.Children.InsertAtTop(field = compositor.CreateContainerVisual());
     }
 
-    /// <summary>Shows these apps instead, from the first line on.</summary>
+    /// <summary>Shows these items instead, from the first line on.</summary>
     /// <param name="message">Shown if there are none.</param>
-    public void SetApps(LauncherLayout layout, IReadOnlyList<InstalledApp> apps, string message)
+    public void SetApps(LauncherLayout layout, IReadOnlyList<LauncherItem> items, string message)
     {
-        (this.layout, this.apps) = (layout, apps);
+        (this.layout, this.items) = (layout, items);
         foreach (SpriteVisual old in drawn)
         {
             content.Children.Remove(old);
@@ -97,6 +93,7 @@ sealed class LauncherRenderer : IDisposable
         }
         drawn.Clear();
         icons.Clear();
+        made.Clear();
         bar.IsVisible = layout.MaxScroll > 0;
         bar.Size = new(MathF.Round(4 * (float)layout.Scale), BarHeight);
         bar.Clip = compositor.Rounded(bar.Size, bar.Size.X / 2);
@@ -106,7 +103,7 @@ sealed class LauncherRenderer : IDisposable
             Free(note);
             note = null;
         }
-        if (apps.Count == 0)
+        if (items.Count == 0)
         {
             note = Text(message, 14, layout.View.Width);
             note.Offset = new(MathF.Round((layout.Width - note.Size.X) / 2), layout.View.Y + MathF.Round((layout.View.Height - note.Size.Y) / 2), 0);
@@ -126,22 +123,42 @@ sealed class LauncherRenderer : IDisposable
         visual.Dispose();
     }
 
-    /// <summary>Shows what has been typed, with a cursor behind it.</summary>
-    public void ShowQuery(string text)
+    /// <summary>Shows what is typed in the search box.</summary>
+    public void ShowSearch(string text) => ShowField("\uE721", text, "Type to search", typing: true); // a magnifying glass
+
+    /// <summary>Shows the name of the open folder in place of the search box, with the way back.</summary>
+    /// <param name="typing">It is being typed.</param>
+    public void ShowFolder(string name, bool typing) => ShowField("\uE72B", name, "Name this folder", typing); // an arrow
+
+    /// <param name="hint">Shown while there is no text.</param>
+    /// <param name="typing">With a cursor behind the text. Otherwise a pencil shows that it can be changed.</param>
+    void ShowField(string symbol, string text, string hint, bool typing)
     {
-        foreach (Visual old in search.Children.ToList()) Free((SpriteVisual)old);
-        search.Children.RemoveAll();
-        float scale = (float)layout.Scale;
-        int room = layout.Search.Width - (int)(60 * scale), longest = Math.Max(8, (int)(room / (9 * scale)));
-        SpriteVisual line = Text(text == "" ? "Type to search" : text.Length > longest ? "\u2026" + text[^longest..] : text, 14, room);
+        foreach (Visual old in field.Children.ToList()) Free((SpriteVisual)old);
+        field.Children.RemoveAll();
+        float scale = (float)layout.Scale, left = layout.Symbol.Width;
+        Put(Text(symbol, 15, layout.Search.Height, face: "Segoe Fluent Icons"), MathF.Round(12 * scale));
+        int room = layout.Search.Width - (int)(98 * scale), longest = Math.Max(8, (int)(room / (9 * scale)));
+        SpriteVisual line = Text(text == "" ? hint : typing && text.Length > longest ? "\u2026" + text[^longest..] : text, 14, room);
         line.Opacity = text == "" ? 0.75f : 1;
-        line.Offset = new(0, MathF.Round((layout.Search.Height - line.Size.Y) / 2), 0);
-        search.Children.InsertAtTop(line);
+        Put(line, left);
+        if (!typing)
+        {
+            SpriteVisual pencil = Text("\uE70F", 13, layout.Search.Height, face: "Segoe Fluent Icons");
+            pencil.Opacity = 0.75f;
+            Put(pencil, layout.Search.Width - pencil.Size.X - MathF.Round(12 * scale));
+            return;
+        }
         var cursor = compositor.CreateSpriteVisual();
         cursor.Brush = compositor.Paint(theme.ActiveIndicator);
         cursor.Size = new(MathF.Max(1, MathF.Round(1.5f * scale)), MathF.Round(18 * scale));
-        cursor.Offset = new(text == "" ? -MathF.Round(3 * scale) : line.Size.X + MathF.Round(scale), MathF.Round((layout.Search.Height - cursor.Size.Y) / 2), 0);
-        search.Children.InsertAtTop(cursor);
+        Put(cursor, left + (text == "" ? -MathF.Round(3 * scale) : line.Size.X + MathF.Round(scale)));
+
+        void Put(SpriteVisual visual, float x)
+        {
+            visual.Offset = new(x, MathF.Round((layout.Search.Height - visual.Size.Y) / 2), 0);
+            field.Children.InsertAtTop(visual);
+        }
     }
 
     float BarHeight => MathF.Round((float)layout.View.Height * layout.View.Height / (layout.View.Height + layout.MaxScroll));
@@ -173,7 +190,7 @@ sealed class LauncherRenderer : IDisposable
     public void ScrollTo(int scroll, bool animate)
     {
         var (first, end) = layout.Visible(scroll);
-        for (int i = first; i < end; i++) if (!icons.ContainsKey(i)) AddApp(i);
+        for (int i = first; i < end; i++) if (made.Add(i)) AddItem(i);
         Slide(content, -scroll);
         if (layout.MaxScroll == 0) return;
         bar.Offset = bar.Offset with { X = layout.Width - layout.Padding / 2f - bar.Size.X / 2 };
@@ -190,25 +207,49 @@ sealed class LauncherRenderer : IDisposable
         }
     }
 
-    void AddApp(int index)
+    void AddItem(int index)
     {
+        LauncherItem item = items[index];
         Box cell = layout.Cell(index);
-        float scale = (float)layout.Scale, top = cell.Y + MathF.Round(12 * scale);
-        var icon = icons[index] = compositor.CreateSpriteVisual();
-        icon.Size = new(layout.IconSize);
-        icon.Offset = new(cell.X + (cell.Width - layout.IconSize) / 2, top, 0);
-        if (picture(apps[index].Target) is { } image) SetPicture(index, image);
-        content.Children.InsertAtTop(icon);
-        SpriteVisual name = Text(apps[index].Name, 12.5, cell.Width - (int)(14 * scale), 2);
+        float scale = (float)layout.Scale, left = cell.X + (cell.Width - layout.IconSize) / 2, top = cell.Y + MathF.Round(12 * scale);
+        if (item.App != null) AddIcon(item.App.Target, left, top, layout.IconSize);
+        else
+        {
+            var plate = compositor.CreateSpriteVisual();
+            plate.Brush = compositor.Paint(theme.Label with { A = 0x2C });
+            plate.Size = new(layout.IconSize);
+            plate.Offset = new(left, top, 0);
+            plate.Clip = compositor.Rounded(plate.Size, layout.IconSize * 0.22f);
+            Add(plate);
+            // The first four apps, in two lines.
+            float gap = MathF.Round(layout.IconSize * 0.1f), small = MathF.Floor((layout.IconSize - 3 * gap) / 2);
+            for (int i = 0; i < Math.Min(4, item.Inside.Count); i++)
+                AddIcon(item.Inside[i].Target, left + gap + i % 2 * (small + gap), top + gap + i / 2 * (small + gap), small);
+        }
+        SpriteVisual name = Text(item.Name, 12.5, cell.Width - (int)(14 * scale), 2);
         name.Offset = new(cell.X + MathF.Round((cell.Width - name.Size.X) / 2), top + layout.IconSize + MathF.Round(8 * scale), 0);
-        content.Children.InsertAtTop(name);
-        drawn.AddRange([icon, name]);
+        Add(name);
+
+        void AddIcon(string app, float x, float y, float size)
+        {
+            var icon = icons[app] = compositor.CreateSpriteVisual();
+            icon.Size = new(size);
+            icon.Offset = new(x, y, 0);
+            if (picture(app) is { } image) SetPicture(app, image);
+            Add(icon);
+        }
+
+        void Add(SpriteVisual visual)
+        {
+            content.Children.InsertAtTop(visual);
+            drawn.Add(visual);
+        }
     }
 
-    /// <summary>An icon has been loaded.</summary>
-    public void SetPicture(int index, IconImage image)
+    /// <summary>An app's icon has been loaded.</summary>
+    public void SetPicture(string app, IconImage image)
     {
-        if (!icons.TryGetValue(index, out var icon)) return; // it is asked for when it comes into view
+        if (!icons.TryGetValue(app, out var icon)) return; // it is asked for when it comes into view
         var brush = compositor.CreateSurfaceBrush(surfaces.Create(image));
         brush.Stretch = CompositionStretch.Uniform;
         icon.Brush = brush;

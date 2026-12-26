@@ -25,6 +25,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Add to Dock > Recycle Bin** shows whether the bin is empty. Click to open it, drop files on it to move them there, or right-click to empty it (Windows asks before emptying)
 - Drop files on the middle of an app's icon to open them with it. Drop apps, files, folders or web links between icons to pin them there
 - **Add to Dock > App launcher** adds a button that shows all your installed apps. Or set a shortcut for it in Settings. Type to search: small typing mistakes are forgiven, initials work ("vsc" for Visual Studio Code), and apps you open often come first. Arrow keys and Enter, or a click, open one. Drag an app to the Dock to pin it, or right-click it to pin or unpin it
+- Group apps in folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**, then type a name. Click the name of an open folder, or press F2, to change it. Right-click an app to take it out, or a folder to ungroup it
 - Pins keep working when an update moves an app to a new version folder
 - App names above the icon under the pointer
 - Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once

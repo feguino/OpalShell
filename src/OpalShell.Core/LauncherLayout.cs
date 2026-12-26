@@ -27,6 +27,8 @@ public sealed record LauncherLayout(int Count, int Columns, int Rows, int CellWi
     /// <summary>The part where apps are visible.</summary>
     public Box View => new(Padding, Padding + Header, Columns * CellWidth, Rows * CellHeight);
     public Box Search => new(Padding, Padding, Columns * CellWidth, Header - Padding / 2);
+    /// <summary>The start of the search box, with its symbol. While a folder is open, that is the way back.</summary>
+    public Box Symbol => Search with { Width = (int)Math.Round(38 * Scale) };
     public int MaxScroll => Math.Max(0, Lines(Count, Columns) - Rows) * CellHeight;
 
     /// <summary>An app's place inside the scrolled part, which starts at the corner of View.</summary>

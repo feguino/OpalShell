@@ -15,7 +15,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [3. Look and settings](#phase-3-look-and-settings) | OpalShell's own look, easy to change | In progress |
 | [4. Languages](#phase-4-languages) | OpalShell in your language | Not started |
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
-| [6. App launcher](#phase-6-app-launcher) | Find and open any app | Not started |
+| [6. App launcher](#phase-6-app-launcher) | Find and open any app | In progress |
 | [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Not started |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | Not started |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
@@ -110,7 +110,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Search as you type.** Forgives small typing mistakes and puts frequently used apps first. Also finds apps by initials ("vsc") and program name ("regedit"). Searches stay on the PC.
 - [x] **Show a grid of apps.** Scroll with the wheel, move with the arrow keys, using the current theme. Screen readers can use it too.
 - [x] **Pin from the launcher.** Drag an app to the Dock, or right-click it to pin or unpin it. An app that was pinned another way, such as from its program file, is recognised.
-- [ ] **Group apps in folders.** Drag one app onto another to make a folder, then name it.
+- [x] **Group apps in folders.** Drag one app onto another to make a folder, then name it, or use **Add to folder** in the right-click menu. Folders come first in the grid, and search still finds the apps in them.
 - [ ] **Measure it.** It should open in under 0.2 seconds and leave the idle CPU target unchanged. Early figures: it opens in about 0.05 seconds, but keeping 167 app icons ready takes about 40 MB of memory, most of it held by Windows' own icon code. It doesn't grow with use: 70 to 82 MB in total over 60 openings with searches. See whether that can be reduced.
 
 ## Phase 7: Menu bar
