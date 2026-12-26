@@ -13,7 +13,7 @@ public sealed class Preferences
     readonly ThemeStore themes;
     readonly Func<bool> windowsIsLight;
     string lightTheme, darkTheme; // the last of each kind that was used
-    readonly Dictionary<string, string> chosenIcons = new(Same); // app -> file name
+    readonly Dictionary<string, string> chosenIcons = new(AppVersion.AnyVersion); // app -> file name; kept when the app is updated
     Dictionary<string, string> written = []; // full path -> as written, so "%ProgramFiles%" stays as it is
 
     public string ThemeId { get; private set; }
@@ -149,7 +149,7 @@ public sealed class Preferences
             if (name == null) chosenIcons.Remove(a); else chosenIcons[a] = name;
         Save(s =>
         {
-            var icons = s.Icons.Where(i => !app.Contains(Environment.ExpandEnvironmentVariables(i.Key), Same)).ToDictionary();
+            var icons = s.Icons.Where(i => !app.Contains(Environment.ExpandEnvironmentVariables(i.Key), AppVersion.AnyVersion)).ToDictionary();
             if (name != null) foreach (string a in app) icons[a] = name;
             return s with { Icons = icons };
         });
@@ -169,7 +169,7 @@ public sealed class Preferences
     /// <summary>The profile's pins that can be used on this PC, and those that can't.</summary>
     public static (IReadOnlyList<string> Usable, IReadOnlyList<string> Skipped) Check(Profile profile)
     {
-        var usable = profile.Pins.ToLookup(p => Profile.Allowed(p)
+        var usable = profile.Pins.Select(p => Profile.Allowed(p) ? Current(p) : p).ToLookup(p => Profile.Allowed(p)
             && (p.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || File.Exists(Environment.ExpandEnvironmentVariables(p))));
         return (usable[true].ToList(), usable[false].ToList());
     }
@@ -187,8 +187,12 @@ public sealed class Preferences
 
     IEnumerable<string> Written => Pins.Select(p => written.GetValueOrDefault(p, p));
 
+    /// <summary>The pin, or where its program has moved to.</summary>
+    static string Current(string pin) => AppVersion.Find(Environment.ExpandEnvironmentVariables(pin)) ?? pin;
+
     void Remember(IEnumerable<string> pins)
     {
+        pins = pins.Select(Current);
         written = pins.DistinctBy(Environment.ExpandEnvironmentVariables, Same).ToDictionary(Environment.ExpandEnvironmentVariables, Same);
         Pins = written.Keys.ToList();
     }

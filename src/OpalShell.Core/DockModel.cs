@@ -63,9 +63,9 @@ public sealed class DockModel(IEnumerable<string> pins)
             if (!pins.Contains(item.Key, Same) && !extras.Contains(item.Key, Same)) extras.Add(item.Key);
     }
 
-    /// <summary>The pin for exactly this app, else the first Start menu pin that starts it, else the app itself.</summary>
+    /// <summary>The pin for exactly this app, else the first pin that starts it or another version of it, else the app itself.</summary>
     string Owner(string app) => pins.Contains(app, Same) ? app
-        : pins.Find(p => programs.TryGetValue(p, out string? program) && Same.Equals(program, app)) ?? app;
+        : pins.Find(p => AppVersion.SameInstall.Equals(programs.GetValueOrDefault(p, p), app)) ?? app;
 
     bool Compose()
     {
@@ -87,6 +87,19 @@ public sealed class DockModel(IEnumerable<string> pins)
         extras = old.Where(open.Contains).SelectMany(t => new[] { t, programs.GetValueOrDefault(t, t) }).Concat(extras).Distinct(Same).ToList();
         Assign();
         Compose();
+    }
+
+    /// <summary>Points a pin to where its program is now, in the same place on the dock.</summary>
+    /// <returns>False if there is no such pin, or during a drag.</returns>
+    public bool MovePin(string from, string to)
+    {
+        int i = pins.FindIndex(t => Same.Equals(t, from));
+        if (i < 0 || drag != null) return false;
+        pins[i] = to;
+        pins = pins.Distinct(Same).ToList(); // it may have been pinned by itself already
+        Assign();
+        Compose();
+        return true;
     }
 
     /// <summary>Adds the app after the other pins.</summary>

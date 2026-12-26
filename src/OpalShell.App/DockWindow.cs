@@ -32,6 +32,7 @@ sealed class DockWindow : IDisposable
     DockGeometry geometry;
     RECT placed;
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<(string Pin, string App)> compared = []; // so each pair is looked into once
     PreviewWindow? preview;
     readonly IconSet icons;
     IconStyle iconStyle;
@@ -89,8 +90,33 @@ sealed class DockWindow : IDisposable
         {
             if (model.Update(windows, GetForegroundWindow())) Arrange(); else renderer.UpdateState(model.Items);
             RefreshPreview();
+            FollowUpdates(windows);
         }
         if (refreshAgain) { refreshAgain = false; Refresh(); }
+    }
+
+    /// <summary>A window of another version than the pinned one: the app may have been updated.</summary>
+    void FollowUpdates(List<AppWindow> windows)
+    {
+        foreach (string app in windows.Select(w => w.Target).Distinct().Except(model.Pins, StringComparer.OrdinalIgnoreCase))
+            foreach (string pin in model.Pins.Where(p => AppVersion.AnyVersion.Equals(p, app)))
+                if (compared.Add((pin, app))) shell.Run(() => FollowUpdate(pin));
+    }
+
+    /// <summary>Finds a pinned program that was moved by an update, and repairs the pin. Runs on the shell thread.</summary>
+    /// <returns>Where the program is.</returns>
+    string FollowUpdate(string pin)
+    {
+        if (AppVersion.Find(pin) is not { } now) return pin;
+        queue.TryEnqueue(() => Guard(() =>
+        {
+            if (disposed || !model.MovePin(pin, now)) return;
+            preferences.SavePins(model.Pins);
+            Log.Write($"pin moved from {pin} to {now}");
+            Arrange();
+            RefreshPreview();
+        }));
+        return now;
     }
 
     /// <summary>Sizes, places and rebuilds the dock for the current items, monitor and scale.</summary>
@@ -387,7 +413,7 @@ sealed class DockWindow : IDisposable
             case ClickKind.Launch:
                 shell.Run(() =>
                 {
-                    try { Process.Start(new ProcessStartInfo(item.Target) { UseShellExecute = true })?.Dispose(); }
+                    try { Process.Start(new ProcessStartInfo(FollowUpdate(item.Target)) { UseShellExecute = true })?.Dispose(); }
                     catch (Win32Exception ex) { Log.Write($"could not start {item.Target}: {ex.Message}"); }
                 });
                 break;
