@@ -68,6 +68,8 @@ sealed class DockRenderer : IDisposable
 
     sealed record ItemVisuals(Place Place, SpriteVisual Icon, SpriteVisual Dot);
 
+    public const int SlideMs = 200;
+
     readonly Compositor compositor = new();
     readonly DesktopWindowTarget target;
     readonly ContainerVisual root, barLayer, itemLayer, labelLayer;
@@ -114,6 +116,21 @@ sealed class DockRenderer : IDisposable
         a.Duration = TimeSpan.FromMilliseconds(theme.AnimationMs);
         pointer.StartAnimation("Strength", a);
     }
+
+    /// <summary>Moves everything down by this much, or back with 0.</summary>
+    public void Slide(float down, bool animate)
+    {
+        root.IsVisible = true;
+        root.StopAnimation("Offset.Y");
+        if (!animate) { root.Offset = new(0, down, 0); return; }
+        using var a = compositor.CreateScalarKeyFrameAnimation();
+        a.InsertKeyFrame(1, down, compositor.CreateCubicBezierEasingFunction(new(0.2f, 0.7f), new(0.3f, 1)));
+        a.Duration = TimeSpan.FromMilliseconds(SlideMs);
+        root.StartAnimation("Offset.Y", a);
+    }
+
+    /// <summary>Stops drawing until the next Slide.</summary>
+    public void Rest() => root.IsVisible = false;
 
     public bool HasIcon(string target) => icons.ContainsKey(target);
 

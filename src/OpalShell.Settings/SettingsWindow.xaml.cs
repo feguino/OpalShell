@@ -117,6 +117,7 @@ public sealed partial class SettingsWindow : Window
             ThemeBox.SelectedIndex = themes.ToList().FindIndex(t => t.Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase));
             MatchBox.IsChecked = preferences.MatchWindows;
             IconsBox.IsChecked = preferences.IconSet;
+            HideBox.IsChecked = preferences.AutoHide;
             PreviewsBox.IsChecked = preferences.Previews;
             StartupBox.IsChecked = Startup.Enabled;
             foreach (var (measure, slider) in sliders) slider.Value = preferences.Theme.Get(measure);
@@ -157,6 +158,7 @@ public sealed partial class SettingsWindow : Window
 
     void MatchChanged(object sender, RoutedEventArgs e) => Set(MatchBox, preferences.SetMatchWindows);
     void IconsChanged(object sender, RoutedEventArgs e) => Set(IconsBox, preferences.SetIconSet);
+    void HideChanged(object sender, RoutedEventArgs e) => Set(HideBox, preferences.SetAutoHide);
     void PreviewsChanged(object sender, RoutedEventArgs e) => Set(PreviewsBox, preferences.SetPreviews);
     void StartupChanged(object sender, RoutedEventArgs e) => Set(StartupBox, Startup.Set);
 

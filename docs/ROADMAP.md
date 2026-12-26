@@ -94,7 +94,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Pin files and folders.** Keep documents, folders and web links on the Dock, not only apps, with **Add to Dock** in the right-click menu.
 - [x] **Drag files onto the Dock.** Drop files on an app to open them there. Drop apps, files, folders or web links between icons to pin them.
 - [x] **Add the Recycle Bin.** Shows whether it is empty, opens it, accepts dropped files, and asks before emptying. It is under **Add to Dock** in the right-click menu.
-- [ ] **Hide automatically.** Slide away when not in use and return when the pointer reaches the edge.
+- [x] **Hide automatically.** Slide away when not in use and return when the pointer rests at the edge. Off by default, in the right-click menu and Settings.
 - [ ] **Choose the position.** Bottom, left or right of the screen.
 - [ ] **Support several monitors.** Choose which screen has the Dock, or show it on all of them. Today it is always on the main one.
 - [ ] **Show badges.** Unread counts and progress, where Windows makes them available.

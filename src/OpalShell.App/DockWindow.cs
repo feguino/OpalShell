@@ -19,7 +19,7 @@ sealed class DockWindow : IDisposable
     /// <summary>A slider is moving in the Settings window: a Adjustable, and its value in thousandths. Not saved yet.</summary>
     public const uint TryOut = WM_APP + 3;
     const uint WM_APPBAR = WM_APP + 1, BinChanged = WM_APP + 4;
-    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4, BinTimer = 5;
+    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4, BinTimer = 5, HideTimer = 6, RevealTimer = 7;
 
     readonly WndProc proc; // kept alive while Windows holds the pointer
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -36,6 +36,7 @@ sealed class DockWindow : IDisposable
     readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
     DockGeometry geometry;
     RECT placed;
+    int edge; // the bottom of the usable screen, measured in the window
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<(string Pin, string App)> compared = []; // so each pair is looked into once
     PreviewWindow? preview;
@@ -43,6 +44,7 @@ sealed class DockWindow : IDisposable
     IconStyle iconStyle;
     string? pressed, hovered;
     POINT pressedAt;
+    bool tucked, approaching, menuOpen; // hidden at the edge; the pointer is at the edge
     bool dragging, dropping, hovering, refreshing, refreshAgain, trying, showingOff, disposed;
 
     Theme theme => preferences.Theme;
@@ -73,6 +75,7 @@ sealed class DockWindow : IDisposable
         watcher = new WindowWatcher();
         watcher.Changed += () => SetTimer(hwnd, RefreshTimer, 100, 0); // restarts while events keep coming
         Refresh();
+        HideSoon();
     }
 
     // ---------- items ----------
@@ -142,8 +145,12 @@ sealed class DockWindow : IDisposable
 
         int x = (info.Work.Left + info.Work.Right - geometry.Width) / 2;
         int y = info.Work.Bottom - (int)(theme.BottomMargin * scale) - (int)(geometry.BarTop + geometry.BarHeight);
-        placed = new RECT { Left = x, Top = y, Right = x + geometry.Width, Bottom = y + geometry.Height };
-        SetWindowPos(hwnd, -1, x, y, geometry.Width, geometry.Height, SWP_NOACTIVATE);
+        edge = info.Work.Bottom - y;
+        // To hide, the window reaches down to the edge, so the dock can slide out of sight there.
+        int height = preferences.AutoHide ? Math.Max(edge, geometry.Height) : geometry.Height;
+        placed = new RECT { Left = x, Top = y, Right = x + geometry.Width, Bottom = y + height };
+        SetWindowPos(hwnd, -1, x, y, geometry.Width, height, SWP_NOACTIVATE);
+        if (tucked) { renderer.Slide(HiddenBy, false); renderer.Rest(); }
         SetClickArea(hovering || showingOff);
 
         var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconSet, theme.IsDark);
@@ -272,6 +279,7 @@ sealed class DockWindow : IDisposable
     void PointerMoved(int x, int y)
     {
         if (dropping) return;
+        if (tucked) { Approach(); return; }
         if (dragging) { DragTo(x); return; }
         if (pressed != null && Math.Max(Math.Abs(x - pressedAt.X), Math.Abs(y - pressedAt.Y)) > 6 * geometry.Scale) { BeginDrag(x); return; }
         if (!InDock(x, y)) { if (pressed == null) PointerLeft(); return; }
@@ -294,9 +302,11 @@ sealed class DockWindow : IDisposable
     void PointerLeft()
     {
         if (dragging || dropping) return;
+        if (approaching) { approaching = false; KillTimer(hwnd, RevealTimer); }
         Hover(null);
         if (!hovering) return;
         hovering = false;
+        HideSoon();
         renderer.SetMagnified(false, Animations);
         SetTimer(hwnd, RestTimer, (uint)theme.AnimationMs + 30, 0); // keep the large icons visible until they have shrunk
     }
@@ -304,10 +314,65 @@ sealed class DockWindow : IDisposable
     /// <summary>Catches up with a pointer that stayed still while the dock changed under it.</summary>
     void FollowPointer()
     {
-        if (!hovering || dragging || dropping) return;
+        if (hovering && !dragging && !dropping) FindPointer();
+    }
+
+    void FindPointer()
+    {
         GetCursorPos(out POINT p);
         ScreenToClient(hwnd, ref p);
         PointerMoved(p.X, p.Y);
+    }
+
+    // ---------- hiding ----------
+
+    /// <summary>How far down the dock goes to be out of sight.</summary>
+    float HiddenBy => placed.Bottom - placed.Top - geometry.BarTop;
+
+    void HideSoon()
+    {
+        if (preferences.AutoHide && !tucked) SetTimer(hwnd, HideTimer, 600, 0);
+    }
+
+    /// <summary>Hides the dock if it is not in use. While something is open or being dragged, the timer asks again.</summary>
+    void TryHide()
+    {
+        if (!preferences.AutoHide || hovering || tucked) { KillTimer(hwnd, HideTimer); return; } // PointerLeft starts it again
+        if (dragging || dropping || showingOff || menuOpen || pressed != null || preview != null) return;
+        KillTimer(hwnd, HideTimer);
+        tucked = true;
+        renderer.HideLabel();
+        renderer.Slide(HiddenBy, Animations);
+        SetTimer(hwnd, RestTimer, DockRenderer.SlideMs + 30, 0);
+    }
+
+    /// <summary>The pointer is at the edge. It has to stay a moment, so passing by does nothing.</summary>
+    void Approach()
+    {
+        if (approaching) return;
+        approaching = true;
+        TrackLeaving();
+        SetTimer(hwnd, RevealTimer, 80, 0);
+    }
+
+    void Reveal()
+    {
+        KillTimer(hwnd, RevealTimer);
+        approaching = false;
+        if (!tucked) return;
+        tucked = false;
+        KillTimer(hwnd, RestTimer);
+        SetClickArea(hovering || showingOff);
+        renderer.Slide(0, Animations);
+        HideSoon();
+    }
+
+    /// <summary>The dock has finished shrinking or sliding away.</summary>
+    void Rested()
+    {
+        KillTimer(hwnd, RestTimer);
+        SetClickArea(hovering || showingOff);
+        if (tucked) renderer.Rest();
     }
 
     void Hover(string? target)
@@ -432,6 +497,7 @@ sealed class DockWindow : IDisposable
         POINT p = screen;
         ScreenToClient(hwnd, ref p);
         if (!InDock(p.X, p.Y)) { DropLeave(); return DropKind.None; }
+        Reveal();
         if (!dropping)
         {
             ClosePreview();
@@ -517,8 +583,10 @@ sealed class DockWindow : IDisposable
     void SetClickArea(bool whole)
     {
         DockGeometry g = geometry;
-        nint region = whole ? CreateRectRgn(0, 0, g.Width, g.Height)
-            : CreateRectRgn((int)g.BarLeft - 1, (int)g.BarTop - 1, (int)MathF.Ceiling(g.BarRight) + 1, g.Height);
+        int height = placed.Bottom - placed.Top, left = (int)g.BarLeft - 1, right = (int)MathF.Ceiling(g.BarRight) + 1;
+        nint region = tucked ? CreateRectRgn(left, edge - Math.Max(2, (int)(4 * g.Scale)), right, height) // a strip along the edge
+            : whole ? CreateRectRgn(0, 0, g.Width, height)
+            : CreateRectRgn(left, (int)g.BarTop - 1, right, height);
         SetWindowRgn(hwnd, region, false); // Windows owns the region from here
     }
 
@@ -555,6 +623,7 @@ sealed class DockWindow : IDisposable
     void ShowMenu(string? target)
     {
         ClosePreview();
+        Reveal();
         bool pinned = target != null && model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
         nint menu = CreatePopupMenu();
         if (target != null)
@@ -582,6 +651,7 @@ sealed class DockWindow : IDisposable
         AppendMenuW(menu, 0x10, themeMenu, "Theme");
         AppendMenuW(menu, 0x10, profileMenu, "Profile");
         if (icons.Any) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, "OpalShell icons");
+        AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, "Hide automatically");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         bool startup = Startup.Enabled;
         AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
@@ -590,7 +660,9 @@ sealed class DockWindow : IDisposable
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
         GetCursorPos(out POINT p);
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
+        menuOpen = true;
         int chosen = TrackPopupMenu(menu, 0x100 | 0x20, p.X, p.Y, 0, hwnd, 0); // return the choice, open upwards
+        menuOpen = false;
         DestroyMenu(menu);
         if (chosen == 1) DestroyWindow(hwnd);
         if (chosen == 3) { Startup.Set(!startup); Log.Write($"start with Windows: {!startup}"); }
@@ -598,6 +670,11 @@ sealed class DockWindow : IDisposable
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
+        if (chosen == 17)
+        {
+            preferences.SetAutoHide(!preferences.AutoHide);
+            UsePreferences();
+        }
         if (chosen == 11) SettingsProcess.Open(preferences.Folder);
         if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, "Add a file to the Dock"));
         if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, "Add a folder to the Dock"));
@@ -650,6 +727,8 @@ sealed class DockWindow : IDisposable
         EndDrag(false);
         ClosePreview();
         renderer.SetTheme(theme);
+        Reveal();
+        HideSoon(); // starts again with every value
         Arrange(keepIcons: true);
         if (!showingOff) return;
         renderer.MovePointer(geometry.Width / 2f);
@@ -670,7 +749,9 @@ sealed class DockWindow : IDisposable
     void UsePreferences()
     {
         renderer.SetTheme(theme);
+        Reveal(); // shows what has changed
         Arrange();
+        HideSoon();
     }
 
     void ReloadPreferences()
@@ -752,7 +833,9 @@ sealed class DockWindow : IDisposable
                 case WM_CAPTURECHANGED: pressed = dragging ? pressed : null; EndDrag(false); break; // something else took the pointer
                 case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y)); break;
                 case WM_TIMER when w == RefreshTimer: KillTimer(hwnd, RefreshTimer); Refresh(); break;
-                case WM_TIMER when w == RestTimer: KillTimer(hwnd, RestTimer); SetClickArea(hovering || showingOff); break;
+                case WM_TIMER when w == RestTimer: Rested(); break;
+                case WM_TIMER when w == HideTimer: TryHide(); break;
+                case WM_TIMER when w == RevealTimer: Reveal(); FindPointer(); break;
                 case BinChanged: SetTimer(hwnd, BinTimer, 300, 0); break; // several come for one change
                 case WM_TIMER when w == BinTimer:
                     KillTimer(hwnd, BinTimer);
@@ -782,7 +865,7 @@ sealed class DockWindow : IDisposable
         return handled ? result : DefWindowProcW(h, message, w, l);
     }
 
-    string? ItemAt(int x, int y) => InDock(x, y) && geometry.Layout.HitTest(x - geometry.BarLeft) is >= 0 and var i ? model.Items[i].Target : null;
+    string? ItemAt(int x, int y) => !tucked && InDock(x, y) && geometry.Layout.HitTest(x - geometry.BarLeft) is >= 0 and var i ? model.Items[i].Target : null;
 
     bool later;
     void Later(Action action)

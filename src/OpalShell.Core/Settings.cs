@@ -30,6 +30,8 @@ public sealed record Settings
     public bool IconSet { get; init; } = true;
     /// <summary>Show an app's windows when the pointer rests on it.</summary>
     public bool Previews { get; init; } = true;
+    /// <summary>Slide the dock away while it is not in use.</summary>
+    public bool AutoHide { get; init; }
     /// <summary>Pictures chosen for single apps: the app, written like a pin, and a file name in "chosen-icons".</summary>
     public IReadOnlyDictionary<string, string> Icons { get; init; } = new Dictionary<string, string>();
     /// <summary>Paths of programs, files or folders (environment variables allowed), web links, or "shell:AppsFolder\{app id}".</summary>

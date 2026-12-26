@@ -10,6 +10,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Click to open an app, bring it to the front, minimise it, or go to its next window
 - Magnification drawn by the Windows compositor
 - Hides while a full-screen app is open
+- **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the bottom edge, just above the taskbar if you have one there, to bring it back
 - Drag to reorder. Drag a running app across the separator to pin it
 - Right-click an app to pin or unpin it
 - **Start with Windows**, in the right-click menu (off by default)

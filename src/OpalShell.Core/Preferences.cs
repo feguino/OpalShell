@@ -24,6 +24,7 @@ public sealed class Preferences
     /// <summary>The theme follows Windows' light or dark mode.</summary>
     public bool MatchWindows { get; private set; }
     public bool Previews { get; private set; }
+    public bool AutoHide { get; private set; }
     public bool IconSet { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
@@ -49,7 +50,7 @@ public sealed class Preferences
         Settings settings = Settings.Load(file, log);
         chosenIcons.Clear();
         Remember(settings.Pins);
-        (Previews, IconSet) = (settings.Previews, settings.IconSet);
+        (Previews, AutoHide, IconSet) = (settings.Previews, settings.AutoHide, settings.IconSet);
         foreach (var (app, name) in settings.Icons)
             if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
         ThemeId = settings.Theme;
@@ -162,6 +163,12 @@ public sealed class Preferences
     {
         Previews = on;
         Save(s => s with { Previews = on });
+    }
+
+    public void SetAutoHide(bool on)
+    {
+        AutoHide = on;
+        Save(s => s with { AutoHide = on });
     }
 
     public void Export(string path) => File.WriteAllText(path, Profile.Create(Written, Theme).ToJson());
