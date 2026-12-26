@@ -18,24 +18,31 @@ sealed class LauncherWindow : IReadable
     readonly nint hwnd;
     readonly Theme theme;
     readonly Screen screen;
+    readonly Func<InstalledApp, bool> isPinned;
+    readonly DropTarget? drops;
     readonly nint cameFrom = GetForegroundWindow();
     LauncherLayout layout = LauncherLayout.Create(0, default, 1);
     LauncherRenderer? renderer;
     IReadOnlyList<InstalledApp> apps = []; // those that are shown
     Func<string, IReadOnlyList<InstalledApp>> find = _ => [];
+    Func<string, IconImage?> picture = _ => null;
     string query = "", empty = "";
     char half; // the first part of a character that comes in two
     int selected = -1, scroll, wheel;
     POINT pointer; // where it was when the panel last changed under it
+    InstalledApp? pressed; // the left button went down on it
+    POINT pressedAt;
     object? access;
     bool closed;
 
     public event Action<InstalledApp>? Chosen;
+    /// <summary>To be pinned, or unpinned.</summary>
+    public event Action<InstalledApp, bool>? PinChosen;
     public event Action? Closed;
 
-    public LauncherWindow(Theme theme, Screen screen)
+    public LauncherWindow(Theme theme, Screen screen, Func<InstalledApp, bool> isPinned)
     {
-        (this.theme, this.screen) = (theme, screen);
+        (this.theme, this.screen, this.isPinned) = (theme, screen, isPinned);
         nint instance = GetModuleHandleW(null);
         if (!registered)
         {
@@ -47,6 +54,9 @@ sealed class LauncherWindow : IReadable
         hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, Caption, WS_POPUP, screen.Work.X, screen.Work.Y, 1, 1, 0, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
+        // Nothing can be dropped here. This only keeps the dragged icon visible above the panel.
+        try { drops = new DropTarget(hwnd, (_, _) => DropKind.None, (_, _) => { }, () => { }, Log.Error); }
+        catch (COMException ex) { Log.Error(ex); }
     }
 
     public double Scale => GetDpiForWindow(hwnd) / 96.0; // that of the screen it is on
@@ -57,7 +67,7 @@ sealed class LauncherWindow : IReadable
     /// <param name="empty">Shown if there are no apps at all.</param>
     public void Show(Func<string, IReadOnlyList<InstalledApp>> find, Func<string, IconImage?> picture, string empty, bool animate)
     {
-        (this.find, this.empty) = (find, empty);
+        (this.find, this.picture, this.empty) = (find, picture, empty);
         string? target = Focused;
         bool first = renderer == null;
         renderer?.Dispose();
@@ -109,6 +119,7 @@ sealed class LauncherWindow : IReadable
         back &= GetForegroundWindow() == hwnd;
         renderer?.Dispose();
         if (current == this) current = null;
+        drops?.Dispose();
         DestroyWindow(hwnd);
         if (back && cameFrom != 0) SetForegroundWindow(cameFrom);
         Closed?.Invoke();
@@ -148,6 +159,53 @@ sealed class LauncherWindow : IReadable
         if (index >= 0 && index < apps.Count) Chosen?.Invoke(apps[index]);
     }
 
+    void Press(int x, int y)
+    {
+        pressed = layout.At(x, y, scroll) is >= 0 and var at ? apps[at] : null;
+        pressedAt = new POINT { X = x, Y = y };
+        if (pressed != null) SetCapture(hwnd); // so a quick drag out of the panel is noticed
+    }
+
+    void Release(int x, int y)
+    {
+        if (pressed is not { } app) return;
+        pressed = null;
+        ReleaseCapture();
+        if (layout.At(x, y, scroll) is >= 0 and var at && apps[at].Target == app.Target) Choose(at);
+    }
+
+    /// <summary>Drags the pressed app, to the dock or anywhere else that takes one. The panel stays open for the next.</summary>
+    void Drag()
+    {
+        InstalledApp app = pressed!;
+        pressed = null;
+        ReleaseCapture();
+        AppDrag.Run(hwnd, app.Target, picture(app.Target));
+        GetCursorPos(out pointer);
+    }
+
+    /// <param name="keys">Opened from the keyboard, so it goes below the app instead of at the pointer.</param>
+    void ShowMenu(int index, bool keys)
+    {
+        if (index < 0 || index >= apps.Count || pressed != null) return;
+        InstalledApp app = apps[index]; // the list can change while the menu is open
+        Select(index, false);
+        bool pinned = isPinned(app);
+        GetCursorPos(out POINT at);
+        if (keys && Bounds(index) is var b) at = new POINT { X = b.X + b.Width / 2, Y = b.Y + b.Height / 2 };
+        nint menu = CreatePopupMenu();
+        AppendMenuW(menu, 0, 1, "Open");
+        AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
+        int chosen = TrackPopupMenu(menu, 0x100, at.X, at.Y, 0, hwnd, 0); // return the choice
+        DestroyMenu(menu);
+        if (closed) return;
+        GetCursorPos(out pointer);
+        if (chosen == 1) Chosen?.Invoke(app);
+        if (chosen != 2) return;
+        PinChosen?.Invoke(app, !pinned);
+        if (access != null) ScreenReader.Say(access, pinned ? "Unpinned from Dock" : "Pinned to Dock");
+    }
+
     /// <returns>False if the key means nothing here.</returns>
     bool KeyPressed(int key)
     {
@@ -178,6 +236,11 @@ sealed class LauncherWindow : IReadable
 
     void PointerMoved(int x, int y)
     {
+        if (pressed != null)
+        {
+            if (Math.Max(Math.Abs(x - pressedAt.X), Math.Abs(y - pressedAt.Y)) > 6 * layout.Scale) Drag();
+            return;
+        }
         GetCursorPos(out POINT now);
         if ((now.X, now.Y) == (pointer.X, pointer.Y)) return; // the apps moved, not the pointer
         if (layout.At(x, y, scroll) is >= 0 and var at) Select(at, false, reveal: false);
@@ -212,7 +275,11 @@ sealed class LauncherWindow : IReadable
         switch (message)
         {
             case WM_MOUSEMOVE: PointerMoved(x, y); return 0;
-            case WM_LBUTTONUP: Choose(layout.At(x, y, scroll)); return 0;
+            case WM_LBUTTONDOWN: Press(x, y); return 0;
+            case WM_LBUTTONUP: Release(x, y); return 0;
+            case WM_CAPTURECHANGED: pressed = null; return 0; // something else took the pointer
+            case WM_RBUTTONUP: ShowMenu(layout.At(x, y, scroll), keys: false); return 0;
+            case WM_CONTEXTMENU: ShowMenu(selected, keys: true); return 0; // the menu key, or Shift+F10
             case WM_MOUSEWHEEL:
                 wheel += (short)((w >> 16) & 0xFFFF) * layout.CellHeight; // a notch, 120, is one line
                 ScrollTo(scroll - wheel / 120, Math.Abs(wheel) >= 120 * layout.CellHeight);

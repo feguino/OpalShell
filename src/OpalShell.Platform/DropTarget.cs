@@ -19,7 +19,7 @@ public sealed class DropTarget : IDisposable
     public DropTarget(nint hwnd, Func<IReadOnlyList<string>, POINT, DropKind> over, Action<IReadOnlyList<string>, POINT> drop, Action leave, Action<Exception> failed)
     {
         this.hwnd = hwnd;
-        receiver = new Receiver(over, drop, leave, failed);
+        receiver = new Receiver(hwnd, over, drop, leave, failed);
         Marshal.ThrowExceptionForHR(OleInitialize(0)); // for the life of the thread
         Marshal.ThrowExceptionForHR(RegisterDragDrop(hwnd, receiver));
     }
@@ -95,30 +95,54 @@ public sealed class DropTarget : IDisposable
         finally { ReleaseStgMedium(ref medium); }
     }
 
-    sealed class Receiver(Func<IReadOnlyList<string>, POINT, DropKind> over, Action<IReadOnlyList<string>, POINT> drop, Action leave, Action<Exception> failed) : IDropTarget
+    sealed class Receiver(nint hwnd, Func<IReadOnlyList<string>, POINT, DropKind> over, Action<IReadOnlyList<string>, POINT> drop, Action leave, Action<Exception> failed) : IDropTarget
     {
         IReadOnlyList<string> items = [];
+        AppDrag.IDropTargetHelper? picture; // draws what is dragged, during a drag
 
         int IDropTarget.DragEnter(IDataObject data, uint keys, POINT at, ref uint effect)
         {
             items = [];
             Guard(() => items = Read(data));
-            return ((IDropTarget)this).DragOver(keys, at, ref effect);
+            uint shown = effect = Allowed(at, effect);
+            Guard(() => (picture ??= (AppDrag.IDropTargetHelper)new AppDrag.DragHelper()).DragEnter(hwnd, data, at, shown));
+            return 0;
         }
 
         int IDropTarget.DragOver(uint keys, POINT at, ref uint effect)
         {
-            var kind = DropKind.None;
-            if (items.Count > 0) Guard(() => kind = over(items, at));
-            effect = Effect(kind, effect);
+            effect = Allowed(at, effect);
+            picture?.DragOver(at, effect);
             return 0;
         }
 
-        int IDropTarget.DragLeave() { items = []; Guard(leave); return 0; }
+        uint Allowed(POINT at, uint offered)
+        {
+            var kind = DropKind.None;
+            if (items.Count > 0) Guard(() => kind = over(items, at));
+            return Effect(kind, offered);
+        }
+
+        int IDropTarget.DragLeave()
+        {
+            items = [];
+            picture?.DragLeave();
+            Forget();
+            Guard(leave);
+            return 0;
+        }
+
+        void Forget()
+        {
+            if (picture != null) Marshal.ReleaseComObject(picture);
+            picture = null;
+        }
 
         int IDropTarget.Drop(IDataObject data, uint keys, POINT at, ref uint effect)
         {
             uint offered = effect;
+            picture?.Drop(data, at, effect); // first, so it is gone before any question appears
+            Forget();
             var kind = DropKind.None;
             if (items.Count > 0) Guard(() => { kind = over(items, at); if (Effect(kind, offered) != 0) drop(items, at); });
             // For the bin, "none" tells the source that the files are taken care of, so it doesn't delete them itself.

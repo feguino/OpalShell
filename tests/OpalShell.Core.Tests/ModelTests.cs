@@ -129,6 +129,19 @@ public class ModelTests
     }
 
     [Theory]
+    [InlineData("shell:AppsFolder\\Code", null, "SHELL:AppsFolder\\code")] // exactly this one
+    [InlineData("shell:AppsFolder\\Other", Code, "SHELL:AppsFolder\\code")] // another entry for the same program
+    [InlineData("shell:AppsFolder\\Chat", @"C:\Chat\app-2.0\chat.exe", @"C:\Chat\app-1.0\chat.exe")] // pinned as its program, in an older version
+    [InlineData("shell:AppsFolder\\Other", null, null)]
+    [InlineData("shell:AppsFolder\\Other", @"C:\other.exe", null)]
+    public void Finds_the_pin_of_an_app_under_its_other_names(string target, string? program, string? pin)
+    {
+        var model = new DockModel([@"C:\Chat\app-1.0\chat.exe", "SHELL:AppsFolder\\code"]);
+        model.SetProgram("shell:AppsFolder\\code", Code);
+        Assert.Equal(pin, model.PinOf(target, program));
+    }
+
+    [Theory]
     [InlineData(Code, null, true)]
     [InlineData(Code, "", true)]
     [InlineData(Code, "--source-shortcut-location=start-menu", true)]

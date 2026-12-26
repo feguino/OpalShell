@@ -22,8 +22,7 @@ public static class TextImage
             size = new RECT { Right = maxWidth };
             DrawTextW(dc, text, text.Length, ref size, format | 0x400); // DT_CALCRECT
             int width = Math.Clamp(size.Right, 1, maxWidth), height = Math.Clamp(size.Bottom, 1, most);
-            var info = new BITMAPINFOHEADER { Size = 40, Width = width, Height = -height, Planes = 1, BitCount = 32 };
-            bitmap = CreateDIBSection(dc, ref info, 0, out nint bits, 0, 0);
+            bitmap = Bitmap(width, height, out nint bits);
             if (bitmap == 0) throw new InvalidOperationException("No memory for a label.");
             oldBitmap = SelectObject(dc, bitmap);
             SetTextColor(dc, 0xFFFFFF);
@@ -53,6 +52,13 @@ public static class TextImage
             DeleteObject(font);
             DeleteDC(dc);
         }
+    }
+
+    /// <summary>An empty bitmap with 4 bytes for each pixel, from the top line down, or 0. Delete it afterwards.</summary>
+    internal static nint Bitmap(int width, int height, out nint bits)
+    {
+        var info = new BITMAPINFOHEADER { Size = 40, Width = width, Height = -height, Planes = 1, BitCount = 32 };
+        return CreateDIBSection(0, ref info, 0, out bits, 0, 0);
     }
 
     [StructLayout(LayoutKind.Sequential)]

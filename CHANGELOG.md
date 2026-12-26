@@ -29,6 +29,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Hide the Windows taskbar, off by default. It comes back when OpalShell closes, crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` brings it back by hand.
 - App launcher: all your installed apps in one panel, opened from a Dock button (**Add to Dock > App launcher**) or a shortcut chosen in Settings. Off until you add one of them.
 - Search in the launcher as you type. It forgives small typing mistakes and puts the apps you open often first.
+- Pin from the launcher: drag an app to the Dock, or right-click it to pin or unpin it.
+- What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
 - Match Windows: the theme can follow Windows' light and dark mode.

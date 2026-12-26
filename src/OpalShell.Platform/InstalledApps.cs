@@ -111,7 +111,8 @@ public sealed class InstalledApps : IDisposable
             var item = (ShellName.IShellItem)entry;
             if (ShellName.Name(item, 0x80028000) is not { Length: > 0 } id || ShellName.Name(item, 0)?.Trim() is not { Length: > 0 } name) continue;
             var (opens, arguments) = ShellProgram.Link(entry);
-            if (InstalledApp.IsApp(id, opens, arguments)) found.Add(new(AppWindows.AppsFolder + id, name));
+            string target = AppWindows.AppsFolder + id;
+            if (InstalledApp.IsApp(id, opens, arguments)) found.Add(new(target, name, ShellProgram.Of(target, opens, arguments)));
         }
         return InstalledApp.Sort(found);
     }

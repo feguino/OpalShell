@@ -39,7 +39,7 @@ sealed class AppLauncher : IDisposable
     public void Toggle(Screen screen)
     {
         if (window != null) { window.Close(true); return; }
-        window = new LauncherWindow(docks.Theme, screen);
+        window = new LauncherWindow(docks.Theme, screen, docks.IsPinned);
         window.Closed += () => window = null;
         window.Chosen += app =>
         {
@@ -47,6 +47,7 @@ sealed class AppLauncher : IDisposable
             docks.Open(app);
             worker.Run(use.Add(app.Target, Today));
         };
+        window.PinChosen += docks.SetPin;
         UseStyle(window.Scale);
         LoadPictures();
         Show();

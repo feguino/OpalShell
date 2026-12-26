@@ -4,6 +4,9 @@ namespace OpalShell.Platform;
 
 static class ShellItems
 {
+    /// <summary>Asks BindToHandler for what a drag or an app takes.</summary>
+    public static readonly Guid DataObject = new("B8C0BD9F-ED24-455C-83E6-D5390C4FE8C4"); // BHID_DataObject
+
     /// <summary>A list of files for Windows' own functions. Release it afterwards.</summary>
     public static IShellItemArray Of(IReadOnlyList<string> files)
     {

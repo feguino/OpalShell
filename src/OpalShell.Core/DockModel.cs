@@ -136,6 +136,11 @@ public sealed class DockModel(IEnumerable<string> pins)
     /// <summary>The program behind a Start menu target, if known.</summary>
     public string? ProgramOf(string target) => programs.GetValueOrDefault(target);
 
+    /// <summary>The pin for this app, also if it was pinned as its program or from another place. Null if there is none.</summary>
+    /// <param name="program">The program it starts, if known.</param>
+    public string? PinOf(string target, string? program) => pins.Find(p => Same.Equals(p, target))
+        ?? (program == null ? null : pins.Find(p => AppVersion.SameInstall.Equals(programs.GetValueOrDefault(p, p), program)));
+
     /// <summary>A running app stays in the dock, after the separator, until it closes.</summary>
     public void Unpin(string target)
     {

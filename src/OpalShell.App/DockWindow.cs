@@ -863,6 +863,18 @@ sealed class DockWindow : IDisposable, IReadable
         SavePins();
     }
 
+    public bool HasPin(InstalledApp app) => model.PinOf(app.Target, app.Program) != null;
+
+    /// <summary>Pins an app after the others, or unpins it.</summary>
+    public void SetPin(InstalledApp app, bool pinned)
+    {
+        if (disposed || dragging || HasPin(app) == pinned) return;
+        if (app.Program != null) model.SetProgram(app.Target, app.Program); // so that its windows join at once
+        if (pinned) model.Pin(app.Target); else model.Unpin(model.PinOf(app.Target, app.Program)!);
+        Arrange();
+        SavePins();
+    }
+
     void Add(Func<string?> choose) => WithFile(() =>
     {
         if (choose() is not { } target || disposed) return;

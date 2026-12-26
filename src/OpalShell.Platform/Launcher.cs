@@ -41,7 +41,7 @@ public static class Launcher
                 ShellItems.IShellItemArray items = ShellItems.Of(files);
                 try
                 {
-                    Marshal.ThrowExceptionForHR(items.BindToHandler(0, new("B8C0BD9F-ED24-455C-83E6-D5390C4FE8C4"), typeof(IDataObject).GUID, out object data)); // BHID_DataObject
+                    Marshal.ThrowExceptionForHR(items.BindToHandler(0, ShellItems.DataObject, typeof(IDataObject).GUID, out object data));
                     Marshal.ThrowExceptionForHR(handler.Invoke((IDataObject)data));
                     return;
                 }

@@ -182,6 +182,14 @@ sealed class DockGroup : IDisposable
         if (docks.Count > 0) docks[0].Start(app.Name, () => Platform.Launcher.Open(app.Target));
     }
 
+    public bool IsPinned(InstalledApp app) => docks.Count > 0 && docks[0].HasPin(app);
+
+    /// <summary>Pins an app, or unpins it, on every dock.</summary>
+    public void SetPin(InstalledApp app, bool pinned)
+    {
+        if (docks.Count > 0) docks[0].SetPin(app, pinned);
+    }
+
     /// <summary>The user has chosen another icon for these.</summary>
     public void ReloadIcons(IReadOnlyList<string> targets)
     {

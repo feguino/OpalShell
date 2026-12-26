@@ -12,14 +12,18 @@ public static class ShellProgram
     public static string? Of(string target)
     {
         if (!target.StartsWith(AppWindows.AppsFolder, StringComparison.OrdinalIgnoreCase) && !target.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return null;
-        // File Explorer's entry names a shell folder instead of its program.
-        if (target.Equals(AppWindows.AppsFolder + "Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase))
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
         Guid iid = typeof(IShellItem2).GUID;
         if (SHCreateItemFromParsingName(target, 0, iid, out IShellItem2? item) != 0 || item == null) return null;
-        try { return StartLink.Program(Text(item, LinkTarget), Text(item, LinkArguments)); }
+        try { return Of(target, Text(item, LinkTarget), Text(item, LinkArguments)); }
         finally { Marshal.ReleaseComObject(item); }
     }
+
+    /// <summary>The same, when what the entry opens is known already.</summary>
+    internal static string? Of(string target, string? opens, string? arguments) =>
+        // File Explorer's entry names a shell folder instead of its program.
+        target.Equals(AppWindows.AppsFolder + "Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")
+            : StartLink.Program(opens, arguments);
 
     /// <summary>What a Start menu entry opens, and with which arguments. Nothing for a Store app.</summary>
     internal static (string? Opens, string? Arguments) Link(object item) =>
