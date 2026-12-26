@@ -69,6 +69,19 @@ public sealed class DockLayout
         return i >= 0 && Math.Abs(x - Slots[i].Center) <= Slots[i].Width / 2 ? i : -1;
     }
 
+    /// <summary>Where something dragged onto the dock would go.</summary>
+    /// <param name="opens">Whether an item can take it. If so, the middle of its icon does; the edges are for pinning beside it.</param>
+    /// <returns>The item to open it with, or -1; then Insert is its place among the pins.</returns>
+    public (int Item, int Insert) Drop(double x, int pinned, Func<int, bool> opens)
+    {
+        int i = HitTest(x);
+        if (i >= 0 && Math.Abs(x - Slots[i].Center) <= iconSize * 0.35 && opens(i)) return (i, -1);
+        return (-1, Slots.Take(pinned).Count(s => s.Center < x));
+    }
+
+    /// <summary>The point between two items, before the one at this index.</summary>
+    public double Before(int index) => padding + index * (iconSize + spacing);
+
     /// <summary>Index of the closest item, or -1 when there are none.</summary>
     public int Nearest(double x)
     {

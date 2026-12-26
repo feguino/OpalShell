@@ -8,10 +8,10 @@ public static class ShellProgram
     static readonly PropertyKey LinkTarget = new() { Format = new("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), Id = 2 };      // System.Link.TargetParsingPath
     static readonly PropertyKey LinkArguments = new() { Format = new("436F2667-14E2-4FEB-B30A-146C53B5B674"), Id = 100 }; // System.Link.Arguments
 
-    /// <summary>The program a desktop app's Start menu entry starts, or null for any other target. Slow: call it from ShellWorker.</summary>
+    /// <summary>The program a desktop app's Start menu entry or shortcut file starts, or null for any other target. Slow: call it from ShellWorker.</summary>
     public static string? Of(string target)
     {
-        if (!target.StartsWith(AppWindows.AppsFolder, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!target.StartsWith(AppWindows.AppsFolder, StringComparison.OrdinalIgnoreCase) && !target.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return null;
         // File Explorer's entry names a shell folder instead of its program.
         if (target.Equals(AppWindows.AppsFolder + "Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase))
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");

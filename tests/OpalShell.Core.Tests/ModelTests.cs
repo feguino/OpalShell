@@ -93,6 +93,41 @@ public class ModelTests
         Assert.Equal($"*a: *{CodePin}:1", Show(m));
     }
 
+    [Fact]
+    public void Dropped_things_are_pinned_where_they_land()
+    {
+        var m = new DockModel(["a", CodePin, "b"]);
+        m.Update([new(1, "x")], 1);
+        m.PinAt(1, ["n1", "n2", "N1"]);
+        Assert.Equal(["a", "n1", "n2", CodePin, "b"], m.Pins);
+        m.PinAt(5, ["a"]); // already pinned: moves
+        Assert.Equal(["n1", "n2", CodePin, "b", "a"], m.Pins);
+        m.PinAt(0, ["x"]); // was running unpinned
+        Assert.Equal("*x:1", Show(m).Split(' ')[0]);
+        Assert.Equal(m.Pins.Count, m.Items.Count);
+        m.SetProgram(CodePin, Code);
+        m.PinAt(0, [Code]); // the same app under its other name
+        Assert.Equal([CodePin, "x", "n1", "n2", "b", "a"], m.Pins);
+        m.BeginDrag("a");
+        m.PinAt(0, ["z"]);
+        Assert.DoesNotContain("z", m.Pins);
+    }
+
+    [Theory]
+    [InlineData(38, 0, -1)]  // the middle of the first icon
+    [InlineData(95, -1, 2)]  // the middle of one that opens nothing, just right of its centre
+    [InlineData(92, -1, 1)]
+    [InlineData(66, -1, 1)]  // between two
+    [InlineData(-5, -1, 0)]
+    [InlineData(999, -1, 2)] // after the running apps: still last among the pins
+    [InlineData(160, 2, -1)] // a running app
+    public void Drops_open_on_an_icon_and_pin_beside_it(double x, int item, int insert)
+    {
+        var layout = new DockLayout(2, 1, 46, 10, 10); // centres 38, 94 and 160
+        Assert.Equal((item, insert), layout.Drop(x, 2, i => i != 1));
+        Assert.Equal(66, layout.Before(1));
+    }
+
     [Theory]
     [InlineData(Code, null, true)]
     [InlineData(Code, "", true)]

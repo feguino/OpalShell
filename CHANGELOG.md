@@ -14,6 +14,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - An app pinned from the Start menu keeps one icon while it runs.
 - Pins follow apps that move to a new folder with each version, such as Discord, Slack and GitHub Desktop.
 - Pin files, folders and web links with **Add to Dock** in the right-click menu.
+- Drop files on an app to open them with it, or drop apps, files, folders and web links between icons to pin them.
 - A message says why when something on the Dock can't be opened.
 - App names above the icon under the pointer.
 - The Dock hides while a full-screen app is open.

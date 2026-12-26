@@ -6,6 +6,7 @@ using OpalShell.Core;
 using OpalShell.Platform;
 using Windows.System;
 using static OpalShell.Platform.Native;
+using Launcher = OpalShell.Platform.Launcher; // Windows.System has one too
 
 namespace OpalShell.App;
 
@@ -27,6 +28,7 @@ sealed class DockWindow : IDisposable
     readonly DockModel model;
     readonly DockRenderer renderer;
     readonly WindowWatcher watcher;
+    readonly DropTarget? drops;
     readonly nint hwnd;
     readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
     DockGeometry geometry;
@@ -38,7 +40,7 @@ sealed class DockWindow : IDisposable
     IconStyle iconStyle;
     string? pressed, hovered;
     POINT pressedAt;
-    bool dragging, hovering, refreshing, refreshAgain, trying, showingOff, disposed;
+    bool dragging, dropping, hovering, refreshing, refreshAgain, trying, showingOff, disposed;
 
     Theme theme => preferences.Theme;
 
@@ -63,6 +65,8 @@ sealed class DockWindow : IDisposable
         model.Update([], 0);
         Arrange();
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        try { drops = new DropTarget(hwnd, DropOver, Drop, DropLeave, Log.Error); }
+        catch (COMException ex) { Log.Error(ex); } // the rest of the dock works without it
         watcher = new WindowWatcher();
         watcher.Changed += () => SetTimer(hwnd, RefreshTimer, 100, 0); // restarts while events keep coming
         Refresh();
@@ -235,6 +239,7 @@ sealed class DockWindow : IDisposable
 
     void PointerMoved(int x, int y)
     {
+        if (dropping) return;
         if (dragging) { DragTo(x); return; }
         if (pressed != null && Math.Max(Math.Abs(x - pressedAt.X), Math.Abs(y - pressedAt.Y)) > 6 * geometry.Scale) { BeginDrag(x); return; }
         if (!InDock(x, y)) { if (pressed == null) PointerLeft(); return; }
@@ -256,7 +261,7 @@ sealed class DockWindow : IDisposable
 
     void PointerLeft()
     {
-        if (dragging) return;
+        if (dragging || dropping) return;
         Hover(null);
         if (!hovering) return;
         hovering = false;
@@ -267,7 +272,7 @@ sealed class DockWindow : IDisposable
     /// <summary>Catches up with a pointer that stayed still while the dock changed under it.</summary>
     void FollowPointer()
     {
-        if (!hovering || dragging) return;
+        if (!hovering || dragging || dropping) return;
         GetCursorPos(out POINT p);
         ScreenToClient(hwnd, ref p);
         PointerMoved(p.X, p.Y);
@@ -387,6 +392,80 @@ sealed class DockWindow : IDisposable
         Refresh(); // windows may have opened or closed meanwhile
     }
 
+    // ---------- files and apps dragged from other programs ----------
+
+    DropKind DropOver(IReadOnlyList<string> targets, POINT screen)
+    {
+        if (disposed || dragging) return DropKind.None;
+        POINT p = screen;
+        ScreenToClient(hwnd, ref p);
+        if (!InDock(p.X, p.Y)) { DropLeave(); return DropKind.None; }
+        if (!dropping)
+        {
+            ClosePreview();
+            Hover(null);
+            dropping = true;
+        }
+        renderer.MovePointer(p.X);
+        if (!hovering)
+        {
+            hovering = true;
+            KillTimer(hwnd, RestTimer);
+            SetClickArea(true);
+            renderer.SetMagnified(true, Animations);
+        }
+        var (item, insert) = DropPlace(targets, p.X);
+        renderer.ShowInsertion(item >= 0 ? null : geometry.BarLeft + (float)geometry.Layout.Before(insert));
+        if (item < 0) { renderer.HideLabel(); return DropKind.Pin; }
+        string target = model.Items[item].Target;
+        renderer.ShowLabel(target, $"Open with {names.GetValueOrDefault(target, "this app")}", Animations);
+        return DropKind.Open;
+    }
+
+    (int Item, int Insert) DropPlace(IReadOnlyList<string> targets, int x)
+    {
+        // Apps, shortcuts and links are only ever pinned.
+        bool files = !targets.Any(t => PinTarget.IsApp(t) || PinTarget.IsLink(t) || IsShortcut(t));
+        return geometry.Layout.Drop(x - geometry.BarLeft, model.Pins.Count, i =>
+            files && PinTarget.IsApp(model.Items[i].Target) && Launcher.CanOpenFiles(model.Items[i].Target, model.ProgramOf(model.Items[i].Target)));
+    }
+
+    static bool IsShortcut(string path) => path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase);
+
+    void DropLeave()
+    {
+        if (!dropping) return;
+        dropping = false;
+        renderer.ShowInsertion(null);
+        PointerLeft();
+    }
+
+    void Drop(IReadOnlyList<string> targets, POINT screen)
+    {
+        ScreenToClient(hwnd, ref screen);
+        var (item, insert) = DropPlace(targets, screen.X);
+        if (item >= 0)
+        {
+            string app = model.Items[item].Target;
+            string? program = model.ProgramOf(app);
+            Start(names.GetValueOrDefault(app, app), () => Launcher.OpenWith(FollowUpdate(app), program, targets));
+            return;
+        }
+        shell.Run(() =>
+        {
+            // A shortcut to a program is pinned as the program, so its windows join the pin.
+            var pins = targets.Select(t => (Target: IsShortcut(t) ? ShellProgram.Of(t) ?? t : t, Program: IsShortcut(t) ? null : ShellProgram.Of(t))).ToList();
+            queue.TryEnqueue(() => Guard(() =>
+            {
+                if (disposed || dragging) return;
+                foreach (var (target, program) in pins) if (program != null) model.SetProgram(target, program);
+                model.PinAt(insert, pins.Select(p => p.Target));
+                Arrange();
+                preferences.SavePins(model.Pins);
+            }));
+        });
+    }
+
     bool InDock(int x, int y)
     {
         if (!hovering) return y >= geometry.BarTop && x >= geometry.BarLeft && x < geometry.BarRight;
@@ -412,22 +491,25 @@ sealed class DockWindow : IDisposable
         switch (action.Kind)
         {
             case ClickKind.Launch:
-                shell.Run(() =>
-                {
-                    try { Process.Start(new ProcessStartInfo(FollowUpdate(item.Target)) { UseShellExecute = true })?.Dispose(); }
-                    catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // the user said no to Windows' question
-                    catch (Win32Exception ex)
-                    {
-                        string reason = new Win32Exception(ex.NativeErrorCode).Message;
-                        Log.Write($"could not open {item.Target}: {reason}");
-                        queue.TryEnqueue(() => { if (!disposed) Dialogs.Error(hwnd, $"This could not be opened:\n{item.Target}\n\n{reason}"); });
-                    }
-                });
+                Start(item.Target, () => Launcher.Open(FollowUpdate(item.Target)));
                 break;
             case ClickKind.Minimize: ShowWindowAsync(action.Window, SW_MINIMIZE); break;
             case ClickKind.Activate: Activate(action.Window); break;
         }
     }
+
+    /// <summary>Starts something off the UI thread, and says why if that fails.</summary>
+    void Start(string what, Action start) => shell.Run(() =>
+    {
+        try { start(); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // the user said no to Windows' question
+        catch (Exception ex) when (ex is Win32Exception or IOException)
+        {
+            string reason = ex is Win32Exception w ? new Win32Exception(w.NativeErrorCode).Message : ex.Message;
+            Log.Write($"could not open {what}: {reason}");
+            queue.TryEnqueue(() => { if (!disposed) Dialogs.Error(hwnd, $"This could not be opened:\n{what}\n\n{reason}"); });
+        }
+    });
 
     const int FirstTheme = 100; // menu ids from here on are themes
 
@@ -669,6 +751,7 @@ sealed class DockWindow : IDisposable
         disposed = true;
         ClosePreview();
         SettingsProcess.Close();
+        drops?.Dispose();
         watcher?.Dispose();
         var d = new APPBARDATA { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd };
         SHAppBarMessage(1, ref d);

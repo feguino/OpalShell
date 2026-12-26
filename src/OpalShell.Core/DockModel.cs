@@ -111,6 +111,20 @@ public sealed class DockModel(IEnumerable<string> pins)
         Compose();
     }
 
+    /// <summary>Pins these at a place among the pins. Any that are pinned already move there, also under their other name.</summary>
+    public void PinAt(int index, IEnumerable<string> targets)
+    {
+        if (drag != null) return;
+        List<string> moved = targets.Select(t => SameApp(t).FirstOrDefault(s => pins.Contains(s, Same)) ?? t).Distinct(Same).ToList();
+        List<string> Rest(IEnumerable<string> some) => some.Where(p => !moved.Contains(p, Same)).ToList();
+        pins = [.. Rest(pins.Take(index)), .. moved, .. Rest(pins.Skip(index))];
+        Assign();
+        Compose();
+    }
+
+    /// <summary>The program behind a Start menu target, if known.</summary>
+    public string? ProgramOf(string target) => programs.GetValueOrDefault(target);
+
     /// <summary>A running app stays in the dock, after the separator, until it closes.</summary>
     public void Unpin(string target)
     {

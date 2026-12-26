@@ -21,6 +21,8 @@ public static class ShellName
         return ItemName(target) ?? "Unavailable app";
     }
 
+    internal static bool Exists(string target) => ItemName(target) != null;
+
     /// <summary>The name Explorer shows, or null if there is no such item.</summary>
     static string? ItemName(string target)
     {

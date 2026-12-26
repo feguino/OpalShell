@@ -6,7 +6,7 @@ You won't need to write code to translate OpalShell. Each language will be one t
 
 ## How it will work
 
-- Languages that come with OpalShell will be in `languages/`, named by language code: `en.json`, `fr.json`, `pt-BR.json`.
+- Languages that come with OpalShell will be in `languages/`, named by language code: `en.json`, `fr.json`, `es.json`, `pt-BR.json`.
 - To try your own file without building OpalShell, put it in `%APPDATA%\OpalShell\languages`.
 - OpalShell will follow Windows' language unless you choose another one.
 - English is the source. Any text missing from a translation will appear in English, so a partial translation is still useful.

@@ -77,7 +77,8 @@ sealed class DockRenderer : IDisposable
     readonly Dictionary<string, CompositionSurfaceBrush> icons = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, ItemVisuals> items = new(StringComparer.OrdinalIgnoreCase);
     Place? separator;
-    string? labelled;
+    (string Target, string Text)? labelled;
+    (SpriteVisual Line, float X)? insertion;
     double screenLeft;
     DockGeometry? geometry;
 
@@ -139,6 +140,7 @@ sealed class DockRenderer : IDisposable
         screenLeft = left;
         geometry = g;
         HideLabel();
+        ShowInsertion(null);
         if (resized) { itemLayer.Children.RemoveAll(); items.Clear(); separator = null; }
 
         foreach (string gone in items.Keys.Except(model.Select(i => i.Target), StringComparer.OrdinalIgnoreCase).ToList())
@@ -234,9 +236,9 @@ sealed class DockRenderer : IDisposable
     /// <summary>Shows the name above an item and follows it as it moves.</summary>
     public void ShowLabel(string target, string name, bool animate)
     {
-        if (geometry is not { } g || !items.TryGetValue(target, out var item) || labelled == target) return;
+        if (geometry is not { } g || !items.TryGetValue(target, out var item) || labelled == (target, name)) return;
         bool first = labelled == null;
-        labelled = target;
+        labelled = (target, name);
         labelLayer.Children.RemoveAll();
         float side = MathF.Round(10 * g.Scale);
         IconImage image = TextImage.Draw(name, (int)MathF.Round(13 * g.Scale), (int)(g.LabelMax - 2 * side), theme.Label.R, theme.Label.G, theme.Label.B);
@@ -260,6 +262,25 @@ sealed class DockRenderer : IDisposable
         fade.InsertKeyFrame(1, 1);
         fade.Duration = TimeSpan.FromMilliseconds(120);
         bubble.StartAnimation("Opacity", fade);
+    }
+
+    /// <summary>Marks the place between two items where something would be pinned.</summary>
+    /// <param name="x">Measured in the window, with the dock at rest.</param>
+    public void ShowInsertion(float? x)
+    {
+        if (x == insertion?.X || geometry is not { } g) return;
+        if (insertion is { } old) itemLayer.Children.Remove(old.Line);
+        insertion = null;
+        if (x is not { } at) return;
+        var line = compositor.CreateSpriteVisual();
+        float width = MathF.Max(2, MathF.Round(3 * g.Scale));
+        line.Brush = compositor.CreateColorBrush(ToColor(theme.ActiveIndicator));
+        line.Size = new(width, g.IconSize);
+        line.Clip = Rounded(width, g.IconSize, width / 2);
+        line.Offset = new(0, g.IconBottom - g.IconSize, 0);
+        Follow(line, "Offset.X", at, $"{Shift} + c - {Number(width / 2)}");
+        itemLayer.Children.InsertAtTop(line);
+        insertion = (line, at);
     }
 
     public void HideLabel() { labelled = null; labelLayer.Children.RemoveAll(); }
