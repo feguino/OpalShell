@@ -26,6 +26,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - The right-click menu lists an app's open windows.
 - Badges: unread counts from apps that put them in their window titles, and a dot when an app asks for attention. They can be turned off.
 - Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the edge of the screen. Off by default.
+- Hide the Windows taskbar, off by default. It comes back when OpalShell closes, crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` brings it back by hand.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
 - Match Windows: the theme can follow Windows' light and dark mode.
@@ -37,6 +38,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Settings window, opened from the right-click menu or by starting OpalShell again.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
 - `dev.ps1`, with commands to build, test, run, package and clean.
+- GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
 - Roadmap, contributing guide, security policy and translation guide.
 
 ### Security

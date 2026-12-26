@@ -29,9 +29,10 @@ A report showing that any of these is untrue is very welcome.
 - It doesn't record what you type or watch the keyboard.
 - Themes and profiles are data. They can't contain code.
 - Importing a profile refuses network paths, and files other than programs. It lists any web links, and asks before changing anything.
+- It changes the Windows taskbar only if you turn on **Hide the Windows taskbar**, and puts it back when it closes.
 - It reads the clipboard only when you choose **Add to Dock > Copied web link**.
 - Windows draws the window previews. OpalShell doesn't read, save or send what they show.
-- It writes only to its settings folder (`%APPDATA%\OpalShell`), its log (`%LOCALAPPDATA%\OpalShell`), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
+- It writes only to its settings folder (`%APPDATA%\OpalShell`), its log and a note of your taskbar setting (`%LOCALAPPDATA%\OpalShell`), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
 
 ## Not a vulnerability
 

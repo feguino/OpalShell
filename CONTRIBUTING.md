@@ -61,3 +61,11 @@ Don't include build output, logs, personal settings or passwords.
 If you adapt code from another project, check that its licence allows it, then add the source file and commit to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). For icons and images, record where they came from and their licence. Don't copy MacDock's icons, name or logo, or Apple's artwork.
 
 Your contributions are published under the project's [MIT licence](LICENSE).
+
+## Releases (maintainers)
+
+1. Set `<Version>` in `Directory.Build.props`, update the changelog, and merge.
+2. Tag that commit with the same version, such as `v0.1.0`, and push the tag.
+3. GitHub builds, tests and packages it, then prepares a draft under **Releases**. Nothing is public until you publish the draft.
+
+To rehearse without a release, open **Actions > Release** and choose **Run workflow**.

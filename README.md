@@ -13,6 +13,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Position**, in the right-click menu, puts the Dock at the bottom, left or right of the screen
 - **Screen**, in the right-click menu when more than one is connected, chooses which screen has the Dock, or puts one on every screen
 - **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
+- **Hide the Windows taskbar**, in the right-click menu, leaves the Dock on its own (off by default). See [below](#the-windows-taskbar)
 - Drag to reorder. Drag a running app across the separator to pin it
 - Right-click an app to pin or unpin it, or to go to one of its windows
 - Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
@@ -31,7 +32,11 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Settings...** in the right-click menu opens a window with these options, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
 - Export your pinned apps and theme as a profile, and import one
 
-OpalShell sits above the Windows taskbar and doesn't change it.
+## The Windows taskbar
+
+OpalShell leaves the Windows taskbar alone unless you turn on **Hide the Windows taskbar**. That also hides the clock and the icons beside it. Start, quick settings and notifications still open with the Windows key, Windows+A and Windows+N.
+
+The taskbar comes back when OpalShell closes, even if it crashes or is stopped in Task Manager: while the taskbar is hidden, a second, small `OpalShell.exe` waits to put it back. If you are ever left without a taskbar, press Windows+R and run `OpalShell.exe --restore-taskbar` with its full path, or start OpalShell again and turn the option off.
 
 ## Build and run
 You need Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).

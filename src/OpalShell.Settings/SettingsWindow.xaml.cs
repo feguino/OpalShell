@@ -124,6 +124,7 @@ public sealed partial class SettingsWindow : Window
             ShortcutBox.Text = preferences.Shortcut?.ToString() ?? "Off";
             ShortcutNote.Text = "Select the box and press a combination such as Ctrl+Alt+D. Backspace turns it off.";
             HideBox.IsChecked = preferences.AutoHide;
+            TaskbarBox.IsChecked = preferences.HideTaskbar;
             PreviewsBox.IsChecked = preferences.Previews;
             BadgesBox.IsChecked = preferences.Badges;
             StartupBox.IsChecked = Startup.Enabled;
@@ -208,6 +209,7 @@ public sealed partial class SettingsWindow : Window
     void MatchChanged(object sender, RoutedEventArgs e) => Set(MatchBox, preferences.SetMatchWindows);
     void IconsChanged(object sender, RoutedEventArgs e) => Set(IconsBox, preferences.SetIconSet);
     void HideChanged(object sender, RoutedEventArgs e) => Set(HideBox, preferences.SetAutoHide);
+    void TaskbarChanged(object sender, RoutedEventArgs e) => Set(TaskbarBox, preferences.SetHideTaskbar);
     void PreviewsChanged(object sender, RoutedEventArgs e) => Set(PreviewsBox, preferences.SetPreviews);
     void BadgesChanged(object sender, RoutedEventArgs e) => Set(BadgesBox, preferences.SetBadges);
     void StartupChanged(object sender, RoutedEventArgs e) => Set(StartupBox, Startup.Set);

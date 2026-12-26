@@ -58,6 +58,12 @@
                 <TextBlock Style="{StaticResource Note}" Text="Slide the Dock away when you are not using it. Rest the pointer at the edge of the screen to bring it back." />
             </StackPanel>
         </CheckBox>
+        <CheckBox x:Name="TaskbarBox" AutomationProperties.Name="Hide the Windows taskbar" AutomationProperties.HelpText="{Binding ElementName=TaskbarNote, Path=Text}" Checked="TaskbarChanged" Unchecked="TaskbarChanged">
+            <StackPanel>
+                <TextBlock Text="Hide the Windows taskbar" />
+                <TextBlock x:Name="TaskbarNote" Style="{StaticResource Note}" Text="This also hides its clock and the icons beside it. Start, quick settings and notifications still open with the Windows key, Windows+A and Windows+N. The taskbar returns when OpalShell closes." />
+            </StackPanel>
+        </CheckBox>
         <DockPanel Margin="0,8,0,0">
             <TextBox x:Name="ShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=ShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
             <Label x:Name="ShortcutLabel" Content="Go to the Dock with the _keyboard" Target="{Binding ElementName=ShortcutBox}" Padding="0" VerticalAlignment="Center" />

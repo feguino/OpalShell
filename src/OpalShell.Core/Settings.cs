@@ -34,6 +34,8 @@ public sealed record Settings
     public bool Badges { get; init; } = true;
     /// <summary>Slide the dock away while it is not in use.</summary>
     public bool AutoHide { get; init; }
+    /// <summary>Hide the Windows taskbar while OpalShell runs.</summary>
+    public bool HideTaskbar { get; init; }
     /// <summary>"bottom", "left" or "right". Text, so an unknown value doesn't spoil the rest of the file.</summary>
     public string Position { get; init; } = "bottom";
     /// <summary>"main", "all" or the ID of one screen.</summary>

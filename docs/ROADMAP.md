@@ -99,7 +99,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Support several monitors.** Choose which screen has the Dock, or show it on all of them, with **Screen** in the right-click menu or in Settings. It is on the main screen unless changed.
 - [x] **Show badges.** Unread counts from apps that put them in their window titles, and a dot when an app asks for attention. Windows doesn't let other programs see the badges apps draw on the taskbar. Progress could only be followed by reading the taskbar again and again, so it is left out.
 - [x] **Work without a mouse.** Reach and use the Dock from the keyboard and with a screen reader, and stay readable in high contrast. The shortcut is Ctrl+Alt+D and can be changed in Settings.
-- [ ] **Hide the Windows taskbar, optionally.** Build and test the restore step first, including after a crash or forced stop, so nobody is left without a taskbar.
+- [x] **Hide the Windows taskbar, optionally.** Off by default, in the right-click menu and Settings. A small second process brings the taskbar back if the Dock crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` does it by hand.
 
 ## Phase 6: App launcher
 
@@ -131,7 +131,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 - [ ] **Write the installer.** Installs for the current user without administrator rights. Uninstalling removes the startup entry and asks whether to keep settings.
 - [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
-- [ ] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code.
+- [ ] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. The workflow is written; tick this once it has made a draft release on GitHub.
 - [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. This would be OpalShell's only network use.
 - [ ] **Show third-party licences in the app.** An About page with the version, licence and credits.
 - [ ] **Review security.** Settings, themes, profiles and language files from strangers, plus the updater and installer.

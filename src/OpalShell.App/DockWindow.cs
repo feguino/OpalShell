@@ -18,6 +18,10 @@ sealed class DockWindow : IDisposable
     public const uint SettingsChanged = WM_APP + 2;
     /// <summary>A slider is moving in the Settings window: a Adjustable, and its value in thousandths. Not saved yet.</summary>
     public const uint TryOut = WM_APP + 3;
+    /// <summary>The process that would bring the Windows taskbar back is watching. Its ID comes along.</summary>
+    public const uint GuardReady = WM_APP + 5;
+    /// <summary>Stop hiding the Windows taskbar.</summary>
+    public const uint ShowTaskbar = WM_APP + 6;
     const uint WM_APPBAR = WM_APP + 1, BinChanged = WM_APP + 4;
     const nint CoverTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4, BinTimer = 5, HideTimer = 6, RevealTimer = 7;
 
@@ -813,6 +817,7 @@ sealed class DockWindow : IDisposable
             void AddScreen(string name, int i) => AppendMenuW(screenMenu, screenIds[i].Equals(preferences.Screen, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstScreen + i, name);
         }
         AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, "Hide automatically");
+        AppendMenuW(menu, preferences.HideTaskbar ? 8u : 0, 19, "Hide the Windows taskbar");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         AppendMenuW(menu, preferences.Badges ? 8u : 0, 18, "Badges");
         bool startup = Startup.Enabled;
@@ -853,6 +858,7 @@ sealed class DockWindow : IDisposable
             preferences.SetBadges(!preferences.Badges);
             docks.ListenForBadges();
         }
+        if (chosen == 19) SetHideTaskbar(!preferences.HideTaskbar);
         if (chosen == 17)
         {
             preferences.SetAutoHide(!preferences.AutoHide);
@@ -993,6 +999,12 @@ sealed class DockWindow : IDisposable
         }
     }
 
+    void SetHideTaskbar(bool on)
+    {
+        preferences.SetHideTaskbar(on);
+        docks.HideTaskbar();
+    }
+
     // ---------- window ----------
 
     /// <summary>Registering as an app bar makes Windows report full-screen apps. No screen space is reserved.</summary>
@@ -1066,6 +1078,9 @@ sealed class DockWindow : IDisposable
                     queue.TryEnqueue(() => Guard(docks.FollowWindows)); break;
                 case TryOut: docks.TryOut((Adjustable)(int)w, (int)l / 1000.0); break;
                 case SettingsChanged: queue.TryEnqueue(() => { if (!disposed) Guard(docks.Reload); }); break;
+                case GuardReady: docks.GuardReady((int)w); break;
+                case ShowTaskbar: queue.TryEnqueue(() => { if (!disposed) Guard(() => SetHideTaskbar(false)); }); break;
+                case WM_ENDSESSION when w != 0: docks.SigningOut(); break;
                 case Hotkey.Message: docks.UseKeys(); break;
                 case WM_KEYDOWN: handled = KeyPressed((int)w); break;
                 case WM_CHAR: LetterTyped((char)w); break;
@@ -1080,6 +1095,7 @@ sealed class DockWindow : IDisposable
                     if (message == taskbarCreated) // Explorer restarted
                     {
                         RegisterAppBar();
+                        docks.ExplorerRestarted();
                         binWatched = false; // it was Explorer that sent the news
                         WatchBin();
                     }

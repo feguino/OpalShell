@@ -62,9 +62,9 @@ public sealed class SettingsTests : IDisposable
     {
         Settings.Change(File_, s => s with { Theme = "mine" }, _ => { });
         File.WriteAllText(File_, "{");
-        Assert.False(Settings.Load(File_, _ => { }).AutoHide); // only if asked for
-        Settings.Change(File_, s => s with { Previews = false, AutoHide = true }, _ => { });
-        Assert.True(Settings.Load(File_, _ => Assert.Fail("logged")) is { Theme: "mine", Previews: false, AutoHide: true });
+        Assert.True(Settings.Load(File_, _ => { }) is { AutoHide: false, HideTaskbar: false }); // only if asked for
+        Settings.Change(File_, s => s with { Previews = false, AutoHide = true, HideTaskbar = true }, _ => { });
+        Assert.True(Settings.Load(File_, _ => Assert.Fail("logged")) is { Theme: "mine", Previews: false, AutoHide: true, HideTaskbar: true });
     }
 
     [Fact]

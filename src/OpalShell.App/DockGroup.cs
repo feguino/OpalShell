@@ -13,6 +13,7 @@ sealed class DockGroup : IDisposable
     readonly IconSet icons;
     readonly List<DockWindow> docks = [];
     readonly WindowWatcher watcher = new();
+    readonly TaskbarHider taskbar;
     readonly DispatcherQueueTimer soon; // waits until the windows have stopped changing
     (Argb Back, Argb Text, Argb Highlight)? contrast = HighContrast.Colours;
     (Theme Plain, Theme Shown)? theme;
@@ -26,11 +27,13 @@ sealed class DockGroup : IDisposable
     public DockGroup(Preferences preferences, IconSet icons)
     {
         (this.preferences, this.icons) = (preferences, icons);
+        taskbar = new TaskbarHider(queue);
         soon = queue.CreateTimer();
         soon.Interval = TimeSpan.FromMilliseconds(100);
         soon.IsRepeating = false;
         soon.Tick += (_, _) => Log.Guard(Refresh);
         watcher.Changed += soon.Start; // starts again while events keep coming
+        watcher.Changed += taskbar.KeepHidden;
         Place();
         if (docks.Count == 0) throw new InvalidOperationException("Windows reports no screens.");
     }
@@ -80,7 +83,20 @@ sealed class DockGroup : IDisposable
         if (added) Refresh();
         ListenForShortcut();
         ListenForBadges();
+        HideTaskbar();
     }
+
+    // ---------- Windows taskbar ----------
+
+    /// <summary>Follows the setting. Call it after a change.</summary>
+    public void HideTaskbar() => Log.Guard(() => taskbar.Set(preferences.HideTaskbar));
+
+    public void GuardReady(int id) => taskbar.GuardReady(id);
+
+    public void ExplorerRestarted() => taskbar.ExplorerRestarted();
+
+    /// <summary>The user is signing out. Windows would remember the hidden taskbar otherwise.</summary>
+    public void SigningOut() => taskbar.Dispose();
 
     // ---------- badges ----------
 
@@ -199,6 +215,7 @@ sealed class DockGroup : IDisposable
         disposed = true;
         soon.Stop();
         watcher.Dispose();
+        taskbar.Dispose();
         SettingsProcess.Close();
         foreach (DockWindow dock in docks) dock.Close();
         Shell.Dispose();

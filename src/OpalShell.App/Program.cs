@@ -9,6 +9,16 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args is [TaskbarHider.GuardArgument, var id])
+        {
+            Log.Guard(() => TaskbarHider.Guard(int.Parse(id)));
+            return 0;
+        }
+        if (args.Contains(TaskbarHider.RestoreArgument))
+        {
+            Log.Guard(TaskbarHider.RestoreNow);
+            return 0;
+        }
         if (args.Contains("--quit"))
         {
             nint running = FindWindowW(DockWindow.ClassName, null);
