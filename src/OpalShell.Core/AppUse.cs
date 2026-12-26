@@ -8,7 +8,7 @@ namespace OpalShell.Core;
 /// </summary>
 public sealed class AppUse
 {
-    sealed record Use(double Score, DateOnly Day);
+    internal sealed record Use(double Score, DateOnly Day);
 
     const int Most = 200;
     readonly string file;
@@ -20,7 +20,7 @@ public sealed class AppUse
         try
         {
             if (!File.Exists(file)) return;
-            foreach (var (app, use) in JsonSerializer.Deserialize<Dictionary<string, Use?>>(File.ReadAllText(file), Json.Options) ?? [])
+            foreach (var (app, use) in JsonSerializer.Deserialize(File.ReadAllText(file), Json.Default.Uses) ?? [])
                 if (use is { Score: > 0 and < 1e6 }) uses[app] = use;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { log($"{file}: {ex.Message}"); }
@@ -35,7 +35,7 @@ public sealed class AppUse
     {
         uses[app] = new(Math.Round(Score(app, today) + 1, 3), today);
         foreach (string old in uses.Keys.OrderByDescending(k => Score(k, today)).Skip(Most).ToList()) uses.Remove(old);
-        string text = JsonSerializer.Serialize(uses, Json.Options);
+        string text = JsonSerializer.Serialize(uses, Json.Default.Uses);
         return () =>
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);

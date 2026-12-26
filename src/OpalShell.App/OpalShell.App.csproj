@@ -8,6 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages> <!-- leaves out .NET's own translated messages -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun> <!-- compiled before it is shipped, so it starts faster -->
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\OpalShell.Core\OpalShell.Core.csproj" />
@@ -17,4 +18,10 @@
     <!-- For local builds only: these images are not published until their sources and licences are recorded. -->
     <Content Include="..\..\icons\**\*.png;..\..\icons\**\*.ico;..\..\icons\icons.json" LinkBase="icons" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
+  <!-- These two come without compiled code, and publishing leaves them so. Compiling them at every start took 0.1 seconds. -->
+  <Target Name="PrecompileWindowsLibraries" BeforeTargets="PrepareReadyToRunFiles;_PrepareForReadyToRunCompilation" Condition="'$(PublishReadyToRun)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'Microsoft.Windows.SDK.NET' or '%(Filename)' == 'WinRT.Runtime'" PostprocessAssembly="true" />
+    </ItemGroup>
+  </Target>
 </Project>

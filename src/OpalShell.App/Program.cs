@@ -36,6 +36,7 @@ static class Program
         using var second = first || settings ? null : new Mutex(true, @"Local\OpalShell.Settings", out first);
         if (!first) { SettingsProcess.BringToFront(); return 0; }
         settings |= second != null;
+        if (!settings) SurfaceFactory.Prepare();
         try
         {
             // "--data <folder>" uses other settings, for testing.

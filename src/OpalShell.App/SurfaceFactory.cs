@@ -12,12 +12,23 @@ sealed unsafe class SurfaceFactory : IDisposable
     readonly CompositionGraphicsDevice graphics;
     readonly nint device, context;
 
-    public SurfaceFactory(Compositor compositor)
+    static Task<(nint Device, nint Context)>? early;
+
+    /// <summary>Makes the first one's connection to the graphics card, which is slow, while the program is still starting.</summary>
+    public static void Prepare() => early = Task.Run(Connect);
+
+    static (nint Device, nint Context) Connect()
     {
         const uint bgra = 0x20;
-        int hr = D3D11CreateDevice(0, 1, 0, bgra, 0, 0, 7, out device, out _, out context);
+        int hr = D3D11CreateDevice(0, 1, 0, bgra, 0, 0, 7, out nint device, out _, out nint context);
         if (hr < 0) hr = D3D11CreateDevice(0, 5, 0, bgra, 0, 0, 7, out device, out _, out context); // WARP: no usable graphics card
         Marshal.ThrowExceptionForHR(hr);
+        return (device, context);
+    }
+
+    public SurfaceFactory(Compositor compositor)
+    {
+        (device, context) = Interlocked.Exchange(ref early, null) is { } ready ? ready.GetAwaiter().GetResult() : Connect();
         Marshal.ThrowExceptionForHR(compositor.As<ICompositorInterop>().CreateGraphicsDevice(device, out nint raw));
         graphics = CompositionGraphicsDevice.FromAbi(raw);
         Marshal.Release(raw);

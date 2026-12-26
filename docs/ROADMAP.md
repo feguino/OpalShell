@@ -16,7 +16,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [4. Languages](#phase-4-languages) | OpalShell in your language | Not started |
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
-| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; startup, a laptop and a day of use open |
+| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; a laptop and a day of use open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | Not started |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
 
@@ -127,8 +127,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Try the battery and Wi-Fi icons.** On a laptop: the PC used so far has no battery and a cable.
 - [x] **Show tray icons.** The icons other programs put beside the Windows clock, with the ones Windows hides behind an arrow. This depends on undocumented Windows behaviour, so it has a thread of its own and can fail without affecting the rest.
 - [x] **Choose what appears.** Turn each item on or off and change the order.
-- [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness meet their targets; startup doesn't. The results are in the [plan](PLAN.md#menu-bar).
-- [ ] **Start faster.** The Dock shows after 0.46 s, 14% before MacDock's. The target is 30%. Start with what has slowed the Dock alone from 0.32 to 0.42 s.
+- [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness met their targets, and startup did after the next task. The results are in the [plan](PLAN.md#menu-bar).
+- [x] **Start faster.** The published Dock shows after 0.32 s, 37% before MacDock's, with the launcher and menu bar on. The target was 30%. What slowed it is in the [plan](PLAN.md#startup).
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.
 
 ## Phase 8: Version 1.0

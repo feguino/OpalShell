@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.RegularExpressions;
 using OpalShell.Core;
 using OpalShell.Platform;
 using Windows.UI.Composition;
@@ -10,13 +11,15 @@ namespace OpalShell.App;
 /// Draws the dock with the Windows compositor. Each visual's position and size is a formula of two values, MouseX and
 /// Strength, that the compositor evaluates every frame. This process does no per-frame work.
 /// </summary>
-sealed class DockRenderer : IDisposable
+sealed partial class DockRenderer : IDisposable
 {
     // Same formulas as Magnifier.Scale and Magnifier.Shift. "c" is the resting position: a fixed number for the bar, or
     // "h.Home" for things that slide to a new place.
     const string Distance = "Clamp(c - p.MouseX, -r, r)";
     const string Shift = $"(p.Strength * a * ({Distance} / 2 + r / 6.2831853 * Sin(3.1415927 * {Distance} / r)))";
     const string Grow = $"(1 + p.Strength * a * (1 + Cos(3.1415927 * {Distance} / r)) / 2)";
+
+    [GeneratedRegex(@"\bc\b")] private static partial Regex Resting();
 
     /// <summary>A resting position the compositor can animate.</summary>
     sealed class Place(Compositor compositor, float x)
@@ -409,7 +412,7 @@ sealed class DockRenderer : IDisposable
 
     void Follow(CompositionObject visual, string property, Place place, string formula)
     {
-        using ExpressionAnimation e = compositor.CreateExpressionAnimation(System.Text.RegularExpressions.Regex.Replace(formula, @"\bc\b", "h.Home"));
+        using ExpressionAnimation e = compositor.CreateExpressionAnimation(Resting().Replace(formula, "h.Home"));
         e.SetReferenceParameter("h", place.Set);
         SetCommon(e);
         visual.StartAnimation(property, e);

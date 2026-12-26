@@ -32,6 +32,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Pin from the launcher: drag an app to the Dock, or right-click it to pin or unpin it.
 - Pinned apps in the launcher, in your own order. It opens with them, and **All apps** shows the rest. Folders are among the pinned apps.
 - Your picture and name, settings, user folder and a power menu at the bottom of the launcher.
+- Faster start: the published Dock shows in about a third of a second, instead of half a second.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.
 - Menu bar, off by default: a thin bar at the top that other windows keep clear of. It shows the active app with its window commands, tray icons, network, sound, battery, and the date and time.
 - Each menu bar item can be turned off or moved, and the bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.

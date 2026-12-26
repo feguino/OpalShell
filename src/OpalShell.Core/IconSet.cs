@@ -61,7 +61,7 @@ public sealed class IconSet(IReadOnlyList<string> folders, Action<string> log)
         if (!File.Exists(file)) return images;
         try
         {
-            foreach (var (image, apps) in JsonSerializer.Deserialize<Dictionary<string, string[]?>>(File.ReadAllText(file), Json.Options) ?? [])
+            foreach (var (image, apps) in JsonSerializer.Deserialize(File.ReadAllText(file), Json.Default.IconMap) ?? [])
                 foreach (string app in apps ?? [])
                     if (app != null) images[app] = Path.GetFileName(image); // never outside the folder
         }

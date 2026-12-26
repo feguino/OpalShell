@@ -176,7 +176,7 @@ Measured on 26 December 2026 on the same PC as the baseline, now with two screen
 
 | Measure | OpalShell | MacDock | Target | Met |
 |---|---|---|---|---|
-| Start to visible dock | 0.46 s | 0.53 s | At least 30% faster | **No**, 14% |
+| Start to visible dock | 0.46 s, now [0.32 s](#startup) | 0.53 s, now 0.51 s | At least 30% faster | Now, 37% |
 | Start to fully drawn dock | 1.02 s | 2.39 s | None | |
 | Private memory after 2 minutes | 38 MB | 230 MB | At least 50% lower | Yes, 83% |
 | CPU when idle, of one core | 0.10% | 7.0% | Under 0.5% | Yes |
@@ -186,13 +186,33 @@ Measured on 26 December 2026 on the same PC as the baseline, now with two screen
 - Startup is the middle of five runs, and frames are three runs. Idle CPU is one run of one minute each, with the PC in use for 6–8% of it. The baseline used four minutes, and memory after five.
 - The first start after a build took 2.3 s. It is one of the five, so it doesn't change the middle one.
 - At first the Dock took 0.68 s to show, because the menu bar was made before the Dock was drawn. Now the bar comes after it.
-- With only the Dock on, it takes 0.42 s to show, against 0.32 s in the baseline. The cause has not been looked for.
+- With only the Dock on, it took 0.42 s to show, against 0.32 s in the baseline. See [Startup](#startup).
 
 How it works, where that isn't obvious:
 
 - **Tray icons.** Programs send them to the first window with the taskbar's class name. OpalShell puts a hidden one in front, and passes every message on to the real taskbar, which stays complete. This was chosen over MacDock's `TrayIcons.cs`, which presses keys and clicks the mouse for the user.
 - While Start or quick settings is open, Windows moves its taskbar to a layer other programs can't reach. Changes to icons in that time are missed until the program sends the next one.
 - **Quick settings.** Windows opens the panel without giving it the keyboard, and then it doesn't close by Esc or a click elsewhere. Only the window in use may pass the keyboard on, so a click on those buttons activates the bar, which it otherwise never does.
+
+### Startup
+
+Measured on 26 December 2026 on the same PC. The time is from the start of the program to a visible Dock, the middle of five runs.
+
+| Version | Dock only | With launcher and menu bar |
+|---|---|---|
+| Baseline, `f5f036d`, local build | 0.34 s | |
+| Before, `8c90ed9`, local build | 0.42–0.44 s | 0.46 s |
+| Before, published package | 0.51 s | Not measured |
+| **Now, published package** | 0.34 s | **0.32 s** |
+| MacDock 3.4.1, normal features | | 0.51 s |
+
+- No single change slowed it. Each feature since the baseline added 10 to 20 ms, because it uses more code, and .NET compiles code when it is first used. That was about half of the start.
+- **Compiled before it is shipped.** The two libraries that connect .NET to Windows' compositor come without compiled code, and `dotnet publish` leaves them so. The project now asks for it. The zip grew from 64 to 73 MB.
+- **Settings and themes** are read by code made while building, instead of at every start.
+- **The graphics card** is connected to on another thread, while the settings are read. This is now what the Dock waits for.
+- Only the published package is compiled in advance. A local build starts more slowly, so measure the package.
+- With the launcher and menu bar on, the package used 44 MB of private memory after 2 minutes, and its idle CPU settled at 0 to 0.16% of one core after the first minute.
+- The first start of a new copy takes about 2 seconds, and took 2.7 before. This is probably Windows' virus scanner reading new files.
 
 ## Main risks
 

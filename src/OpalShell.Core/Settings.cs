@@ -4,63 +4,64 @@ using System.Text.Json.Serialization;
 
 namespace OpalShell.Core;
 
-static class Json
-{
-    public static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
-}
+/// <summary>
+/// Reads and writes the files. The code for it is made while building, which saves time at every start. It gives an "init"
+/// property that a file leaves out 0, false or null, whatever its default is: so those with a default have "set".
+/// </summary>
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true)]
+[JsonSerializable(typeof(Settings))]
+[JsonSerializable(typeof(Theme))]
+[JsonSerializable(typeof(Profile))]
+[JsonSerializable(typeof(Dictionary<string, AppUse.Use?>), TypeInfoPropertyName = "Uses")]
+[JsonSerializable(typeof(Dictionary<string, string[]?>), TypeInfoPropertyName = "IconMap")]
+sealed partial class Json : JsonSerializerContext;
 
 public sealed record Settings
 {
     public const int CurrentVersion = 1;
 
-    public int Version { get; init; } = CurrentVersion;
-    public string Theme { get; init; } = "opal";
+    public int Version { get; set; } = CurrentVersion;
+    public string Theme { get; set; } = "opal";
     /// <summary>Use LightTheme or DarkTheme, whichever suits Windows' own mode, instead of Theme.</summary>
-    public bool MatchWindows { get; init; }
-    public string LightTheme { get; init; } = "pearl";
-    public string DarkTheme { get; init; } = "opal";
+    public bool MatchWindows { get; set; }
+    public string LightTheme { get; set; } = "pearl";
+    public string DarkTheme { get; set; } = "opal";
     /// <summary>The user's own sizes and timing, kept when the theme changes.</summary>
-    public Adjustments Adjust { get; init; } = new();
+    public Adjustments Adjust { get; set; } = new();
     /// <summary>Use OpalShell's images for the apps that have one.</summary>
-    public bool IconSet { get; init; } = true;
+    public bool IconSet { get; set; } = true;
     /// <summary>Show an app's windows when the pointer rests on it.</summary>
-    public bool Previews { get; init; } = true;
+    public bool Previews { get; set; } = true;
     /// <summary>Show unread counts, and which apps ask for attention.</summary>
-    public bool Badges { get; init; } = true;
+    public bool Badges { get; set; } = true;
     /// <summary>Slide the dock away while it is not in use.</summary>
-    public bool AutoHide { get; init; }
+    public bool AutoHide { get; set; }
     /// <summary>Hide the Windows taskbar while OpalShell runs.</summary>
-    public bool HideTaskbar { get; init; }
+    public bool HideTaskbar { get; set; }
     /// <summary>"bottom", "left" or "right". Text, so an unknown value doesn't spoil the rest of the file.</summary>
-    public string Position { get; init; } = "bottom";
+    public string Position { get; set; } = "bottom";
     /// <summary>"main", "all" or the ID of one screen.</summary>
-    public string Screen { get; init; } = "main";
+    public string Screen { get; set; } = "main";
     /// <summary>Moves the keyboard to the dock, such as "Ctrl+Alt+D". Empty for none.</summary>
-    public string Shortcut { get; init; } = "Ctrl+Alt+D";
+    public string Shortcut { get; set; } = "Ctrl+Alt+D";
     /// <summary>Opens the app launcher. Empty for none.</summary>
-    public string LauncherShortcut { get; init; } = "";
+    public string LauncherShortcut { get; set; } = "";
     /// <summary>Show a menu bar at the top of the screen.</summary>
-    public bool MenuBar { get; init; }
+    public bool MenuBar { get; set; }
     /// <summary>"main", "all" or the ID of one screen.</summary>
-    public string BarScreen { get; init; } = "main";
+    public string BarScreen { get; set; } = "main";
     /// <summary>What the menu bar shows, from left to right. Read it with BarItems.From.</summary>
     public IReadOnlyList<BarChoice?>? BarItems { get; init; }
     /// <summary>Moves the keyboard to the menu bar while there is one. Empty for none.</summary>
-    public string BarShortcut { get; init; } = "Ctrl+Alt+B";
+    public string BarShortcut { get; set; } = "Ctrl+Alt+B";
     /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>
     public IReadOnlyList<LauncherPin?>? LauncherPins { get; init; }
     /// <summary>Folders from before there were LauncherPins. Used only as long as those are missing.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<LauncherPin?>? LauncherFolders { get; init; }
     /// <summary>Pictures chosen for single apps: the app, written like a pin, and a file name in "chosen-icons".</summary>
-    public IReadOnlyDictionary<string, string> Icons { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> Icons { get; set; } = new Dictionary<string, string>();
     /// <summary>Paths of programs, files or folders (environment variables allowed), web links, or "shell:AppsFolder\{app id}".</summary>
-    public IReadOnlyList<string> Pins { get; init; } =
+    public IReadOnlyList<string> Pins { get; set; } =
     [
         @"%WINDIR%\explorer.exe",
         @"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
@@ -106,7 +107,7 @@ public sealed record Settings
     /// <exception cref="JsonException">The text is not settings this version can read.</exception>
     static Settings Parse(string text)
     {
-        Settings s = JsonSerializer.Deserialize<Settings>(text, Json.Options) ?? throw new JsonException("The file is empty.");
+        Settings s = JsonSerializer.Deserialize(text, Json.Default.Settings) ?? throw new JsonException("The file is empty.");
         if (s.Version > CurrentVersion) throw new JsonException($"Version {s.Version} is newer than this OpalShell understands.");
         return s with
         {
@@ -142,7 +143,7 @@ public sealed record Settings
     void Save(string path, Action<string> log)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string text = JsonSerializer.Serialize(this, Json.Options);
+        string text = JsonSerializer.Serialize(this, Json.Default.Settings);
         Write(path, text);
         Backup(path, text, log); // only now, so one of the two is always whole
     }

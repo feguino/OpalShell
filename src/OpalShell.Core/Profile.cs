@@ -11,20 +11,20 @@ public sealed record Profile
 
     public string? Format { get; init; }
     public int Version { get; init; }
-    public IReadOnlyList<string> Pins { get; init; } = [];
+    public IReadOnlyList<string> Pins { get; set; } = [];
     public Theme? Theme { get; init; }
 
     public static Profile Create(IEnumerable<string> pins, Theme theme) =>
         new() { Format = Kind, Version = CurrentVersion, Pins = pins.Select(Portable).ToList(), Theme = theme };
 
-    public string ToJson() => JsonSerializer.Serialize(this, Json.Options);
+    public string ToJson() => JsonSerializer.Serialize(this, Json.Default.Profile);
 
     /// <exception cref="JsonException">The text is not a profile this version can read.</exception>
     public static Profile Parse(string json)
     {
         const string wrong = "This is not an OpalShell profile, or it is damaged.";
         Profile? p;
-        try { p = JsonSerializer.Deserialize<Profile>(json, Json.Options); }
+        try { p = JsonSerializer.Deserialize(json, Json.Default.Profile); }
         catch (JsonException ex) { throw new JsonException(wrong, ex); }
         if (p?.Format != Kind) throw new JsonException(wrong);
         if (p.Version > CurrentVersion) throw new JsonException("This profile needs a newer version of OpalShell.");

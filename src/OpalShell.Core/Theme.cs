@@ -31,27 +31,27 @@ sealed class ArgbConverter : JsonConverter<Argb>
 /// <summary>Appearance only: sizes in device-independent pixels, colours and timing. The defaults match the Opal theme.</summary>
 public sealed record Theme
 {
-    public string Name { get; init; } = "Opal";
-    public double IconSize { get; init; } = 46;
-    public double Spacing { get; init; } = 10;
-    public double Padding { get; init; } = 10;
-    public double BottomMargin { get; init; } = 10;
-    public double CornerRadius { get; init; } = 20;
+    public string Name { get; set; } = "Opal";
+    public double IconSize { get; set; } = 46;
+    public double Spacing { get; set; } = 10;
+    public double Padding { get; set; } = 10;
+    public double BottomMargin { get; set; } = 10;
+    public double CornerRadius { get; set; } = 20;
     /// <summary>Size of the icon under the pointer: 1 = no magnification.</summary>
-    public double Magnification { get; init; } = 1.55;
+    public double Magnification { get; set; } = 1.55;
     /// <summary>How far the effect reaches, in icons.</summary>
-    public double MagnificationRange { get; init; } = 2.6;
-    public double AnimationMs { get; init; } = 180;
-    public IReadOnlyList<Argb> Tint { get; init; } = [Argb.Parse("#A61B2036")];
-    public IReadOnlyList<Argb> Border { get; init; } = [Argb.Parse("#B08FD8FF")];
-    public Argb Indicator { get; init; } = Argb.Parse("#C0FFFFFF");
-    public Argb ActiveIndicator { get; init; } = Argb.Parse("#FFA8E6FF");
-    public Argb Separator { get; init; } = Argb.Parse("#40FFFFFF");
-    public Argb Label { get; init; } = Argb.Parse("#FFF4F6FF");
-    public Argb LabelBackground { get; init; } = Argb.Parse("#F0232840");
+    public double MagnificationRange { get; set; } = 2.6;
+    public double AnimationMs { get; set; } = 180;
+    public IReadOnlyList<Argb> Tint { get; set; } = [Argb.Parse("#A61B2036")];
+    public IReadOnlyList<Argb> Border { get; set; } = [Argb.Parse("#B08FD8FF")];
+    public Argb Indicator { get; set; } = Argb.Parse("#C0FFFFFF");
+    public Argb ActiveIndicator { get; set; } = Argb.Parse("#FFA8E6FF");
+    public Argb Separator { get; set; } = Argb.Parse("#40FFFFFF");
+    public Argb Label { get; set; } = Argb.Parse("#FFF4F6FF");
+    public Argb LabelBackground { get; set; } = Argb.Parse("#F0232840");
 
-    public Argb Badge { get; init; } = Argb.Parse("#FFD92D3A");
-    public Argb BadgeText { get; init; } = Argb.Parse("#FFFFFFFF");
+    public Argb Badge { get; set; } = Argb.Parse("#FFD92D3A");
+    public Argb BadgeText { get; set; } = Argb.Parse("#FFFFFFFF");
 
     /// <summary>A theme with light text is a dark theme.</summary>
     [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
@@ -79,9 +79,9 @@ public sealed record Theme
     static double Brightness(Argb c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
 
     public static Theme Parse(string json) =>
-        (JsonSerializer.Deserialize<Theme>(json, Json.Options) ?? throw new JsonException("The theme is empty.")).Limited();
+        (JsonSerializer.Deserialize(json, Json.Default.Theme) ?? throw new JsonException("The theme is empty.")).Limited();
 
-    public string ToJson() => JsonSerializer.Serialize(this, Json.Options);
+    public string ToJson() => JsonSerializer.Serialize(this, Json.Default.Theme);
 
     /// <summary>Keeps hand-edited values inside a range the dock can draw.</summary>
     internal Theme Limited() => this with
