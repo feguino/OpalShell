@@ -43,7 +43,7 @@ public sealed record Profile
         if (string.IsNullOrWhiteSpace(pin)) return false;
         if (pin.StartsWith(AppsFolder, StringComparison.OrdinalIgnoreCase)) 
             return !pin.Contains("..") && !pin.Contains('/') && !pin.Contains(@"\\"); // must stay inside that folder
-        if (PinTarget.IsLink(pin)) return true;
+        if (PinTarget.IsLink(pin) || PinTarget.IsBin(pin)) return true;
         return IsLocal(pin) && (PinTarget.IsApp(pin) || Directory.Exists(Environment.ExpandEnvironmentVariables(pin)));
     }
 

@@ -62,6 +62,8 @@ public sealed class ProfileTests : IDisposable
     [InlineData(@"%WINDIR%\Fonts", true)]
     [InlineData(@"%WINDIR%\win.ini", false)]
     [InlineData(@"\server\share", false)]
+    [InlineData("shell:RecycleBinFolder", true)]
+    [InlineData("shell:Startup", false)]
     [InlineData("%NOT_SET%\\a.exe", false)]
     [InlineData(null, false)]
     public void Only_apps_local_folders_and_links_are_allowed(string? pin, bool allowed) => Assert.Equal(allowed, Profile.Allowed(pin));

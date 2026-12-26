@@ -21,7 +21,14 @@ public sealed class IconSet(IReadOnlyList<string> folders, Action<string> log)
     public string? Find(string target, bool dark)
     {
         string app = AppName(target);
-        if (app == "") return null;
+        return app == "" ? null : FindNamed(app, dark);
+    }
+
+    /// <summary>The image for the Recycle Bin, or null.</summary>
+    public string? FindBin(bool empty, bool dark) => FindNamed(empty ? "trash_empty" : "trash_full", dark);
+
+    string? FindNamed(string app, bool dark)
+    {
         foreach (var (folder, images) in sets.Value)
             foreach (string name in images.TryGetValue(app, out string? mapped) ? [mapped, app] : new[] { app })
                 foreach (string place in new[] { Path.Combine(folder, dark ? "dark" : "light"), folder })

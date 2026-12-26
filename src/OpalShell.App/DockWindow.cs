@@ -18,8 +18,8 @@ sealed class DockWindow : IDisposable
     public const uint SettingsChanged = WM_APP + 2;
     /// <summary>A slider is moving in the Settings window: a Adjustable, and its value in thousandths. Not saved yet.</summary>
     public const uint TryOut = WM_APP + 3;
-    const uint WM_APPBAR = WM_APP + 1;
-    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4;
+    const uint WM_APPBAR = WM_APP + 1, BinChanged = WM_APP + 4;
+    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4, BinTimer = 5;
 
     readonly WndProc proc; // kept alive while Windows holds the pointer
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -29,6 +29,9 @@ sealed class DockWindow : IDisposable
     readonly DockRenderer renderer;
     readonly WindowWatcher watcher;
     readonly DropTarget? drops;
+    RecycleBin.Watcher? binWatcher;
+    bool binWatched; // only while the Recycle Bin is pinned
+    bool binEmpty;
     readonly nint hwnd;
     readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
     DockGeometry geometry;
@@ -149,8 +152,28 @@ sealed class DockWindow : IDisposable
         List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();
         if (style != iconStyle) { iconStyle = style; renderer.ForgetIconsExcept(targets); }
         renderer.Build(geometry, model.Items, x, Animations);
+        WatchBin();
         foreach (string target in missing) { LoadIcon(target, style); LoadDetails(target); }
         FollowPointer();
+    }
+
+    void WatchBin()
+    {
+        bool wanted = model.Pins.Any(PinTarget.IsBin);
+        if (wanted == binWatched) return;
+        binWatched = wanted;
+        binWatcher?.Dispose();
+        binWatcher = null;
+        if (wanted) shell.Run(() =>
+        {
+            var found = new RecycleBin.Watcher();
+            queue.TryEnqueue(() => Guard(() =>
+            {
+                if (disposed || !binWatched || binWatcher != null) { found.Dispose(); return; }
+                binWatcher = found;
+                if (!found.Start(hwnd, BinChanged)) Log.Write("Windows will not report changes to the Recycle Bin");
+            }));
+        });
     }
 
     void LoadIcon(string target, IconStyle style)
@@ -161,8 +184,17 @@ sealed class DockWindow : IDisposable
 
     void LoadIcon(string target, IconStyle style, string? chosen)
     {
-        IconImage? image = FromFile(chosen, style) ?? (style.UseSet ? FromFile(icons.Find(target, style.Dark), style) : null);
-        try { image ??= PinTarget.IsLink(target) ? GlyphIcon.Link(style.Pixels) : ShellIcon.Load(target, style.Pixels); }
+        IconImage? image = FromFile(chosen, style) ?? (style.UseSet && !PinTarget.IsBin(target) ? FromFile(icons.Find(target, style.Dark), style) : null);
+        try
+        {
+            if (PinTarget.IsBin(target))
+            {
+                bool empty = RecycleBin.IsEmpty();
+                queue.TryEnqueue(() => binEmpty = empty);
+                if (style.UseSet) image ??= FromFile(icons.FindBin(empty, style.Dark), style);
+            }
+            image ??= PinTarget.IsLink(target) ? GlyphIcon.Link(style.Pixels) : ShellIcon.Load(target, style.Pixels);
+        }
         catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             Log.Write($"icon for {target}: {ex.Message}");
@@ -418,6 +450,11 @@ sealed class DockWindow : IDisposable
         renderer.ShowInsertion(item >= 0 ? null : geometry.BarLeft + (float)geometry.Layout.Before(insert));
         if (item < 0) { renderer.HideLabel(); return DropKind.Pin; }
         string target = model.Items[item].Target;
+        if (PinTarget.IsBin(target))
+        {
+            renderer.ShowLabel(target, "Move to Recycle Bin", Animations);
+            return DropKind.Recycle;
+        }
         renderer.ShowLabel(target, $"Open with {names.GetValueOrDefault(target, "this app")}", Animations);
         return DropKind.Open;
     }
@@ -426,7 +463,8 @@ sealed class DockWindow : IDisposable
     {
         // Apps, shortcuts and links are only ever pinned.
         bool files = !targets.Any(t => PinTarget.IsApp(t) || PinTarget.IsLink(t) || IsShortcut(t));
-        return geometry.Layout.Drop(x - geometry.BarLeft, model.Pins.Count, i =>
+        bool recyclable = targets.All(RecycleBin.Takes);
+        return geometry.Layout.Drop(x - geometry.BarLeft, model.Pins.Count, i => PinTarget.IsBin(model.Items[i].Target) ? recyclable :
             files && PinTarget.IsApp(model.Items[i].Target) && Launcher.CanOpenFiles(model.Items[i].Target, model.ProgramOf(model.Items[i].Target)));
     }
 
@@ -447,6 +485,7 @@ sealed class DockWindow : IDisposable
         if (item >= 0)
         {
             string app = model.Items[item].Target;
+            if (PinTarget.IsBin(app)) { RecycleBin.Add(hwnd, targets); return; }
             string? program = model.ProgramOf(app);
             Start(names.GetValueOrDefault(app, app), () => Launcher.OpenWith(FollowUpdate(app), program, targets));
             return;
@@ -521,6 +560,7 @@ sealed class DockWindow : IDisposable
         if (target != null)
         {
             AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
+            if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, "Empty Recycle Bin..."); // 1: greyed
             AppendMenuW(menu, 0, 9, "Choose icon...");
             if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, "Use original icon");
             AppendMenuW(menu, 0x800, 0, ""); // separator
@@ -529,6 +569,7 @@ sealed class DockWindow : IDisposable
         AppendMenuW(addMenu, 0, 12, "File...");
         AppendMenuW(addMenu, 0, 13, "Folder...");
         AppendMenuW(addMenu, 0, 14, "Copied web link");
+        if (!model.Pins.Any(PinTarget.IsBin)) AppendMenuW(addMenu, 0, 16, "Recycle Bin");
         AppendMenuW(menu, 0x10, addMenu, "Add to Dock"); // 0x10: submenu
         IReadOnlyList<ThemeEntry> themes = preferences.Themes;
         nint themeMenu = CreatePopupMenu(), profileMenu = CreatePopupMenu();
@@ -561,6 +602,8 @@ sealed class DockWindow : IDisposable
         if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, "Add a file to the Dock"));
         if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, "Add a folder to the Dock"));
         if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException("Copy a web address first, such as https://example.com, then try again."));
+        if (chosen == 15) RecycleBin.Empty(hwnd);
+        if (chosen == 16) Add(() => PinTarget.RecycleBin);
         if (chosen == 9) ChooseIcon(target!);
         if (chosen == 10) UseIcon(target!, null);
         if (chosen == 8)
@@ -710,6 +753,11 @@ sealed class DockWindow : IDisposable
                 case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y)); break;
                 case WM_TIMER when w == RefreshTimer: KillTimer(hwnd, RefreshTimer); Refresh(); break;
                 case WM_TIMER when w == RestTimer: KillTimer(hwnd, RestTimer); SetClickArea(hovering || showingOff); break;
+                case BinChanged: SetTimer(hwnd, BinTimer, 300, 0); break; // several come for one change
+                case WM_TIMER when w == BinTimer:
+                    KillTimer(hwnd, BinTimer);
+                    if (model.Pins.FirstOrDefault(PinTarget.IsBin) is { } bin) LoadIcon(bin, iconStyle);
+                    break;
                 case WM_TIMER when w == ShowOffTimer: StopShowingOff(); break;
                 case WM_TIMER when w == PreviewTimer: UpdatePreview(); break;
                 case WM_APPBAR when w == 2: ClosePreview(); ShowWindow(hwnd, l != 0 ? SW_HIDE : SW_SHOWNOACTIVATE); break; // full-screen app opened or closed
@@ -721,7 +769,12 @@ sealed class DockWindow : IDisposable
                 case SettingsChanged: queue.TryEnqueue(() => { if (!disposed) Guard(ReloadPreferences); }); break;
                 case WM_DESTROY: Dispose(); PostQuitMessage(0); break;
                 default:
-                    if (message == taskbarCreated) RegisterAppBar(); // Explorer restarted
+                    if (message == taskbarCreated) // Explorer restarted
+                    {
+                        RegisterAppBar();
+                        binWatched = false; // it was Explorer that sent the news
+                        WatchBin();
+                    }
                     handled = false;
                     break;
             }
@@ -752,6 +805,7 @@ sealed class DockWindow : IDisposable
         ClosePreview();
         SettingsProcess.Close();
         drops?.Dispose();
+        binWatcher?.Dispose();
         watcher?.Dispose();
         var d = new APPBARDATA { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd };
         SHAppBarMessage(1, ref d);

@@ -4,7 +4,7 @@ using OpalShell.Core;
 
 namespace OpalShell.Platform;
 
-public enum DropKind { None, Open, Pin }
+public enum DropKind { None, Open, Pin, Recycle }
 
 /// <summary>Lets other programs drag files, apps and web links onto a window.</summary>
 public sealed class DropTarget : IDisposable
@@ -118,19 +118,24 @@ public sealed class DropTarget : IDisposable
 
         int IDropTarget.Drop(IDataObject data, uint keys, POINT at, ref uint effect)
         {
+            uint offered = effect;
             var kind = DropKind.None;
-            if (items.Count > 0) Guard(() => { kind = over(items, at); if (kind != DropKind.None) drop(items, at); });
-            effect = Effect(kind, effect);
+            if (items.Count > 0) Guard(() => { kind = over(items, at); if (Effect(kind, offered) != 0) drop(items, at); });
+            // For the bin, "none" tells the source that the files are taken care of, so it doesn't delete them itself.
+            effect = kind == DropKind.Recycle ? 0 : Effect(kind, offered);
             items = [];
             Guard(leave);
             return 0;
         }
 
-        /// <summary>A link or a copy, whichever is offered. Never a move: that would make the source delete the files.</summary>
+        /// <summary>
+        /// A link or a copy, whichever is offered. Only the bin shows a move, and only if the source lets its files go.
+        /// </summary>
         static uint Effect(DropKind kind, uint offered)
         {
-            const uint copy = 1, link = 4;
+            const uint copy = 1, move = 2, link = 4;
             if (kind == DropKind.None) return 0;
+            if (kind == DropKind.Recycle) return offered & move;
             uint first = kind == DropKind.Pin ? link : copy;
             return (offered & first) != 0 ? first : offered & (copy | link);
         }

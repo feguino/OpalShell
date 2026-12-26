@@ -15,6 +15,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Start with Windows**, in the right-click menu (off by default)
 - Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
 - **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied
+- **Add to Dock > Recycle Bin** shows whether the bin is empty. Click to open it, drop files on it to move them there, or right-click to empty it (Windows asks before emptying)
 - Drop files on the middle of an app's icon to open them with it. Drop apps, files, folders or web links between icons to pin them there
 - Pins keep working when an update moves an app to a new version folder
 - App names above the icon under the pointer

@@ -38,6 +38,17 @@ public sealed class IconSetTests : IDisposable
     }
 
     [Fact]
+    public void The_bin_has_an_image_for_each_state()
+    {
+        string empty = Add("bundled/trash_empty.png"), full = Add("bundled/trash_full.png"), dark = Add("bundled/dark/trash_full.png");
+        Assert.Equal(empty, Open().FindBin(true, true));
+        Assert.Equal(full, Open().FindBin(false, false));
+        Assert.Equal(dark, Open().FindBin(false, true));
+        Assert.Null(Open().Find(PinTarget.RecycleBin, true));
+        Assert.False(PinTarget.IsApp(PinTarget.RecycleBin));
+    }
+
+    [Fact]
     public void Light_and_dark_versions_come_first_and_the_users_own_before_all()
     {
         string any = Add("bundled/a.png"), dark = Add("bundled/dark/a.png");

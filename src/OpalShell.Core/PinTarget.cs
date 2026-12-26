@@ -1,9 +1,12 @@
 namespace OpalShell.Core;
 
-/// <summary>What a pin points to: an app, a web link, or any other file or folder.</summary>
+/// <summary>What a pin points to: an app, a web link, the Recycle Bin, or any other file or folder.</summary>
 public static class PinTarget
 {
     const string AppsFolder = @"shell:AppsFolder\";
+
+    public const string RecycleBin = "shell:RecycleBinFolder";
+    public static bool IsBin(string target) => target.Equals(RecycleBin, StringComparison.OrdinalIgnoreCase);
 
     public static bool IsApp(string target) => target.StartsWith(AppsFolder, StringComparison.OrdinalIgnoreCase)
         || (target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !IsLink(target));
