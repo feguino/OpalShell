@@ -14,6 +14,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Right-click an app to pin or unpin it
 - **Start with Windows**, in the right-click menu (off by default)
 - Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
+- **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied
 - Pins keep working when an update moves an app to a new version folder
 - App names above the icon under the pointer
 - Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once
@@ -41,12 +42,12 @@ To close it, right-click the dock and choose **Quit OpalShell**, or run `OpalShe
 ## Settings
 Restart OpalShell after changing `settings.json` by hand. If the file can't be read, for example after a typing mistake, OpalShell goes back to the last good version, `settings.backup.json`, and keeps yours as `settings.json.bad`. To start over with the defaults, quit OpalShell and delete `settings.json`.
 
-- **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use a program's path, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
+- **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use the path of a program, file or folder, a web address, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell.
 - **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. It appears in the **Theme** menu. After an edit, choose it again to see the change.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
 - **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `chrome.png` for `chrome.exe`. Square PNGs of 256 pixels or more look best. For a different version in light or dark themes, add it to a `light` or `dark` folder inside. To use one image for several apps, or for a Store app, list them in an `icons.json` there, like the one in this repository's `icons` folder. Restart OpalShell afterwards.
-- **Profiles:** right-click and choose **Profile**. A profile is one file with your pinned apps and theme. Importing replaces both, after saving your current setup to `%APPDATA%\OpalShell\before-import.json`; import that file to go back. Apps that aren't installed are left out, and so are network paths, for safety.
+- **Profiles:** right-click and choose **Profile**. A profile is one file with your pinned apps and theme. Importing replaces both, after saving your current setup to `%APPDATA%\OpalShell\before-import.json`; import that file to go back. Apps that aren't installed are left out. For safety, so are network paths and files that aren't programs, except when you import your own `before-import.json`.
 - **Another settings folder:** start with `--data <folder>`, useful for testing.
 - **Log:** `%LOCALAPPDATA%\OpalShell\opalshell.log`
 

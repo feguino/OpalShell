@@ -1,0 +1,29 @@
+namespace OpalShell.Core;
+
+/// <summary>What a pin points to: an app, a web link, or any other file or folder.</summary>
+public static class PinTarget
+{
+    const string AppsFolder = @"shell:AppsFolder\";
+
+    public static bool IsApp(string target) => target.StartsWith(AppsFolder, StringComparison.OrdinalIgnoreCase)
+        || (target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !IsLink(target));
+
+    /// <summary>An ordinary web address. One with a name or password in it is refused: it can pretend to be another site.</summary>
+    public static bool IsLink(string target) => Parse(target) != null;
+
+    /// <summary>The web address in some copied text, or null.</summary>
+    public static string? FindLink(string? text) => text?.Trim() is { } link && IsLink(link) ? link : null;
+
+    /// <summary>"example.com/page", without the parts nobody reads.</summary>
+    public static string LinkName(string link)
+    {
+        if (Parse(link) is not { } uri) return link;
+        string host = uri.IdnHost; // look-alike letters from other alphabets show as "xn--..."
+        if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) host = host[4..];
+        return host + (uri.IsDefaultPort ? "" : $":{uri.Port}") + Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/');
+    }
+
+    static Uri? Parse(string text) =>
+        text.Length <= 2000 && !text.Any(c => c <= ' ' || c is '"' or '<' or '>' or '\\') && Uri.TryCreate(text, UriKind.Absolute, out Uri? uri)
+        && (uri.Scheme is "https" or "http") && uri.Host != "" && uri.UserInfo == "" ? uri : null;
+}

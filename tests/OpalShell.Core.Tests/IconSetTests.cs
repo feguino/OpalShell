@@ -22,6 +22,9 @@ public sealed class IconSetTests : IDisposable
     [InlineData(@"shell:AppsFolder\{6D809377-6AF0-444B-8957-A3773F02200E}\Plex\Plex\Plex.exe", "Plex")]
     [InlineData(@"shell:AppsFolder\Microsoft.Office.WINWORD.EXE.15", "Microsoft.Office.WINWORD.EXE.15")]
     [InlineData(@"shell:AppsFolder\..\..\secret", "")]
+    [InlineData(@"C:\notes\chrome.txt", "")]
+    [InlineData(@"C:\chrome", "")]
+    [InlineData("https://example.com/chrome.exe", "")]
     public void Apps_are_known_by_a_short_name(string target, string name) => Assert.Equal(name, IconSet.AppName(target));
 
     [Fact]

@@ -30,9 +30,10 @@ public sealed class IconSet(IReadOnlyList<string> folders, Action<string> log)
         return null;
     }
 
-    /// <summary>"chrome" for C:\...\chrome.exe, or a Store app's ID without its publisher and entry point.</summary>
+    /// <summary>"chrome" for C:\...\chrome.exe, a Store app's ID without its publisher and entry point, or "" if it is not an app.</summary>
     public static string AppName(string target)
     {
+        if (!PinTarget.IsApp(target)) return "";
         if (!target.StartsWith(AppsFolder, StringComparison.OrdinalIgnoreCase) || target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             return Path.GetFileNameWithoutExtension(target);
         string id = target[AppsFolder.Length..];

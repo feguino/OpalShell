@@ -28,7 +28,8 @@ A report showing that any of these is untrue is very welcome.
 - It makes no network connections of its own.
 - It doesn't record what you type or watch the keyboard.
 - Themes and profiles are data. They can't contain code.
-- Importing a profile refuses programs on network paths, and asks before changing anything.
+- Importing a profile refuses network paths, and files other than programs. It lists any web links, and asks before changing anything.
+- It reads the clipboard only when you choose **Add to Dock > Copied web link**.
 - Windows draws the window previews. OpalShell doesn't read, save or send what they show.
 - It writes only to its settings folder (`%APPDATA%\OpalShell`), its log (`%LOCALAPPDATA%\OpalShell`), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
 

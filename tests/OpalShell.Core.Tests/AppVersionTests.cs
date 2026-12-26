@@ -64,6 +64,7 @@ public sealed class AppVersionTests : IDisposable
     [InlineData(@"C:\P\3.11\p.exe", @"C:\P\3.12\q.exe", false, false)]
     [InlineData(@"C:\PG\16\p.exe", @"C:\PG\17\p.exe", false, false)]
     [InlineData(@"C:\a.exe", @"D:\a.exe", false, false)]
+    [InlineData(@"C:\docs\1.0\a.txt", @"C:\docs\2.0\a.txt", false, false)]
     public void Versions_of_one_app_are_recognised(string a, string b, bool any, bool install)
     {
         Assert.Equal(any, AppVersion.AnyVersion.Equals(a, b));

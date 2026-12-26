@@ -20,7 +20,7 @@ public static partial class AppVersion
     /// <summary>Where the program is now, or null if the path is still right or nothing better is found. Reads folders.</summary>
     public static string? Find(string path)
     {
-        if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal)) return null;
+        if (!IsProgram(path) || !Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal)) return null;
         string[] parts = path.Split('\\');
         List<Match> versions = parts.SkipLast(1).Select(p => Folder.Match(p)).Where(m => m.Success).ToList();
         if (versions.Count == 0 || (!versions.Any(IsUpdaters) && File.Exists(path))) return null;
@@ -42,6 +42,8 @@ public static partial class AppVersion
             return File.Exists(file) ? file : null;
         }
     }
+
+    static bool IsProgram(string path) => path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase); // a document in "1.0" is not one in "2.0"
 
     static List<string> Folders(string folder)
     {
@@ -85,6 +87,7 @@ public static partial class AppVersion
         /// <summary>The path without its version folders. That is also where an updater puts its launcher.</summary>
         string Plain(string path)
         {
+            if (!IsProgram(path)) return path;
             string[] parts = path.Split('\\');
             return string.Join('\\', parts.Where((p, i) => i == parts.Length - 1 || Folder.Match(p) is not { Success: true } m || !leaveOut(m)));
         }

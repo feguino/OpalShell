@@ -6,12 +6,56 @@ namespace OpalShell.Platform;
 public static class Dialogs
 {
     const string Profiles = "OpalShell profile (*.json)\0*.json\0\0";
+    const string AllFiles = "All files\0*.*\0\0";
     const string Pictures = "Pictures\0*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp;*.gif\0\0";
 
     /// <returns>The chosen file, or null if cancelled.</returns>
     public static string? Save(nint owner, string title, string name) => Ask(owner, title, name, true, Profiles);
     public static string? Open(nint owner, string title) => Ask(owner, title, "", false, Profiles);
     public static string? OpenPicture(nint owner, string title) => Ask(owner, title, "", false, Pictures);
+
+    public static string? OpenFile(nint owner, string title) => Ask(owner, title, "", false, AllFiles);
+
+    /// <returns>The chosen folder, or null if cancelled.</returns>
+    public static string? OpenFolder(nint owner, string title)
+    {
+        var dialog = (IFileDialog)Activator.CreateInstance(Type.GetTypeFromCLSID(new("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"), true)!)!; // FileOpenDialog
+        try
+        {
+            Marshal.ThrowExceptionForHR(dialog.SetOptions(0x20 | 0x40 | 0x8 | 0x800)); // folders, real ones only, keep the current folder, must exist
+            Marshal.ThrowExceptionForHR(dialog.SetTitle(title));
+            int result = dialog.Show(owner);
+            if (result == unchecked((int)0x800704C7)) return null; // cancelled
+            if (result != 0 || dialog.GetResult(out ShellName.IShellItem item) != 0) throw new IOException($"Windows could not open the folder dialog (error 0x{result:X}).");
+            try { return ShellName.Name(item, 0x80058000) ?? throw new IOException("That folder has no path."); } // SIGDN_FILESYSPATH
+            finally { Marshal.ReleaseComObject(item); }
+        }
+        finally { Marshal.ReleaseComObject(dialog); }
+    }
+
+    // The unused methods hold their place in the interface.
+    [ComImport, Guid("42F85136-DB7E-439C-85F1-E4075D135FC8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IFileDialog
+    {
+        [PreserveSig] int Show(nint owner);
+        void SetFileTypes();
+        void SetFileTypeIndex();
+        void GetFileTypeIndex();
+        void Advise();
+        void Unadvise();
+        [PreserveSig] int SetOptions(uint options);
+        void GetOptions();
+        void SetDefaultFolder();
+        void SetFolder();
+        void GetFolder();
+        void GetCurrentSelection();
+        void SetFileName();
+        void GetFileName();
+        [PreserveSig] int SetTitle([MarshalAs(UnmanagedType.LPWStr)] string title);
+        void SetOkButtonLabel();
+        void SetFileNameLabel();
+        [PreserveSig] int GetResult(out ShellName.IShellItem item);
+    }
 
     public static void Error(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x10);
     public static bool Confirm(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x20 | 1) == 1; // OK or Cancel

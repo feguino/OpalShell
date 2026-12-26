@@ -6,10 +6,10 @@ namespace OpalShell.Platform;
 public static class TextImage
 {
     /// <summary>One line of smooth text on a transparent background, cut with "…" at the maximum width.</summary>
-    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b)
+    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string face = TextFont)
     {
         nint dc = CreateCompatibleDC(0);
-        nint font = CreateFont(pixelHeight, TextFont, 4); // 4: greyscale smoothing
+        nint font = CreateFont(pixelHeight, face, 4); // 4: greyscale smoothing
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
         try
         {

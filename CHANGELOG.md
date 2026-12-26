@@ -13,6 +13,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Drag to reorder and pin, and pin or unpin from the right-click menu.
 - An app pinned from the Start menu keeps one icon while it runs.
 - Pins follow apps that move to a new folder with each version, such as Discord, Slack and GitHub Desktop.
+- Pin files, folders and web links with **Add to Dock** in the right-click menu.
+- A message says why when something on the Dock can't be opened.
 - App names above the icon under the pointer.
 - The Dock hides while a full-screen app is open.
 - Start with Windows, off by default.
@@ -30,4 +32,4 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 
 ### Security
 
-- Imported profiles can pin only Store apps and programs on local drives. Network paths are refused, because even loading an icon from one could expose your Windows sign-in.
+- Imported profiles can pin only Store apps, programs and folders on local drives, and web links, which are listed before you accept. Other files are left out, because they could be scripts. Network paths are refused, because even loading an icon from one could expose your Windows sign-in.

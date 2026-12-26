@@ -55,10 +55,16 @@ public sealed class ProfileTests : IDisposable
     [InlineData("//server/share/a.exe", false)]
     [InlineData(@"shell:AppsFolder\..\a", false)]
     [InlineData(@"C:\Apps\a.bat", false)]
-    [InlineData("https://example.com/a.exe", false)]
+    [InlineData("https://example.com/a", true)]
+    [InlineData("https://bank.com@example.com/", false)]
+    [InlineData("file://server/share/a.exe", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData(@"%WINDIR%\Fonts", true)]
+    [InlineData(@"%WINDIR%\win.ini", false)]
+    [InlineData(@"\server\share", false)]
     [InlineData("%NOT_SET%\\a.exe", false)]
     [InlineData(null, false)]
-    public void Only_local_programs_and_store_apps_are_allowed(string? pin, bool allowed) => Assert.Equal(allowed, Profile.Allowed(pin));
+    public void Only_apps_local_folders_and_links_are_allowed(string? pin, bool allowed) => Assert.Equal(allowed, Profile.Allowed(pin));
 
     [Theory]
     [InlineData("{}")]
@@ -74,6 +80,38 @@ public sealed class ProfileTests : IDisposable
         Assert.Single(usable);
         Assert.Equal([@"C:\no such\a.exe"], skipped);
     }
+
+    [Fact]
+    public void Files_come_back_only_from_the_own_backup()
+    {
+        string note = Path.Combine(dir, "note.txt");
+        File.WriteAllText(note, "");
+        Preferences p = Open("a");
+        string[] pins = [exe, note, dir, "https://example.com/"];
+        p.SavePins(pins);
+        p.Import(Profile.Create([], Mine));
+        Assert.True(p.IsBackup(p.BackupFile.ToUpperInvariant()));
+        Assert.False(p.IsBackup(note));
+        Profile backup = Profile.Parse(File.ReadAllText(p.BackupFile));
+        Assert.Equal([exe, dir, "https://example.com/"], Preferences.Check(backup).Usable.Select(Environment.ExpandEnvironmentVariables));
+        p.Import(backup, own: true);
+        Assert.Equal(pins, Open("a").Pins);
+    }
+
+    [Theory]
+    [InlineData("https://www.example.com/", "example.com")]
+    [InlineData("http://localhost:8080/a%20b/?q=1#x", "localhost:8080/a b")]
+    [InlineData("https://ex\u0430mple.com/", "xn--exmple-4nf.com")] // a Cyrillic letter
+    public void Links_have_short_honest_names(string link, string name) => Assert.Equal(name, PinTarget.LinkName(link));
+
+    [Theory]
+    [InlineData("  https://example.com/a \r\n", "https://example.com/a")]
+    [InlineData("see https://example.com", null)]
+    [InlineData("example.com", null)]
+    [InlineData("C:\\a.txt", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Copied_links_are_found(string? text, string? link) => Assert.Equal(link, PinTarget.FindLink(text));
 
     [Fact]
     public void Adding_a_theme_never_replaces_another()

@@ -32,7 +32,7 @@ public sealed record Settings
     public bool Previews { get; init; } = true;
     /// <summary>Pictures chosen for single apps: the app, written like a pin, and a file name in "chosen-icons".</summary>
     public IReadOnlyDictionary<string, string> Icons { get; init; } = new Dictionary<string, string>();
-    /// <summary>Exe paths (environment variables allowed) or "shell:AppsFolder\{app id}".</summary>
+    /// <summary>Paths of programs, files or folders (environment variables allowed), web links, or "shell:AppsFolder\{app id}".</summary>
     public IReadOnlyList<string> Pins { get; init; } =
     [
         @"%WINDIR%\explorer.exe",

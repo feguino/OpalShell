@@ -91,7 +91,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Preview windows.** Rest on a running app to see its windows live, then switch to one or close it. It can be turned off.
 - [x] **Keep pins working after app updates.** Some apps move to a new folder with each version, which breaks their pin. The Dock finds the new version and repairs the pin, and keeps an icon chosen for the app.
 - [x] **Join a Start menu pin with its running app.** A desktop app pinned by its Start menu ID, such as `shell:AppsFolder\Microsoft.VisualStudioCode`, keeps one icon while it runs. Start menu entries that pass arguments to a shared program, such as the developer prompts, stay separate.
-- [ ] **Pin files and folders.** Keep documents, folders and web links on the Dock, not only apps.
+- [x] **Pin files and folders.** Keep documents, folders and web links on the Dock, not only apps, with **Add to Dock** in the right-click menu.
 - [ ] **Drag files onto the Dock.** Drop a file on an app to open it there, or drop an app on the Dock to pin it.
 - [ ] **Add the Recycle Bin.** Shows whether it is empty, opens it, accepts dropped files, and asks before emptying.
 - [ ] **Hide automatically.** Slide away when not in use and return when the pointer reaches the edge.

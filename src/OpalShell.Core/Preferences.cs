@@ -167,20 +167,25 @@ public sealed class Preferences
     public void Export(string path) => File.WriteAllText(path, Profile.Create(Written, Theme).ToJson());
 
     /// <summary>The profile's pins that can be used on this PC, and those that can't.</summary>
-    public static (IReadOnlyList<string> Usable, IReadOnlyList<string> Skipped) Check(Profile profile)
+    /// <param name="own">It is this PC's own backup, so files are allowed too.</param>
+    public static (IReadOnlyList<string> Usable, IReadOnlyList<string> Skipped) Check(Profile profile, bool own = false)
     {
-        var usable = profile.Pins.Select(p => Profile.Allowed(p) ? Current(p) : p).ToLookup(p => Profile.Allowed(p)
-            && (p.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || File.Exists(Environment.ExpandEnvironmentVariables(p))));
+        var usable = profile.Pins.Select(p => Profile.Allowed(p) ? Current(p) : p).ToLookup(p => 
+            Profile.Allowed(p) ? !Profile.IsLocal(p) || Path.Exists(Environment.ExpandEnvironmentVariables(p))
+            : own && !string.IsNullOrWhiteSpace(p) && Profile.IsLocal(p) && File.Exists(Environment.ExpandEnvironmentVariables(p)));
         return (usable[true].ToList(), usable[false].ToList());
     }
 
+    /// <summary>Whether a file is the backup made by the last import.</summary>
+    public bool IsBackup(string path) => Same.Equals(Path.GetFullPath(path), Path.GetFullPath(BackupFile));
+
     /// <summary>Replaces the pins and theme, after saving the current ones to <see cref="BackupFile"/>.</summary>
-    public void Import(Profile profile)
+    public void Import(Profile profile, bool own = false)
     {
         Export(BackupFile);
         Adjustments = new(); // the profile's theme has its sender's
         string id = themes.Add(profile.Theme!);
-        Remember(Check(profile).Usable);
+        Remember(Check(profile, own).Usable);
         Choose(id, profile.Theme!);
         Save(s => WithTheme(s) with { Adjust = Adjustments, Pins = Written.ToList() });
     }

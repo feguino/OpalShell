@@ -158,11 +158,12 @@ sealed class DockWindow : IDisposable
     void LoadIcon(string target, IconStyle style, string? chosen)
     {
         IconImage? image = FromFile(chosen, style) ?? (style.UseSet ? FromFile(icons.Find(target, style.Dark), style) : null);
-        try { image ??= ShellIcon.Load(target, style.Pixels); }
+        try { image ??= PinTarget.IsLink(target) ? GlyphIcon.Link(style.Pixels) : ShellIcon.Load(target, style.Pixels); }
         catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             Log.Write($"icon for {target}: {ex.Message}");
-            image = ShellIcon.Load(Path.Combine(Environment.SystemDirectory, "cmd.exe"), style.Pixels); // a plain stand-in
+            // A plain stand-in, for example while its drive is unplugged.
+            image = PinTarget.IsApp(target) ? ShellIcon.Load(Path.Combine(Environment.SystemDirectory, "cmd.exe"), style.Pixels) : GlyphIcon.Missing(style.Pixels);
         }
         queue.TryEnqueue(() => Guard(() => { if (!disposed && style == iconStyle) renderer.SetIcon(target, image); }));
     }
@@ -414,7 +415,13 @@ sealed class DockWindow : IDisposable
                 shell.Run(() =>
                 {
                     try { Process.Start(new ProcessStartInfo(FollowUpdate(item.Target)) { UseShellExecute = true })?.Dispose(); }
-                    catch (Win32Exception ex) { Log.Write($"could not start {item.Target}: {ex.Message}"); }
+                    catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // the user said no to Windows' question
+                    catch (Win32Exception ex)
+                    {
+                        string reason = new Win32Exception(ex.NativeErrorCode).Message;
+                        Log.Write($"could not open {item.Target}: {reason}");
+                        queue.TryEnqueue(() => { if (!disposed) Dialogs.Error(hwnd, $"This could not be opened:\n{item.Target}\n\n{reason}"); });
+                    }
                 });
                 break;
             case ClickKind.Minimize: ShowWindowAsync(action.Window, SW_MINIMIZE); break;
@@ -436,15 +443,20 @@ sealed class DockWindow : IDisposable
             if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, "Use original icon");
             AppendMenuW(menu, 0x800, 0, ""); // separator
         }
+        nint addMenu = CreatePopupMenu(); // destroyed with the main menu, like the others below
+        AppendMenuW(addMenu, 0, 12, "File...");
+        AppendMenuW(addMenu, 0, 13, "Folder...");
+        AppendMenuW(addMenu, 0, 14, "Copied web link");
+        AppendMenuW(menu, 0x10, addMenu, "Add to Dock"); // 0x10: submenu
         IReadOnlyList<ThemeEntry> themes = preferences.Themes;
-        nint themeMenu = CreatePopupMenu(), profileMenu = CreatePopupMenu(); // destroyed with the main menu
+        nint themeMenu = CreatePopupMenu(), profileMenu = CreatePopupMenu();
         AppendMenuW(themeMenu, preferences.MatchWindows ? 8u : 0, 7, "Match Windows");
         AppendMenuW(themeMenu, 0x800, 0, "");
         for (int i = 0; i < themes.Count; i++)
             AppendMenuW(themeMenu, themes[i].Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstTheme + i, themes[i].Name.Replace("&", "&&"));
         AppendMenuW(profileMenu, 0, 4, "Export...");
         AppendMenuW(profileMenu, 0, 5, "Import...");
-        AppendMenuW(menu, 0x10, themeMenu, "Theme"); // 0x10: submenu
+        AppendMenuW(menu, 0x10, themeMenu, "Theme");
         AppendMenuW(menu, 0x10, profileMenu, "Profile");
         if (icons.Any) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, "OpalShell icons");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
@@ -464,6 +476,9 @@ sealed class DockWindow : IDisposable
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
         if (chosen == 11) SettingsProcess.Open(preferences.Folder);
+        if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, "Add a file to the Dock"));
+        if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, "Add a folder to the Dock"));
+        if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException("Copy a web address first, such as https://example.com, then try again."));
         if (chosen == 9) ChooseIcon(target!);
         if (chosen == 10) UseIcon(target!, null);
         if (chosen == 8)
@@ -482,6 +497,14 @@ sealed class DockWindow : IDisposable
         Arrange();
         preferences.SavePins(model.Pins);
     }
+
+    void Add(Func<string?> choose) => WithFile(() =>
+    {
+        if (choose() is not { } target || disposed) return;
+        model.Pin(target);
+        Arrange();
+        preferences.SavePins(model.Pins);
+    });
 
     void TryValue(Adjustable measure, double value)
     {
@@ -553,15 +576,19 @@ sealed class DockWindow : IDisposable
         if (Dialogs.Open(hwnd, "Import profile") is not { } path) return;
         if (new FileInfo(path).Length > 1 << 20) throw new JsonException("The file is too large to be a profile.");
         Profile profile = Profile.Parse(File.ReadAllText(path));
-        var (usable, skipped) = Preferences.Check(profile);
-        string text = $"Replace your pinned apps and theme with this profile?\n\nPinned apps: {usable.Count}\nTheme: {profile.Theme!.Name}\n";
-        if (skipped.Count > 0)
-            text += $"\nNot installed or not allowed, so left out:\n{string.Join("\n", skipped.Take(8))}{(skipped.Count > 8 ? $"\nand {skipped.Count - 8} more" : "")}\n";
+        bool own = preferences.IsBackup(path);
+        var (usable, skipped) = Preferences.Check(profile, own);
+        List<string> links = usable.Where(PinTarget.IsLink).Select(PinTarget.LinkName).ToList();
+        string text = $"Replace your pins and theme with this profile?\n\nPins: {usable.Count}\nTheme: {profile.Theme!.Name}\n";
+        if (links.Count > 0) text += $"\nWeb links:\n{Some(links)}\n";
+        if (skipped.Count > 0) text += $"\nNot found or not allowed, so left out:\n{Some(skipped)}\n";
         if (!Dialogs.Confirm(hwnd, text + $"\nYour current setup will be saved to:\n{preferences.BackupFile}") || disposed) return;
-        preferences.Import(profile);
+        preferences.Import(profile, own);
         model.SetPins(preferences.Pins);
         UsePreferences();
         Log.Write($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
+
+        static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? $"\nand {all.Count - 8} more" : "");
     });
 
     void WithFile(Action action)
@@ -569,7 +596,7 @@ sealed class DockWindow : IDisposable
         try { action(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            Log.Write($"profile: {ex.Message}");
+            Log.Write($"not done: {ex.Message}");
             Dialogs.Error(hwnd, ex.Message);
         }
     }

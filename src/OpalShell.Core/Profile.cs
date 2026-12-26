@@ -34,17 +34,21 @@ public sealed record Profile
     }
 
     /// <summary>
-    /// Whether a pin from someone else's file may be used: a Store app, or a program on a local drive. Even loading an icon
-    /// from a network path would send the user's Windows sign-in to that computer.
+    /// Whether a pin from someone else's file may be used: a Store app, a program or folder on a local drive, or a web link.
+    /// Not other files, which may be scripts. Even loading an icon from a network path would send the user's Windows sign-in
+    /// to that computer.
     /// </summary>
     public static bool Allowed(string? pin)
     {
         if (string.IsNullOrWhiteSpace(pin)) return false;
         if (pin.StartsWith(AppsFolder, StringComparison.OrdinalIgnoreCase)) 
             return !pin.Contains("..") && !pin.Contains('/') && !pin.Contains(@"\\"); // must stay inside that folder
-        string path = Environment.ExpandEnvironmentVariables(pin);
-        return path.Length > 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '\\' && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+        if (PinTarget.IsLink(pin)) return true;
+        return IsLocal(pin) && (PinTarget.IsApp(pin) || Directory.Exists(Environment.ExpandEnvironmentVariables(pin)));
     }
+
+    internal static bool IsLocal(string pin) =>
+        Environment.ExpandEnvironmentVariables(pin) is { Length: >= 3 } path && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '\\';
 
     /// <summary>Writes personal and system folders as variables, so the path works on another PC and hides the user's name.</summary>
     static string Portable(string pin)
