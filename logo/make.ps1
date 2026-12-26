@@ -9,6 +9,8 @@ Add-Type -AssemblyName System.Drawing
 
 $sizes = 16, 20, 24, 32, 40, 48, 64, 128, 256
 function Get-Drawing($size) { if ($size -lt 32) { "opalshell-$size" } else { 'opalshell' } }
+# The large sizes get the margin that the Dock gives other icons (see ImageFile.cs), in whole pixels so the edge stays sharp.
+function Get-Margin($size) { if ($size -lt 64) { 0 } else { [math]::Round($size * 0.0192) } }
 $edge = @(${env:ProgramFiles(x86)}, $env:ProgramFiles | ForEach-Object { "$_\Microsoft\Edge\Application\msedge.exe" } | Where-Object { Test-Path $_ })[0]
 if (-not $edge) { throw 'Microsoft Edge was not found.' }
 
@@ -18,7 +20,9 @@ try {
     $y = 0
     $images = foreach ($size in $sizes) {
         $svg = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PSScriptRoot\$(Get-Drawing $size).svg"))
-        "<img src='data:image/svg+xml;base64,$svg' width=$size height=$size style='position:absolute;left:0;top:${y}px'>"
+        $margin = Get-Margin $size
+        $side = $size - 2 * $margin
+        "<img src='data:image/svg+xml;base64,$svg' width=$side height=$side style='position:absolute;left:${margin}px;top:$($y + $margin)px'>"
         $y += $size
     }
     "<body style='margin:0;background:transparent'>$images</body>" | Out-File "$work\page.html" -Encoding utf8
