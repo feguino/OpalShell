@@ -1,0 +1,34 @@
+name: Checks
+
+# Builds, tests and packages every change, the same way as ".\dev.ps1 check" on a PC.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true # a newer push makes the older run pointless
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell # the one that comes with Windows, so dev.ps1 keeps working there
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and test
+        run: .\dev.ps1 check
+      - name: Package
+        run: .\dev.ps1 publish

@@ -1,0 +1,67 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build that version and prepare a draft release. Nothing is public until someone opens
+# the draft on GitHub and presses "Publish release".
+#
+# "Run workflow" in the Actions tab builds the same files as a rehearsal, without a release.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $version = "v$($props.Project.PropertyGroup.Version)".Trim()
+          if ($env:GITHUB_REF_NAME -cne $version) { throw "The tag is $env:GITHUB_REF_NAME, but Directory.Build.props says $version." }
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and test
+        run: .\dev.ps1 check
+      - name: Package
+        run: .\dev.ps1 publish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpalShell
+          path: |
+            artifacts/*.zip
+            artifacts/*.sha256
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to create the draft; the job that runs the project's code can't
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: OpalShell
+          path: files
+      - name: Verify the checksum
+        working-directory: files
+        run: tr -d '\r' < *.sha256 | sha256sum --check
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --generate-notes --title "OpalShell ${GITHUB_REF_NAME#v}"
