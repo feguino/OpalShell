@@ -15,8 +15,10 @@ sealed class DockWindow : IDisposable
     public const string ClassName = "OpalShell.Dock";
     /// <summary>Sent by the Settings window after it changes the settings file.</summary>
     public const uint SettingsChanged = WM_APP + 2;
+    /// <summary>A slider is moving in the Settings window: a Adjustable, and its value in thousandths. Not saved yet.</summary>
+    public const uint TryOut = WM_APP + 3;
     const uint WM_APPBAR = WM_APP + 1;
-    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3;
+    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4;
 
     readonly WndProc proc; // kept alive while Windows holds the pointer
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -35,7 +37,7 @@ sealed class DockWindow : IDisposable
     IconStyle iconStyle;
     string? pressed, hovered;
     POINT pressedAt;
-    bool dragging, hovering, refreshing, refreshAgain, disposed;
+    bool dragging, hovering, refreshing, refreshAgain, trying, showingOff, disposed;
 
     Theme theme => preferences.Theme;
 
@@ -92,7 +94,8 @@ sealed class DockWindow : IDisposable
     }
 
     /// <summary>Sizes, places and rebuilds the dock for the current items, monitor and scale.</summary>
-    void Arrange()
+    /// <param name="keepIcons">Stretch the loaded icons to a new size instead of loading them again.</param>
+    void Arrange(bool keepIcons = false)
     {
         var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
         GetMonitorInfoW(MonitorFromPoint(default, 1), ref info); // the primary monitor
@@ -108,9 +111,9 @@ sealed class DockWindow : IDisposable
         int y = info.Work.Bottom - (int)(theme.BottomMargin * scale) - (int)(geometry.BarTop + geometry.BarHeight);
         placed = new RECT { Left = x, Top = y, Right = x + geometry.Width, Bottom = y + geometry.Height };
         SetWindowPos(hwnd, -1, x, y, geometry.Width, geometry.Height, SWP_NOACTIVATE);
-        SetClickArea(hovering);
+        SetClickArea(hovering || showingOff);
 
-        var style = new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconSet, theme.IsDark);
+        var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconSet, theme.IsDark);
         List<string> targets = model.Items.Select(i => i.Target).ToList();
         // In a new style every icon is loaded again; the old ones stay visible until then.
         List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();
@@ -454,6 +457,42 @@ sealed class DockWindow : IDisposable
         preferences.SavePins(model.Pins);
     }
 
+    void TryValue(Adjustable measure, double value)
+    {
+        if (!Enum.IsDefined(measure)) return;
+        preferences.TryOut(measure, value);
+        if (measure == Adjustable.Magnification && !hovering) showingOff = true;
+        if (trying) return; // one redraw for all the values that arrive meanwhile
+        trying = true;
+        queue.TryEnqueue(() =>
+        {
+            trying = false;
+            if (!disposed) Guard(ShowTry);
+        });
+    }
+
+    void ShowTry()
+    {
+        EndDrag(false);
+        ClosePreview();
+        renderer.SetTheme(theme);
+        Arrange(keepIcons: true);
+        if (!showingOff) return;
+        renderer.MovePointer(geometry.Width / 2f);
+        renderer.SetMagnified(true, false);
+        SetTimer(hwnd, ShowOffTimer, 900, 0);
+    }
+
+    /// <summary>Lets the dock shrink again after showing a new magnification.</summary>
+    void StopShowingOff()
+    {
+        KillTimer(hwnd, ShowOffTimer);
+        showingOff = false;
+        if (hovering) return;
+        renderer.SetMagnified(false, Animations);
+        SetTimer(hwnd, RestTimer, (uint)theme.AnimationMs + 30, 0);
+    }
+
     void UsePreferences()
     {
         renderer.SetTheme(theme);
@@ -535,13 +574,15 @@ sealed class DockWindow : IDisposable
                 case WM_CAPTURECHANGED: pressed = dragging ? pressed : null; EndDrag(false); break; // something else took the pointer
                 case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y)); break;
                 case WM_TIMER when w == RefreshTimer: KillTimer(hwnd, RefreshTimer); Refresh(); break;
-                case WM_TIMER when w == RestTimer: KillTimer(hwnd, RestTimer); SetClickArea(hovering); break;
+                case WM_TIMER when w == RestTimer: KillTimer(hwnd, RestTimer); SetClickArea(hovering || showingOff); break;
+                case WM_TIMER when w == ShowOffTimer: StopShowingOff(); break;
                 case WM_TIMER when w == PreviewTimer: UpdatePreview(); break;
                 case WM_APPBAR when w == 2: ClosePreview(); ShowWindow(hwnd, l != 0 ? SW_HIDE : SW_SHOWNOACTIVATE); break; // full-screen app opened or closed
                 case WM_SETTINGCHANGE when w == 0x2F: // SPI_SETWORKAREA
                 case WM_DISPLAYCHANGE:
                 case WM_DPICHANGED: Later(() => { EndDrag(false); ClosePreview(); Arrange(); }); break;
                 case WM_SETTINGCHANGE when WindowsMode.MayHaveChanged(l): queue.TryEnqueue(() => { if (!disposed) Guard(FollowWindows); }); break;
+                case TryOut: TryValue((Adjustable)(int)w, (int)l / 1000.0); break;
                 case SettingsChanged: queue.TryEnqueue(() => { if (!disposed) Guard(ReloadPreferences); }); break;
                 case WM_DESTROY: Dispose(); PostQuitMessage(0); break;
                 default:

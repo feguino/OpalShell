@@ -17,7 +17,10 @@ public sealed class Preferences
     Dictionary<string, string> written = []; // full path -> as written, so "%ProgramFiles%" stays as it is
 
     public string ThemeId { get; private set; }
+    /// <summary>The chosen theme, with the user's own adjustments.</summary>
     public Theme Theme { get; private set; }
+    public Adjustments Adjustments { get; private set; } = new();
+    Theme plainTheme; // without them
     /// <summary>The theme follows Windows' light or dark mode.</summary>
     public bool MatchWindows { get; private set; }
     public bool Previews { get; private set; }
@@ -40,7 +43,7 @@ public sealed class Preferences
     }
 
     /// <summary>Reads the settings file again, after another process or the user changed it.</summary>
-    [MemberNotNull(nameof(ThemeId), nameof(Theme), nameof(lightTheme), nameof(darkTheme))]
+    [MemberNotNull(nameof(ThemeId), nameof(Theme), nameof(plainTheme), nameof(lightTheme), nameof(darkTheme))]
     public void Reload()
     {
         Settings settings = Settings.Load(file, log);
@@ -50,7 +53,8 @@ public sealed class Preferences
         foreach (var (app, name) in settings.Icons)
             if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
         ThemeId = settings.Theme;
-        Theme = themes.TryLoad(ThemeId) ?? new Theme();
+        Adjustments = settings.Adjust;
+        Dress(themes.TryLoad(ThemeId) ?? new Theme());
         (MatchWindows, lightTheme, darkTheme) = (settings.MatchWindows, settings.LightTheme, settings.DarkTheme);
         FollowWindows();
     }
@@ -85,13 +89,32 @@ public sealed class Preferences
         if (!MatchWindows) return false;
         string id = windowsIsLight() ? lightTheme : darkTheme;
         if (Same.Equals(id, ThemeId) || themes.TryLoad(id) is not { } theme) return false;
-        (ThemeId, Theme) = (id, theme);
+        ThemeId = id;
+        Dress(theme);
         return true;
+    }
+
+    [MemberNotNull(nameof(Theme), nameof(plainTheme))]
+    void Dress(Theme theme) => Theme = Adjustments.Apply(plainTheme = theme);
+
+    /// <summary>Uses a value without saving it, while it is being chosen.</summary>
+    public void TryOut(Adjustable measure, double value)
+    {
+        Adjustments = Adjustments.With(measure, value);
+        Dress(plainTheme);
+    }
+
+    public void SetAdjustments(Adjustments adjustments)
+    {
+        Adjustments = adjustments;
+        Dress(plainTheme);
+        Save(s => s with { Adjust = adjustments });
     }
 
     void Choose(string id, Theme theme)
     {
-        (ThemeId, Theme, MatchWindows) = (id, theme, false);
+        (ThemeId, MatchWindows) = (id, false);
+        Dress(theme);
         if (theme.IsDark) darkTheme = id; else lightTheme = id;
     }
 
@@ -155,10 +178,11 @@ public sealed class Preferences
     public void Import(Profile profile)
     {
         Export(BackupFile);
+        Adjustments = new(); // the profile's theme has its sender's
         string id = themes.Add(profile.Theme!);
         Remember(Check(profile).Usable);
         Choose(id, profile.Theme!);
-        Save(s => WithTheme(s) with { Pins = Written.ToList() });
+        Save(s => WithTheme(s) with { Adjust = Adjustments, Pins = Written.ToList() });
     }
 
     IEnumerable<string> Written => Pins.Select(p => written.GetValueOrDefault(p, p));

@@ -68,7 +68,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Follow Windows' light and dark mode.** An optional setting that changes theme when Windows does, using the last light and last dark theme chosen.
 - [x] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original. OpalShell keeps its own copy of the image.
 - [x] **Build the Settings window.** Theme, Match Windows, icons, previews and startup in one place. The Dock shows each change at once.
-- [ ] **Add sizes and motion to Settings.** Sliders for icon size, spacing, magnification and animation speed, showing changes while you drag. **Next up in this phase.**
+- [x] **Add sizes and motion to Settings.** Sliders for icon size, spacing, magnification and animation time, showing changes while you drag. They apply on top of any theme.
 - [x] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. The damaged file is kept aside.
 
 ## Phase 4: Languages

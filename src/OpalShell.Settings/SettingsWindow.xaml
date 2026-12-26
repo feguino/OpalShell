@@ -14,6 +14,7 @@
             <Setter Property="Opacity" Value="0.75" />
         </Style>
     </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="24,0,24,24">
         <TextBlock Style="{StaticResource Heading}" Text="Appearance" />
         <DockPanel Margin="0,0,0,8">
@@ -33,6 +34,11 @@
             </StackPanel>
         </CheckBox>
 
+        <TextBlock Style="{StaticResource Heading}" Text="Size and motion" />
+        <TextBlock Style="{StaticResource Note}" Text="Your own values stay when you change theme." Margin="0,0,0,8" />
+        <StackPanel x:Name="Sliders" />
+        <Button x:Name="ResetButton" Content="_Use the theme's values" Margin="0,8,0,0" Click="ResetClicked" />
+
         <TextBlock Style="{StaticResource Heading}" Text="Behaviour" />
         <CheckBox x:Name="PreviewsBox" AutomationProperties.Name="Window previews" Checked="PreviewsChanged" Unchecked="PreviewsChanged">
             <StackPanel>
@@ -47,4 +53,5 @@
             </StackPanel>
         </CheckBox>
     </StackPanel>
+    </ScrollViewer>
 </Window>

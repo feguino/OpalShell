@@ -21,7 +21,13 @@ static class SettingsProcess
     /// <summary>Shows the window until it is closed.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)] // or WPF would be loaded into the Dock along with the caller
     public static void Run(Preferences preferences, bool hasIcons) =>
-        SettingsWindow.Run(preferences, hasIcons, () => PostMessageW(FindWindowW(DockWindow.ClassName, null), DockWindow.SettingsChanged, 0, 0), Log.Write);
+        SettingsWindow.Run(preferences, hasIcons, () => Tell(DockWindow.SettingsChanged, 0, 0),
+            (measure, value) => Tell(DockWindow.TryOut, (nint)measure, (nint)Math.Round(value * 1000)), Log.Write);
+
+    static void Tell(uint message, nint w, nint l)
+    {
+        if (FindWindowW(DockWindow.ClassName, null) is not 0 and var dock) PostMessageW(dock, message, w, l);
+    }
 
     /// <summary>The open Settings window, or 0.</summary>
     static nint Window

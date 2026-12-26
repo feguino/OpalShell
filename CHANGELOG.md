@@ -23,6 +23,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
 - Live window previews, with switching and closing. They can be turned off.
 - Settings window, opened from the right-click menu or by starting OpalShell again.
+- Sliders for icon size, spacing, magnification and animation time, on top of any theme.
 - `dev.ps1`, with commands to build, test, run, package and clean.
 - Roadmap, contributing guide, security policy and translation guide.
 

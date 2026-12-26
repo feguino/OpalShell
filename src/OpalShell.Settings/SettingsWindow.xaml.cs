@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using OpalShell.Core;
 using OpalShell.Platform;
 
@@ -16,13 +18,24 @@ public sealed partial class SettingsWindow : Window
 
     readonly Preferences preferences;
     readonly Action changed;
+    readonly Action<Adjustable, double> tryOut;
     readonly Action<string> log;
+    readonly List<(Adjustable Adjustable, Slider Slider)> sliders = [];
+    readonly Dictionary<Adjustable, double> unsaved = [];
+    readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, bool hasIcons, Action changed, Action<string> log)
+    SettingsWindow(Preferences preferences, bool hasIcons, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
-        (this.preferences, this.changed, this.log) = (preferences, changed, log);
+        (this.preferences, this.changed, this.tryOut, this.log) = (preferences, changed, tryOut, log);
         InitializeComponent();
+        MaxHeight = SystemParameters.WorkArea.Height; // scrolls if the screen is too small
+        AddSlider(Adjustable.IconSize, "Icon size", 1, v => $"{v:0} px");
+        AddSlider(Adjustable.Spacing, "Spacing", 1, v => $"{v:0} px");
+        AddSlider(Adjustable.Magnification, "Magnification", 0.05, v => v == 1 ? "Off" : $"{v * 100:0}%");
+        AddSlider(Adjustable.AnimationMs, "Animation time", 10, v => $"{v:0} ms");
+        saving.Tick += (_, _) => Try(SaveSliders);
+        Closing += (_, _) => Try(SaveSliders);
         Title = WindowTitle;
         if (!hasIcons) IconsBox.Visibility = Visibility.Collapsed;
         ShowCurrent();
@@ -31,14 +44,65 @@ public sealed partial class SettingsWindow : Window
 
     /// <summary>Shows the window and returns when it is closed. Needs an STA thread.</summary>
     /// <param name="changed">Called after each change is saved.</param>
-    public static void Run(Preferences preferences, bool hasIcons, Action changed, Action<string> log)
+    /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
+    public static void Run(Preferences preferences, bool hasIcons, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, hasIcons, changed, log));
+        app.Run(new SettingsWindow(preferences, hasIcons, changed, tryOut, log));
     }
+
+    // ---------- sliders ----------
+
+    void AddSlider(Adjustable measure, string name, double step, Func<double, string> show)
+    {
+        var (min, max) = Theme.Range(measure);
+        var slider = new Slider { Minimum = min, Maximum = max, TickFrequency = step, SmallChange = step, LargeChange = step * 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(slider, name);
+        var value = new TextBlock { Width = 56, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var label = new TextBlock { Text = name, Width = 120, VerticalAlignment = VerticalAlignment.Center };
+        slider.ValueChanged += (_, e) =>
+        {
+            value.Text = show(e.NewValue);
+            if (showing) return;
+            unsaved[measure] = e.NewValue;
+            ResetButton.IsEnabled = true;
+            tryOut(measure, e.NewValue);
+            saving.Stop(); // saved once the slider has been still for a moment
+            saving.Start();
+        };
+        value.Text = show(slider.Value);
+        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+        System.Windows.Controls.DockPanel.SetDock(value, Dock.Right);
+        row.Children.Add(label);
+        row.Children.Add(value);
+        row.Children.Add(slider);
+        Sliders.Children.Add(row);
+        sliders.Add((measure, slider));
+    }
+
+    void SaveSliders()
+    {
+        saving.Stop();
+        if (unsaved.Count == 0) return;
+        preferences.Reload();
+        Adjustments all = preferences.Adjustments;
+        foreach (var (measure, value) in unsaved) all = all.With(measure, value);
+        unsaved.Clear();
+        preferences.SetAdjustments(all);
+        changed();
+    }
+
+    void ResetClicked(object sender, RoutedEventArgs e)
+    {
+        unsaved.Clear();
+        Change(() => preferences.SetAdjustments(new()));
+    }
+
+    // ---------- everything else ----------
 
     void Reload()
     {
+        SaveSliders();
         preferences.Reload();
         ShowCurrent();
     }
@@ -55,6 +119,8 @@ public sealed partial class SettingsWindow : Window
             IconsBox.IsChecked = preferences.IconSet;
             PreviewsBox.IsChecked = preferences.Previews;
             StartupBox.IsChecked = Startup.Enabled;
+            foreach (var (measure, slider) in sliders) slider.Value = preferences.Theme.Get(measure);
+            ResetButton.IsEnabled = preferences.Adjustments.Any;
         }
         finally { showing = false; }
     }
@@ -65,6 +131,7 @@ public sealed partial class SettingsWindow : Window
         if (showing) return;
         Try(() =>
         {
+            SaveSliders();
             preferences.Reload();
             change();
             changed();

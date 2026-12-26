@@ -24,6 +24,8 @@ public sealed record Settings
     public bool MatchWindows { get; init; }
     public string LightTheme { get; init; } = "pearl";
     public string DarkTheme { get; init; } = "opal";
+    /// <summary>The user's own sizes and timing, kept when the theme changes.</summary>
+    public Adjustments Adjust { get; init; } = new();
     /// <summary>Use OpalShell's images for the apps that have one.</summary>
     public bool IconSet { get; init; } = true;
     /// <summary>Show an app's windows when the pointer rests on it.</summary>
@@ -82,6 +84,7 @@ public sealed record Settings
         return s with
         {
             Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
+            Adjust = s.Adjust ?? new(),
             Icons = s.Icons ?? new Dictionary<string, string>(),
             Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList(),
         };

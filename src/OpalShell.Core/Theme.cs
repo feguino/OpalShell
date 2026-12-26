@@ -53,6 +53,19 @@ public sealed record Theme
     /// <summary>A theme with light text is a dark theme.</summary>
     [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
 
+    public double Get(Adjustable measure) => measure switch
+    {
+        Adjustable.IconSize => IconSize, Adjustable.Spacing => Spacing, Adjustable.Magnification => Magnification, _ => AnimationMs,
+    };
+
+    /// <summary>The values the dock can use.</summary>
+    public static (double Min, double Max) Range(Adjustable measure) => measure switch
+    {
+        Adjustable.IconSize => (24, 128), Adjustable.Spacing => (0, 40), Adjustable.Magnification => (1, 2.5), _ => (1, 1000),
+    };
+
+    static double Limit(double value, Adjustable measure) => Math.Clamp(value, Range(measure).Min, Range(measure).Max);
+
     static double Brightness(Argb c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
 
     public static Theme Parse(string json) =>
@@ -64,14 +77,14 @@ public sealed record Theme
     internal Theme Limited() => this with
     {
         Name = string.IsNullOrWhiteSpace(Name) ? "Untitled" : new string(Name.Trim().Where(c => !char.IsControl(c)).Take(40).ToArray()),
-        IconSize = Math.Clamp(IconSize, 24, 128),
-        Spacing = Math.Clamp(Spacing, 0, 40),
+        IconSize = Limit(IconSize, Adjustable.IconSize),
+        Spacing = Limit(Spacing, Adjustable.Spacing),
         Padding = Math.Clamp(Padding, 4, 40),
         BottomMargin = Math.Clamp(BottomMargin, 0, 200),
         CornerRadius = Math.Clamp(CornerRadius, 0, 64),
-        Magnification = Math.Clamp(Magnification, 1, 2.5),
+        Magnification = Limit(Magnification, Adjustable.Magnification),
         MagnificationRange = Math.Clamp(MagnificationRange, 1, 6),
-        AnimationMs = Math.Clamp(AnimationMs, 1, 1000),
+        AnimationMs = Limit(AnimationMs, Adjustable.AnimationMs),
         Tint = Tint is { Count: > 0 and <= 16 } ? Tint : new Theme().Tint,
         Border = Border is { Count: > 0 and <= 16 } ? Border : new Theme().Border,
     };
