@@ -19,15 +19,17 @@ sealed class DockWindow : IDisposable
     /// <summary>A slider is moving in the Settings window: a Adjustable, and its value in thousandths. Not saved yet.</summary>
     public const uint TryOut = WM_APP + 3;
     const uint WM_APPBAR = WM_APP + 1, BinChanged = WM_APP + 4;
-    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4, BinTimer = 5, HideTimer = 6, RevealTimer = 7;
+    const nint CoverTimer = 1, RestTimer = 2, PreviewTimer = 3, ShowOffTimer = 4, BinTimer = 5, HideTimer = 6, RevealTimer = 7;
 
-    readonly WndProc proc; // kept alive while Windows holds the pointer
+    static readonly WndProc proc = Route; // one for all docks
+    static readonly Dictionary<nint, DockWindow> open = [];
+    static bool registered;
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
-    readonly ShellWorker shell = new(Log.Error);
+    readonly DockGroup docks;
+    ShellWorker shell => docks.Shell;
     readonly Preferences preferences;
     readonly DockModel model;
     readonly DockRenderer renderer;
-    readonly WindowWatcher watcher;
     readonly DropTarget? drops;
     RecycleBin.Watcher? binWatcher;
     bool binWatched; // only while the Recycle Bin is pinned
@@ -43,26 +45,34 @@ sealed class DockWindow : IDisposable
     IconStyle iconStyle;
     string? pressed, hovered;
     POINT pressedAt;
+    nint fullScreen; // the last window that filled this screen
     bool tucked, approaching, menuOpen; // hidden at the edge; the pointer is at the edge
-    bool dragging, dropping, hovering, refreshing, refreshAgain, trying, showingOff, disposed;
+    bool dragging, dropping, hovering, trying, showingOff, disposed;
 
+    /// <summary>The screen it is on.</summary>
+    public Screen Screen { get; private set; }
     Theme theme => preferences.Theme;
 
     /// <summary>What the loaded icons were made for. When it changes, they are all loaded again.</summary>
     readonly record struct IconStyle(int Pixels, bool UseSet, bool Dark);
 
-    public DockWindow(Preferences preferences, IconSet icons)
+    public DockWindow(DockGroup docks, Preferences preferences, IconSet icons, Screen screen)
     {
+        (this.docks, Screen) = (docks, screen);
         this.icons = icons;
         this.preferences = preferences;
         model = new DockModel(preferences.Pins);
         geometry = DockGeometry.Create(theme, 0, 0, 1);
-        proc = Handle;
         nint instance = GetModuleHandleW(null);
-        var cls = new WNDCLASSEX { Size = Marshal.SizeOf<WNDCLASSEX>(), Proc = proc, Instance = instance, Name = ClassName, Cursor = LoadCursorW(0, 32512) };
-        if (RegisterClassExW(cls) == 0) throw new Win32Exception();
+        if (!registered)
+        {
+            var cls = new WNDCLASSEX { Size = Marshal.SizeOf<WNDCLASSEX>(), Proc = proc, Instance = instance, Name = ClassName, Cursor = LoadCursorW(0, 32512) };
+            if (RegisterClassExW(cls) == 0) throw new Win32Exception();
+            registered = true;
+        }
         hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP, ClassName, "OpalShell Dock", WS_POPUP, 0, 0, 1, 1, 0, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
+        open[hwnd] = this;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
         renderer = new DockRenderer(hwnd, theme);
         RegisterAppBar();
@@ -71,37 +81,18 @@ sealed class DockWindow : IDisposable
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         try { drops = new DropTarget(hwnd, DropOver, Drop, DropLeave, Log.Error); }
         catch (COMException ex) { Log.Error(ex); } // the rest of the dock works without it
-        watcher = new WindowWatcher();
-        watcher.Changed += () => SetTimer(hwnd, RefreshTimer, 100, 0); // restarts while events keep coming
-        Refresh();
         HideSoon();
     }
 
     // ---------- items ----------
 
-    void Refresh()
+    /// <summary>Takes in the windows that are open now.</summary>
+    public void ShowWindows(List<AppWindow> windows)
     {
-        if (refreshing) { refreshAgain = true; return; }
-        refreshing = true;
-        shell.Run(() =>
-        {
-            List<AppWindow>? windows = null;
-            try { windows = AppWindows.List(); }
-            finally { queue.TryEnqueue(() => Guard(() => Refreshed(windows))); }
-        });
-    }
-
-    void Refreshed(List<AppWindow>? windows)
-    {
-        refreshing = false;
         if (disposed || dragging) return; // a finished drag refreshes again
-        if (windows != null)
-        {
-            if (model.Update(windows, GetForegroundWindow())) Arrange(); else renderer.UpdateState(model.Items);
-            RefreshPreview();
-            FollowUpdates(windows);
-        }
-        if (refreshAgain) { refreshAgain = false; Refresh(); }
+        if (model.Update(windows, GetForegroundWindow())) Arrange(); else renderer.UpdateState(model.Items);
+        RefreshPreview();
+        FollowUpdates(windows);
     }
 
     /// <summary>A window of another version than the pinned one: the app may have been updated.</summary>
@@ -120,7 +111,7 @@ sealed class DockWindow : IDisposable
         queue.TryEnqueue(() => Guard(() =>
         {
             if (disposed || !model.MovePin(pin, now)) return;
-            preferences.SavePins(model.Pins);
+            SavePins();
             Log.Write($"pin moved from {pin} to {now}");
             Arrange();
             RefreshPreview();
@@ -132,12 +123,10 @@ sealed class DockWindow : IDisposable
     /// <param name="keepIcons">Stretch the loaded icons to a new size instead of loading them again.</param>
     void Arrange(bool keepIcons = false)
     {
-        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
-        GetMonitorInfoW(MonitorFromPoint(default, 1), ref info); // the primary monitor
-        SetWindowPos(hwnd, 0, info.Work.Left, info.Work.Top, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that monitor's
+        Box work = Screen.Work;
+        SetWindowPos(hwnd, 0, work.X, work.Y, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that screen's
         double scale = GetDpiForWindow(hwnd) / 96.0;
         int pins = model.Pins.Count, others = model.Items.Count - pins;
-        var work = new Box(info.Work.Left, info.Work.Top, info.Work.Right - info.Work.Left, info.Work.Bottom - info.Work.Top);
         geometry = DockGeometry.Create(theme, pins, others, scale, preferences.Position, preferences.AutoHide);
         double room = geometry.Upright ? work.Height : work.Width;
         if (geometry.Width > room) // too many apps: shrink everything to fit
@@ -247,7 +236,12 @@ sealed class DockWindow : IDisposable
     {
         IReadOnlyList<string> app = model.SameApp(target);
         preferences.ChooseIcon(app, name);
-        foreach (string t in app.Where(renderer.HasIcon)) LoadIcon(t, iconStyle);
+        docks.ForEach(d => d.ReloadIcons(app));
+    }
+
+    void ReloadIcons(IReadOnlyList<string> targets)
+    {
+        foreach (string t in targets.Where(renderer.HasIcon)) LoadIcon(t, iconStyle);
     }
 
     /// <summary>Finds the app's name and, for a desktop app pinned from the Start menu, its program.</summary>
@@ -400,13 +394,13 @@ sealed class DockWindow : IDisposable
         ClosePreview();
         int index = model.Items.ToList().FindIndex(i => i.Target == target);
         if (index < 0 || !model.Items[index].Running) return;
-        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
-        GetMonitorInfoW(MonitorFromPoint(default, 1), ref info);
+        docks.Others(this, d => d.ClosePreview()); // there is only ever one
+        Box work = Screen.Work;
         int centre = (int)(geometry.BarLeft + geometry.Layout.Slots[index].Center), near = (int)geometry.LabelBottom;
         Box place = geometry.Area(centre, near, centre, near);
         // By handle, so the order stays the same whichever window was used last.
         preview = new PreviewWindow(hwnd, theme, target, model.Items[index].Windows.Order().ToList(), GetDpiForWindow(hwnd) / 96.0,
-            geometry.Position, geometry.Upright ? placed.Top + place.Y : placed.Left + place.X, geometry.Upright ? placed.Left + place.X : placed.Top + place.Y, info.Work);
+            geometry.Position, geometry.Upright ? placed.Top + place.Y : placed.Left + place.X, geometry.Upright ? placed.Left + place.X : placed.Top + place.Y, new RECT { Left = work.X, Top = work.Y, Right = work.Right, Bottom = work.Bottom });
         preview.Chosen += window => { ClosePreview(); Activate(window); };
         preview.CloseRequested += window => PostMessageW(window, WM_SYSCOMMAND, 0xF060, 0); // SC_CLOSE: the app may still ask to save
         preview.PointerLeft += () => SetTimer(hwnd, PreviewTimer, 300, 0);
@@ -483,8 +477,8 @@ sealed class DockWindow : IDisposable
         bool changed = model.EndDrag(keep);
         TrackLeaving();
         Arrange();
-        if (changed) preferences.SavePins(model.Pins);
-        Refresh(); // windows may have opened or closed meanwhile
+        if (changed) SavePins();
+        docks.Refresh(); // windows may have opened or closed meanwhile
     }
 
     // ---------- files and apps dragged from other programs ----------
@@ -568,7 +562,7 @@ sealed class DockWindow : IDisposable
                 foreach (var (target, program) in pins) if (program != null) model.SetProgram(target, program);
                 model.PinAt(insert, pins.Select(p => p.Target));
                 Arrange();
-                preferences.SavePins(model.Pins);
+                SavePins();
             }));
         });
     }
@@ -622,7 +616,7 @@ sealed class DockWindow : IDisposable
         }
     });
 
-    const int FirstPosition = 50, FirstTheme = 100; // menu ids from here on are positions, and themes
+    const int FirstPosition = 50, FirstScreen = 60, FirstTheme = 100; // menu ids from here on are positions, screens and themes
 
     void ShowMenu(string? target)
     {
@@ -658,6 +652,22 @@ sealed class DockWindow : IDisposable
         nint positionMenu = CreatePopupMenu();
         foreach (DockPosition p in Enum.GetValues<DockPosition>()) AppendMenuW(positionMenu, preferences.Position == p ? 8u : 0, FirstPosition + (int)p, p.ToString());
         AppendMenuW(menu, 0x10, positionMenu, "Position");
+        List<string> screenIds = [Screen.MainScreen, Screen.AllScreens];
+        if (Screens.List() is { Count: > 1 } screens)
+        {
+            nint screenMenu = CreatePopupMenu();
+            AddScreen("Main screen", 0);
+            AddScreen("All screens", 1);
+            AppendMenuW(screenMenu, 0x800, 0, "");
+            foreach (Screen s in screens.Take(FirstTheme - FirstScreen - 2))
+            {
+                screenIds.Add(s.Id);
+                AddScreen(s.Name, screenIds.Count - 1);
+            }
+            AppendMenuW(menu, 0x10, screenMenu, "Screen");
+
+            void AddScreen(string name, int i) => AppendMenuW(screenMenu, screenIds[i].Equals(preferences.Screen, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstScreen + i, name);
+        }
         AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, "Hide automatically");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         bool startup = Startup.Enabled;
@@ -677,15 +687,20 @@ sealed class DockWindow : IDisposable
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
-        if (chosen is >= FirstPosition and < FirstTheme)
+        if (chosen is >= FirstPosition and < FirstScreen)
         {
             preferences.SetPosition((DockPosition)(chosen - FirstPosition));
-            UsePreferences();
+            docks.ForEach(d => d.UsePreferences());
+        }
+        if (chosen is >= FirstScreen and < FirstTheme)
+        {
+            preferences.SetScreen(screenIds[chosen - FirstScreen]);
+            docks.Update();
         }
         if (chosen == 17)
         {
             preferences.SetAutoHide(!preferences.AutoHide);
-            UsePreferences();
+            docks.ForEach(d => d.UsePreferences());
         }
         if (chosen == 11) SettingsProcess.Open(preferences.Folder);
         if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, "Add a file to the Dock"));
@@ -698,18 +713,18 @@ sealed class DockWindow : IDisposable
         if (chosen == 8)
         {
             preferences.SetIconSet(!preferences.IconSet);
-            Arrange();
+            docks.ForEach(d => d.Arrange());
         }
         if (chosen == 7)
         {
             preferences.SetMatchWindows(!preferences.MatchWindows);
-            UsePreferences();
+            docks.ForEach(d => d.UsePreferences());
         }
-        if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) UsePreferences();
+        if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) docks.ForEach(d => d.UsePreferences());
         if (chosen != 2) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
         Arrange();
-        preferences.SavePins(model.Pins);
+        SavePins();
     }
 
     void Add(Func<string?> choose) => WithFile(() =>
@@ -717,13 +732,12 @@ sealed class DockWindow : IDisposable
         if (choose() is not { } target || disposed) return;
         model.Pin(target);
         Arrange();
-        preferences.SavePins(model.Pins);
+        SavePins();
     });
 
-    void TryValue(Adjustable measure, double value)
+    /// <summary>Shows a value that isn't saved yet.</summary>
+    public void TryValue(Adjustable measure)
     {
-        if (!Enum.IsDefined(measure)) return;
-        preferences.TryOut(measure, value);
         if (measure == Adjustable.Magnification && !hovering) showingOff = true;
         if (trying) return; // one redraw for all the values that arrive meanwhile
         trying = true;
@@ -758,30 +772,35 @@ sealed class DockWindow : IDisposable
         SetTimer(hwnd, RestTimer, (uint)theme.AnimationMs + 30, 0);
     }
 
-    void UsePreferences()
+    /// <summary>Shows the preferences as they are now, pins included.</summary>
+    public void UsePreferences()
     {
+        if (disposed) return;
+        EndDrag(false);
+        ClosePreview();
+        if (!model.Pins.SequenceEqual(preferences.Pins, StringComparer.OrdinalIgnoreCase)) model.SetPins(preferences.Pins);
         renderer.SetTheme(theme);
         Reveal(); // shows what has changed
         Arrange();
         HideSoon();
     }
 
-    void ReloadPreferences()
+    void SavePins()
     {
-        EndDrag(false);
-        ClosePreview();
-        preferences.Reload();
-        if (!model.Pins.SequenceEqual(preferences.Pins, StringComparer.OrdinalIgnoreCase)) model.SetPins(preferences.Pins);
+        preferences.SavePins(model.Pins);
+        docks.Others(this, d => d.UsePreferences());
+    }
+
+    public void MoveTo(Screen screen)
+    {
+        Screen = screen;
         UsePreferences();
     }
 
-    void FollowWindows()
+    /// <summary>Closes this dock only.</summary>
+    public void Close()
     {
-        if (!preferences.FollowWindows()) return;
-        EndDrag(false);
-        ClosePreview();
-        UsePreferences();
-        Log.Write($"theme {preferences.ThemeId}, to match Windows");
+        if (!disposed) DestroyWindow(hwnd);
     }
 
     void ExportProfile() => WithFile(() =>
@@ -802,8 +821,7 @@ sealed class DockWindow : IDisposable
         if (skipped.Count > 0) text += $"\nNot found or not allowed, so left out:\n{Some(skipped)}\n";
         if (!Dialogs.Confirm(hwnd, text + $"\nYour current setup will be saved to:\n{preferences.BackupFile}") || disposed) return;
         preferences.Import(profile, own);
-        model.SetPins(preferences.Pins);
-        UsePreferences();
+        docks.ForEach(d => d.UsePreferences());
         Log.Write($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
 
         static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? $"\nand {all.Count - 8} more" : "");
@@ -828,6 +846,33 @@ sealed class DockWindow : IDisposable
         SHAppBarMessage(0, ref d);
     }
 
+    static nint Route(nint h, uint message, nint w, nint l) =>
+        open.TryGetValue(h, out DockWindow? dock) ? dock.Handle(h, message, w, l) : DefWindowProcW(h, message, w, l); // being created or destroyed
+
+    /// <summary>
+    /// Leaves the screen to a full-screen app. Windows also says that one has ended when another screen is used, while a
+    /// film, for example, still fills this one. The dock then stays away until it really has.
+    /// </summary>
+    void FollowFullScreen(bool on)
+    {
+        if (on && Fills(GetForegroundWindow())) fullScreen = GetForegroundWindow();
+        bool waiting = !on && StillCovered();
+        if (waiting) SetTimer(hwnd, CoverTimer, 500, 0); else KillTimer(hwnd, CoverTimer);
+        if (waiting) return;
+        ClosePreview();
+        ShowWindow(hwnd, on ? SW_HIDE : SW_SHOWNOACTIVATE);
+    }
+
+    bool StillCovered() => Fills(fullScreen) && MonitorFromWindow(GetForegroundWindow(), 2) != MonitorFromWindow(fullScreen, 2);
+
+    bool Fills(nint window)
+    {
+        if (window == 0 || !IsWindowVisible(window) || IsIconic(window) || !GetWindowRect(window, out RECT r)) return false;
+        if (DwmGetWindowAttribute(window, DWMWA_CLOAKED, out int cloaked, 4) == 0 && cloaked != 0) return false; // on another virtual desktop
+        Box all = Screen.Area;
+        return r.Left <= all.X && r.Top <= all.Y && r.Right >= all.Right && r.Bottom >= all.Bottom;
+    }
+
     nint Handle(nint h, uint message, nint w, nint l)
     {
         nint result = 0;
@@ -845,7 +890,6 @@ sealed class DockWindow : IDisposable
                 case WM_LBUTTONUP: Release(x, y); break;
                 case WM_CAPTURECHANGED: pressed = dragging ? pressed : null; EndDrag(false); break; // something else took the pointer
                 case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y)); break;
-                case WM_TIMER when w == RefreshTimer: KillTimer(hwnd, RefreshTimer); Refresh(); break;
                 case WM_TIMER when w == RestTimer: Rested(); break;
                 case WM_TIMER when w == HideTimer: TryHide(); break;
                 case WM_TIMER when w == RevealTimer: Reveal(); FindPointer(); break;
@@ -856,14 +900,15 @@ sealed class DockWindow : IDisposable
                     break;
                 case WM_TIMER when w == ShowOffTimer: StopShowingOff(); break;
                 case WM_TIMER when w == PreviewTimer: UpdatePreview(); break;
-                case WM_APPBAR when w == 2: ClosePreview(); ShowWindow(hwnd, l != 0 ? SW_HIDE : SW_SHOWNOACTIVATE); break; // full-screen app opened or closed
+                case WM_APPBAR when w == 2: FollowFullScreen(l != 0); break;
+                case WM_TIMER when w == CoverTimer: if (!StillCovered()) FollowFullScreen(false); break;
                 case WM_SETTINGCHANGE when w == 0x2F: // SPI_SETWORKAREA
                 case WM_DISPLAYCHANGE:
-                case WM_DPICHANGED: Later(() => { EndDrag(false); ClosePreview(); Arrange(); }); break;
-                case WM_SETTINGCHANGE when WindowsMode.MayHaveChanged(l): queue.TryEnqueue(() => { if (!disposed) Guard(FollowWindows); }); break;
-                case TryOut: TryValue((Adjustable)(int)w, (int)l / 1000.0); break;
-                case SettingsChanged: queue.TryEnqueue(() => { if (!disposed) Guard(ReloadPreferences); }); break;
-                case WM_DESTROY: Dispose(); PostQuitMessage(0); break;
+                case WM_DPICHANGED: docks.Update(); break;
+                case WM_SETTINGCHANGE when WindowsMode.MayHaveChanged(l): queue.TryEnqueue(() => Guard(docks.FollowWindows)); break;
+                case TryOut: docks.TryOut((Adjustable)(int)w, (int)l / 1000.0); break;
+                case SettingsChanged: queue.TryEnqueue(() => { if (!disposed) Guard(docks.Reload); }); break;
+                case WM_DESTROY: Dispose(); docks.Closed(this); break;
                 default:
                     if (message == taskbarCreated) // Explorer restarted
                     {
@@ -880,32 +925,18 @@ sealed class DockWindow : IDisposable
 
     string? ItemAt(int x, int y) => !tucked && InDock(x, y) && geometry.Layout.HitTest(x - geometry.BarLeft) is >= 0 and var i ? model.Items[i].Target : null;
 
-    bool later;
-    void Later(Action action)
-    {
-        if (later) return;
-        later = true;
-        queue.TryEnqueue(() => { later = false; if (!disposed) Guard(action); });
-    }
-
-    static void Guard(Action action)
-    {
-        try { action(); }
-        catch (Exception ex) { Log.Error(ex); }
-    }
+    static void Guard(Action action) => Log.Guard(action);
 
     public void Dispose()
     {
         if (disposed) return;
         disposed = true;
+        open.Remove(hwnd);
         ClosePreview();
-        SettingsProcess.Close();
         drops?.Dispose();
         binWatcher?.Dispose();
-        watcher?.Dispose();
         var d = new APPBARDATA { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd };
         SHAppBarMessage(1, ref d);
-        shell.Dispose();
         renderer.Dispose();
     }
 }

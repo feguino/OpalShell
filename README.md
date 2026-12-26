@@ -11,6 +11,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Magnification drawn by the Windows compositor
 - Hides while a full-screen app is open
 - **Position**, in the right-click menu, puts the Dock at the bottom, left or right of the screen
+- **Screen**, in the right-click menu when more than one is connected, chooses which screen has the Dock, or puts one on every screen
 - **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
 - Drag to reorder. Drag a running app across the separator to pin it
 - Right-click an app to pin or unpin it

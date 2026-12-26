@@ -54,6 +54,7 @@ public static class Native
     [DllImport("user32")] public static extern bool KillTimer(nint h, nint id);
     [DllImport("user32")] public static extern uint GetDpiForWindow(nint h);
     [DllImport("user32")] public static extern nint MonitorFromPoint(POINT p, uint flags);
+    [DllImport("user32")] public static extern nint MonitorFromWindow(nint h, uint flags);
     [DllImport("user32")] public static extern bool GetMonitorInfoW(nint m, ref MONITORINFO i);
     [DllImport("user32")] public static extern bool SystemParametersInfoW(uint action, uint p, out int value, uint flags);
     [DllImport("user32")] public static extern bool GetCursorPos(out POINT p);

@@ -48,6 +48,10 @@
             </ComboBox>
             <Label x:Name="PositionLabel" Content="_Position on screen" Target="{Binding ElementName=PositionBox}" Padding="0" VerticalAlignment="Center" />
         </DockPanel>
+        <DockPanel x:Name="ScreenRow" Margin="0,0,0,8">
+            <ComboBox x:Name="ScreenBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=ScreenLabel}" SelectionChanged="ScreenChosen" />
+            <Label x:Name="ScreenLabel" Content="_Screen" Target="{Binding ElementName=ScreenBox}" Padding="0" VerticalAlignment="Center" />
+        </DockPanel>
         <CheckBox x:Name="HideBox" AutomationProperties.Name="Hide automatically" Checked="HideChanged" Unchecked="HideChanged">
             <StackPanel>
                 <TextBlock Text="Hide automatically" />

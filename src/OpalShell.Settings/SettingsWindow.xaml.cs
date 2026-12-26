@@ -119,6 +119,7 @@ public sealed partial class SettingsWindow : Window
             MatchBox.IsChecked = preferences.MatchWindows;
             IconsBox.IsChecked = preferences.IconSet;
             PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
+            ShowScreens();
             HideBox.IsChecked = preferences.AutoHide;
             PreviewsBox.IsChecked = preferences.Previews;
             StartupBox.IsChecked = Startup.Enabled;
@@ -126,6 +127,28 @@ public sealed partial class SettingsWindow : Window
             ResetButton.IsEnabled = preferences.Adjustments.Any;
         }
         finally { showing = false; }
+    }
+
+    sealed record ScreenEntry(string Id, string Name) { public override string ToString() => Name; } // read out by screen readers
+
+    void ShowScreens()
+    {
+        IReadOnlyList<Core.Screen> screens = Screens.List();
+        List<ScreenEntry> entries = [new(Core.Screen.MainScreen, "Main screen"), new(Core.Screen.AllScreens, "All screens"), .. screens.Select(s => new ScreenEntry(s.Id, s.Name))];
+        int chosen = entries.FindIndex(e => e.Id.Equals(preferences.Screen, StringComparison.OrdinalIgnoreCase));
+        if (chosen < 0)
+        {
+            chosen = entries.Count;
+            entries.Add(new(preferences.Screen, "Screen not connected"));
+        }
+        ScreenBox.ItemsSource = entries;
+        ScreenBox.SelectedIndex = chosen;
+        ScreenRow.Visibility = screens.Count > 1 || chosen > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void ScreenChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (ScreenBox.SelectedItem is ScreenEntry screen) Change(() => preferences.SetScreen(screen.Id));
     }
 
     /// <summary>Makes one change to the settings as they are now, and shows the result.</summary>

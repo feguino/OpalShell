@@ -20,4 +20,11 @@ static class Log
     }
 
     public static void Error(Exception ex) => Write(ex.ToString());
+
+    /// <summary>Runs something whose failure must not end the program.</summary>
+    public static void Guard(Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { Error(ex); }
+    }
 }

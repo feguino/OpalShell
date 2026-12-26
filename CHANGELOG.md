@@ -18,8 +18,9 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Drop files on an app to open them with it, or drop apps, files, folders and web links between icons to pin them.
 - A message says why when something on the Dock can't be opened.
 - App names above the icon under the pointer.
-- The Dock hides while a full-screen app is open.
+- The Dock hides while a full-screen app is open, also while you use another screen.
 - Position: the Dock can be at the bottom, left or right of the screen.
+- Several monitors: choose which screen has the Dock, or show it on all of them. If the screen is unplugged, the Dock waits on the main one.
 - Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the edge of the screen. Off by default.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
