@@ -32,12 +32,12 @@ sealed class PreviewWindow : IDisposable
     public event Action<nint>? Chosen, CloseRequested;
     public event Action? PointerLeft;
 
-    /// <param name="centre">Screen position of the middle of the panel.</param>
-    /// <param name="bottom">Screen position of its lower edge.</param>
-    public PreviewWindow(nint owner, Theme theme, string target, IReadOnlyList<nint> windows, double scale, int centre, int bottom, RECT work)
+    /// <param name="centre">Screen position of the middle of the panel, along the dock.</param>
+    /// <param name="near">Screen position of its side next to the dock.</param>
+    public PreviewWindow(nint owner, Theme theme, string target, IReadOnlyList<nint> windows, double scale, DockPosition dock, int centre, int near, RECT work)
     {
         (this.theme, this.scale, Target, Windows) = (theme, scale, target, windows);
-        int room = work.Right - work.Left;
+        int room = dock switch { DockPosition.Left => work.Right - near, DockPosition.Right => near - work.Left, _ => work.Right - work.Left };
         layout = PreviewLayout.Create(windows.Count, scale, room);
         titles = windows.Take(layout.Cards.Count).Select(Title).ToArray();
         nint instance = GetModuleHandleW(null);
@@ -47,9 +47,15 @@ sealed class PreviewWindow : IDisposable
             if (RegisterClassExW(cls) == 0) throw new Win32Exception();
             registered = true;
         }
-        int x = Math.Clamp(centre - layout.Width / 2, work.Left, Math.Max(work.Left, work.Right - layout.Width));
+        int x = dock switch
+        {
+            DockPosition.Left => near,
+            DockPosition.Right => near - layout.Width,
+            _ => Math.Clamp(centre - layout.Width / 2, work.Left, Math.Max(work.Left, work.Right - layout.Width)),
+        };
+        int y = dock == DockPosition.Bottom ? near - layout.Height : Math.Clamp(centre - layout.Height / 2, work.Top, Math.Max(work.Top, work.Bottom - layout.Height));
         current = this;
-        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, ClassName, "OpalShell Preview", WS_POPUP, x, bottom - layout.Height, layout.Width, layout.Height, owner, 0, instance, 0);
+        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, ClassName, "OpalShell Preview", WS_POPUP, x, y, layout.Width, layout.Height, owner, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         DwmSetWindowAttribute(hwnd, 33, 2, 4); // DWMWA_WINDOW_CORNER_PREFERENCE: round, with Windows' own shadow
         for (int i = 0; i < titles.Length; i++)

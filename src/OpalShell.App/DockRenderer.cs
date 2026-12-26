@@ -9,27 +9,6 @@ using WinRT;
 
 namespace OpalShell.App;
 
-/// <summary>Dock measurements in physical pixels, inside the dock's window.</summary>
-sealed record DockGeometry(DockLayout Layout, Magnifier Magnifier, float Scale, float IconSize, float BarLeft, float BarTop, float BarHeight, float IconBottom, int Width, int Height, float LabelTop, float LabelHeight, float LabelMax)
-{
-    public float BarRight => BarLeft + (float)Layout.Width;
-
-    public static DockGeometry Create(Theme t, int pinned, int unpinned, double scale)
-    {
-        double icon = Math.Round(t.IconSize * scale), spacing = t.Spacing * scale, padding = t.Padding * scale;
-        var layout = new DockLayout(pinned, unpinned, icon, spacing, padding);
-        var mag = new Magnifier(t.Magnification - 1, t.MagnificationRange * (icon + spacing));
-        double edge = Math.Ceiling(2 * scale), dots = 5 * scale;
-        double labelHeight = Math.Round(26 * scale), labelMax = Math.Round(220 * scale);
-        // Room at the sides for the dock growing, and for a full-width label over the first or last icon.
-        double left = Math.Ceiling(Math.Max(mag.MaxShift, labelMax / 2 - padding - icon / 2) + edge);
-        double bar = Math.Round(icon + 2 * padding + dots);
-        double top = Math.Ceiling(Math.Max(0, icon * mag.Amount - padding) + 8 * scale + labelHeight + edge);
-        return new(layout, mag, (float)scale, (float)icon, (float)left, (float)top, (float)bar, (float)(top + padding + icon),
-            (int)Math.Ceiling(2 * left + layout.Width), (int)Math.Ceiling(top + bar + edge), (float)edge, (float)labelHeight, (float)labelMax);
-    }
-}
-
 /// <summary>
 /// Draws the dock with the Windows compositor. Each visual's position and size is a formula of two values, MouseX and
 /// Strength, that the compositor evaluates every frame. This process does no per-frame work.
@@ -117,16 +96,19 @@ sealed class DockRenderer : IDisposable
         pointer.StartAnimation("Strength", a);
     }
 
-    /// <summary>Moves everything down by this much, or back with 0.</summary>
+    /// <summary>Moves everything this much towards the edge of the screen, or back with 0.</summary>
     public void Slide(float down, bool animate)
     {
+        if (geometry is not { } g) return;
+        string axis = g.Upright ? "Offset.X" : "Offset.Y";
+        if (g.Position == DockPosition.Left) down = -down;
         root.IsVisible = true;
-        root.StopAnimation("Offset.Y");
-        if (!animate) { root.Offset = new(0, down, 0); return; }
+        root.StopAnimation(axis);
+        if (!animate) { root.Offset = Place3(g, 0, down); return; }
         using var a = compositor.CreateScalarKeyFrameAnimation();
         a.InsertKeyFrame(1, down, compositor.CreateCubicBezierEasingFunction(new(0.2f, 0.7f), new(0.3f, 1)));
         a.Duration = TimeSpan.FromMilliseconds(SlideMs);
-        root.StartAnimation("Offset.Y", a);
+        root.StartAnimation(axis, a);
     }
 
     /// <summary>Stops drawing until the next Slide.</summary>
@@ -149,11 +131,19 @@ sealed class DockRenderer : IDisposable
     }
 
     /// <summary>Draws the dock for these items. Items that were already there slide to their new places.</summary>
-    /// <param name="left">The window's left edge on the screen.</param>
+    /// <param name="left">Where the window starts on the screen, along the dock.</param>
     public void Build(DockGeometry g, IReadOnlyList<DockItem> model, double left, bool animate)
     {
-        bool resized = geometry == null || geometry.IconSize != g.IconSize || geometry.IconBottom != g.IconBottom || geometry.Magnifier != g.Magnifier;
-        float moved = (float)(screenLeft - left);
+        bool turned = geometry != null && geometry.Position != g.Position;
+        if (turned)
+        {
+            root.StopAnimation("Offset.X");
+            root.StopAnimation("Offset.Y");
+            root.Offset = default;
+        }
+        // At the left, everything is measured from the far side of the window.
+        bool resized = geometry == null || turned || geometry.Depth != g.Depth || geometry.IconSize != g.IconSize || geometry.IconBottom != g.IconBottom || geometry.Magnifier != g.Magnifier;
+        float moved = turned ? 0 : (float)(screenLeft - left);
         screenLeft = left;
         geometry = g;
         HideLabel();
@@ -192,6 +182,11 @@ sealed class DockRenderer : IDisposable
         void Move(Place place, float x) { if (animate) place.Slide(x, moved); else place.Jump(x); }
     }
 
+    // The dock is described as if it were at the bottom; these turn it for the sides.
+    static Vector3 Place3(DockGeometry g, float along, float across) => g.Upright ? new(across, along, 0) : new(along, across, 0);
+    static Vector2 Size2(DockGeometry g, float along, float across) => g.Upright ? new(across, along) : new(along, across);
+    string Along => geometry!.Upright ? "Offset.Y" : "Offset.X";
+
     static float Centre(DockGeometry g, int i) => g.BarLeft + (float)g.Layout.Slots[i].Center;
 
     /// <summary>Puts the item under the pointer, above the others.</summary>
@@ -209,9 +204,9 @@ sealed class DockRenderer : IDisposable
         if (!icons.TryGetValue(target, out var brush)) icons[target] = brush = compositor.CreateSurfaceBrush();
         icon.Brush = brush;
         icon.Size = new(g.IconSize);
-        icon.CenterPoint = new(g.IconSize / 2, g.IconSize, 0); // grows upwards
-        icon.Offset = new(0, g.IconBottom - g.IconSize, 0);
-        Follow(icon, "Offset.X", place, $"{Shift} + c - {Number(g.IconSize / 2)}");
+        icon.CenterPoint = Place3(g, g.IconSize / 2, g.Position == DockPosition.Left ? 0 : g.IconSize); // grows away from the edge
+        icon.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize, g.IconSize));
+        Follow(icon, Along, place, $"{Shift} + c - {Number(g.IconSize / 2)}");
         Follow(icon, "Scale", place, $"Vector3({Grow}, {Grow}, 1)");
         itemLayer.Children.InsertAtTop(icon);
         var dot = compositor.CreateSpriteVisual();
@@ -225,9 +220,9 @@ sealed class DockRenderer : IDisposable
         separator ??= new Place(compositor, g.BarLeft + (float)x);
         var line = compositor.CreateSpriteVisual();
         line.Brush = compositor.CreateColorBrush(ToColor(theme.Separator));
-        line.Size = new(MathF.Max(1, MathF.Round(g.Scale)), g.IconSize * 0.7f);
-        line.Offset = new(0, g.IconBottom - g.IconSize * 0.85f, 0);
-        Follow(line, "Offset.X", separator, Shift + " + c");
+        line.Size = Size2(g, MathF.Max(1, MathF.Round(g.Scale)), g.IconSize * 0.7f);
+        line.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize * 0.85f, g.IconSize * 0.7f));
+        Follow(line, Along, separator, Shift + " + c");
         barLayer.Children.InsertAtTop(line);
     }
 
@@ -243,14 +238,14 @@ sealed class DockRenderer : IDisposable
             if (!item.Running) continue;
             float height = MathF.Round(3.5f * g.Scale), width = item.Active ? MathF.Round(14 * g.Scale) : height;
             dot.Brush = compositor.CreateColorBrush(ToColor(item.Active ? theme.ActiveIndicator : theme.Indicator));
-            dot.Size = new(width, height);
-            dot.Clip = Rounded(width, height, height / 2);
-            dot.Offset = new(0, g.IconBottom + 4 * g.Scale, 0);
-            Follow(dot, "Offset.X", visuals.Place, $"{Shift} + c - {Number(width / 2)}");
+            dot.Size = Size2(g, width, height);
+            dot.Clip = Rounded(dot.Size, height / 2);
+            dot.Offset = Place3(g, 0, g.Across(g.IconBottom + 4 * g.Scale, height));
+            Follow(dot, Along, visuals.Place, $"{Shift} + c - {Number(width / 2)}");
         }
     }
 
-    /// <summary>Shows the name above an item and follows it as it moves.</summary>
+    /// <summary>Shows the name above or beside an item and follows it as it moves.</summary>
     public void ShowLabel(string target, string name, bool animate)
     {
         if (geometry is not { } g || !items.TryGetValue(target, out var item) || labelled == (target, name)) return;
@@ -264,9 +259,10 @@ sealed class DockRenderer : IDisposable
         var bubble = compositor.CreateSpriteVisual();
         bubble.Brush = compositor.CreateColorBrush(ToColor(theme.LabelBackground));
         bubble.Size = new(width, g.LabelHeight);
-        bubble.Clip = Rounded(width, g.LabelHeight, 8 * g.Scale);
-        bubble.Offset = new(0, g.LabelTop, 0);
-        Follow(bubble, "Offset.X", item.Place, $"Round({Shift} + c - {Number(width / 2)})"); // whole pixels keep the text sharp
+        bubble.Clip = Rounded(bubble.Size, 8 * g.Scale);
+        var (length, depth) = g.Upright ? (g.LabelHeight, width) : (width, g.LabelHeight);
+        bubble.Offset = Place3(g, 0, g.Across(g.LabelBottom - depth, depth));
+        Follow(bubble, Along, item.Place, $"Round({Shift} + c - {Number(length / 2)})"); // whole pixels keep the text sharp
         var text = compositor.CreateSpriteVisual();
         text.Brush = compositor.CreateSurfaceBrush(surfaces.Create(image));
         text.Size = new(image.Width, image.Height);
@@ -292,10 +288,10 @@ sealed class DockRenderer : IDisposable
         var line = compositor.CreateSpriteVisual();
         float width = MathF.Max(2, MathF.Round(3 * g.Scale));
         line.Brush = compositor.CreateColorBrush(ToColor(theme.ActiveIndicator));
-        line.Size = new(width, g.IconSize);
-        line.Clip = Rounded(width, g.IconSize, width / 2);
-        line.Offset = new(0, g.IconBottom - g.IconSize, 0);
-        Follow(line, "Offset.X", at, $"{Shift} + c - {Number(width / 2)}");
+        line.Size = Size2(g, width, g.IconSize);
+        line.Clip = Rounded(line.Size, width / 2);
+        line.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize, g.IconSize));
+        Follow(line, Along, at, $"{Shift} + c - {Number(width / 2)}");
         itemLayer.Children.InsertAtTop(line);
         insertion = (line, at);
     }
@@ -305,13 +301,14 @@ sealed class DockRenderer : IDisposable
     void AddBar(DockGeometry g)
     {
         var bar = compositor.CreateContainerVisual();
-        bar.Offset = new(0, g.BarTop, 0);
-        bar.Size = new(0, g.BarHeight);
-        Follow(bar, "Offset.X", g.BarLeft, Shift + " + c");
-        FollowWidth(bar, "Size.X", g, 0);
+        string size = g.Upright ? "Size.Y" : "Size.X";
+        bar.Offset = Place3(g, 0, g.Across(g.BarTop, g.BarHeight));
+        bar.Size = Size2(g, 0, g.BarHeight);
+        Follow(bar, Along, g.BarLeft, Shift + " + c");
+        FollowWidth(bar, size, g, 0);
         float radius = MathF.Min((float)theme.CornerRadius * g.Scale, g.BarHeight / 2);
-        RectangleClip clip = Rounded(0, g.BarHeight, radius);
-        FollowWidth(clip, "Right", g, 0);
+        RectangleClip clip = Rounded(bar.Size, radius);
+        FollowWidth(clip, g.Upright ? "Bottom" : "Right", g, 0);
         bar.Clip = clip;
 
         foreach (CompositionBrush brush in new CompositionBrush[] { compositor.CreateHostBackdropBrush(), Gradient(theme.Tint) })
@@ -326,8 +323,8 @@ sealed class DockRenderer : IDisposable
         var outline = compositor.CreateRoundedRectangleGeometry();
         outline.Offset = new(stroke / 2);
         outline.CornerRadius = new(radius - stroke / 2);
-        outline.Size = new(0, g.BarHeight - stroke);
-        FollowWidth(outline, "Size.X", g, stroke);
+        outline.Size = Size2(g, 0, g.BarHeight - stroke);
+        FollowWidth(outline, size, g, stroke);
         var shape = compositor.CreateSpriteShape(outline);
         shape.StrokeBrush = Gradient(theme.Border);
         shape.StrokeThickness = stroke;
@@ -354,7 +351,7 @@ sealed class DockRenderer : IDisposable
         visual.StartAnimation(property, e);
     }
 
-    /// <summary>The bar's width: where its right end has moved to, minus where its left end has.</summary>
+    /// <summary>The bar's length: where its far end has moved to, minus where its near end has.</summary>
     void FollowWidth(CompositionObject visual, string property, DockGeometry g, float less)
     {
         string right = Shift.Replace("(c -", "(c2 -");
@@ -374,15 +371,16 @@ sealed class DockRenderer : IDisposable
 
     static string Number(float v) => v.ToString("0.0###", System.Globalization.CultureInfo.InvariantCulture);
 
-    RectangleClip Rounded(float width, float height, float radius)
+    RectangleClip Rounded(Vector2 size, float radius)
     {
         var corner = new Vector2(radius);
-        return compositor.CreateRectangleClip(0, 0, width, height, corner, corner, corner, corner);
+        return compositor.CreateRectangleClip(0, 0, size.X, size.Y, corner, corner, corner, corner);
     }
 
     CompositionLinearGradientBrush Gradient(IReadOnlyList<Argb> colours)
     {
         var b = compositor.CreateLinearGradientBrush();
+        if (geometry!.Upright) b.EndPoint = new(0, 1); // runs along the dock
         for (int i = 0; i < colours.Count; i++)
             b.ColorStops.Add(compositor.CreateColorGradientStop(colours.Count == 1 ? 0 : i / (colours.Count - 1f), ToColor(colours[i])));
         return b;

@@ -19,7 +19,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - A message says why when something on the Dock can't be opened.
 - App names above the icon under the pointer.
 - The Dock hides while a full-screen app is open.
-- Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the bottom edge. Off by default.
+- Position: the Dock can be at the bottom, left or right of the screen.
+- Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the edge of the screen. Off by default.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
 - Match Windows: the theme can follow Windows' light and dark mode.

@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using OpalShell.Core;
 using OpalShell.Platform;
+using DockPosition = OpalShell.Core.DockPosition;
 
 namespace OpalShell.SettingsUI;
 
@@ -117,6 +118,7 @@ public sealed partial class SettingsWindow : Window
             ThemeBox.SelectedIndex = themes.ToList().FindIndex(t => t.Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase));
             MatchBox.IsChecked = preferences.MatchWindows;
             IconsBox.IsChecked = preferences.IconSet;
+            PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
             HideBox.IsChecked = preferences.AutoHide;
             PreviewsBox.IsChecked = preferences.Previews;
             StartupBox.IsChecked = Startup.Enabled;
@@ -154,6 +156,12 @@ public sealed partial class SettingsWindow : Window
     void ThemeChosen(object sender, SelectionChangedEventArgs e)
     {
         if (ThemeBox.SelectedItem is ThemeEntry theme) Change(() => preferences.UseTheme(theme.Id));
+    }
+
+    void PositionChosen(object sender, SelectionChangedEventArgs e)
+    {
+        var position = (DockPosition)PositionBox.SelectedIndex;
+        if (Enum.IsDefined(position)) Change(() => preferences.SetPosition(position));
     }
 
     void MatchChanged(object sender, RoutedEventArgs e) => Set(MatchBox, preferences.SetMatchWindows);

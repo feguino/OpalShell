@@ -25,6 +25,7 @@ public sealed class Preferences
     public bool MatchWindows { get; private set; }
     public bool Previews { get; private set; }
     public bool AutoHide { get; private set; }
+    public DockPosition Position { get; private set; }
     public bool IconSet { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
@@ -51,6 +52,7 @@ public sealed class Preferences
         chosenIcons.Clear();
         Remember(settings.Pins);
         (Previews, AutoHide, IconSet) = (settings.Previews, settings.AutoHide, settings.IconSet);
+        Position = Enum.TryParse(settings.Position, true, out DockPosition position) && Enum.IsDefined(position) ? position : DockPosition.Bottom;
         foreach (var (app, name) in settings.Icons)
             if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
         ThemeId = settings.Theme;
@@ -163,6 +165,12 @@ public sealed class Preferences
     {
         Previews = on;
         Save(s => s with { Previews = on });
+    }
+
+    public void SetPosition(DockPosition position)
+    {
+        Position = position;
+        Save(s => s with { Position = position.ToString().ToLowerInvariant() });
     }
 
     public void SetAutoHide(bool on)

@@ -40,10 +40,18 @@
         <Button x:Name="ResetButton" Content="_Use the theme's values" Margin="0,8,0,0" Click="ResetClicked" />
 
         <TextBlock Style="{StaticResource Heading}" Text="Behaviour" />
+        <DockPanel Margin="0,0,0,8">
+            <ComboBox x:Name="PositionBox" DockPanel.Dock="Right" MinWidth="180" AutomationProperties.LabeledBy="{Binding ElementName=PositionLabel}" SelectionChanged="PositionChosen">
+                <ComboBoxItem Content="Bottom" />
+                <ComboBoxItem Content="Left" />
+                <ComboBoxItem Content="Right" />
+            </ComboBox>
+            <Label x:Name="PositionLabel" Content="_Position on screen" Target="{Binding ElementName=PositionBox}" Padding="0" VerticalAlignment="Center" />
+        </DockPanel>
         <CheckBox x:Name="HideBox" AutomationProperties.Name="Hide automatically" Checked="HideChanged" Unchecked="HideChanged">
             <StackPanel>
                 <TextBlock Text="Hide automatically" />
-                <TextBlock Style="{StaticResource Note}" Text="Slide the Dock away when you are not using it. Rest the pointer at the bottom edge to bring it back." />
+                <TextBlock Style="{StaticResource Note}" Text="Slide the Dock away when you are not using it. Rest the pointer at the edge of the screen to bring it back." />
             </StackPanel>
         </CheckBox>
         <CheckBox x:Name="PreviewsBox" AutomationProperties.Name="Window previews" Checked="PreviewsChanged" Unchecked="PreviewsChanged">

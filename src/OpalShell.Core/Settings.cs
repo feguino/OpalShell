@@ -32,6 +32,8 @@ public sealed record Settings
     public bool Previews { get; init; } = true;
     /// <summary>Slide the dock away while it is not in use.</summary>
     public bool AutoHide { get; init; }
+    /// <summary>"bottom", "left" or "right". Text, so an unknown value doesn't spoil the rest of the file.</summary>
+    public string Position { get; init; } = "bottom";
     /// <summary>Pictures chosen for single apps: the app, written like a pin, and a file name in "chosen-icons".</summary>
     public IReadOnlyDictionary<string, string> Icons { get; init; } = new Dictionary<string, string>();
     /// <summary>Paths of programs, files or folders (environment variables allowed), web links, or "shell:AppsFolder\{app id}".</summary>

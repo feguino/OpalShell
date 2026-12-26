@@ -36,7 +36,6 @@ sealed class DockWindow : IDisposable
     readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
     DockGeometry geometry;
     RECT placed;
-    int edge; // the bottom of the usable screen, measured in the window
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
     readonly HashSet<(string Pin, string App)> compared = []; // so each pair is looked into once
     PreviewWindow? preview;
@@ -138,19 +137,15 @@ sealed class DockWindow : IDisposable
         SetWindowPos(hwnd, 0, info.Work.Left, info.Work.Top, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that monitor's
         double scale = GetDpiForWindow(hwnd) / 96.0;
         int pins = model.Pins.Count, others = model.Items.Count - pins;
-        geometry = DockGeometry.Create(theme, pins, others, scale);
-        double room = info.Work.Right - info.Work.Left;
+        var work = new Box(info.Work.Left, info.Work.Top, info.Work.Right - info.Work.Left, info.Work.Bottom - info.Work.Top);
+        geometry = DockGeometry.Create(theme, pins, others, scale, preferences.Position, preferences.AutoHide);
+        double room = geometry.Upright ? work.Height : work.Width;
         if (geometry.Width > room) // too many apps: shrink everything to fit
-            geometry = DockGeometry.Create(theme, pins, others, scale * room / geometry.Width * 0.99);
+            geometry = DockGeometry.Create(theme, pins, others, scale * room / geometry.Width * 0.99, preferences.Position, preferences.AutoHide);
 
-        int x = (info.Work.Left + info.Work.Right - geometry.Width) / 2;
-        int y = info.Work.Bottom - (int)(theme.BottomMargin * scale) - (int)(geometry.BarTop + geometry.BarHeight);
-        edge = info.Work.Bottom - y;
-        // To hide, the window reaches down to the edge, so the dock can slide out of sight there.
-        int height = preferences.AutoHide ? Math.Max(edge, geometry.Height) : geometry.Height;
-        placed = new RECT { Left = x, Top = y, Right = x + geometry.Width, Bottom = y + height };
-        SetWindowPos(hwnd, -1, x, y, geometry.Width, height, SWP_NOACTIVATE);
-        if (tucked) { renderer.Slide(HiddenBy, false); renderer.Rest(); }
+        Box at = geometry.OnScreen(work);
+        placed = new RECT { Left = at.X, Top = at.Y, Right = at.Right, Bottom = at.Bottom };
+        SetWindowPos(hwnd, -1, at.X, at.Y, at.Width, at.Height, SWP_NOACTIVATE);
         SetClickArea(hovering || showingOff);
 
         var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconSet, theme.IsDark);
@@ -158,7 +153,8 @@ sealed class DockWindow : IDisposable
         // In a new style every icon is loaded again; the old ones stay visible until then.
         List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();
         if (style != iconStyle) { iconStyle = style; renderer.ForgetIconsExcept(targets); }
-        renderer.Build(geometry, model.Items, x, Animations);
+        renderer.Build(geometry, model.Items, geometry.Upright ? at.Y : at.X, Animations);
+        if (tucked) { renderer.Slide(HiddenBy, false); renderer.Rest(); }
         WatchBin();
         foreach (string target in missing) { LoadIcon(target, style); LoadDetails(target); }
         FollowPointer();
@@ -320,14 +316,14 @@ sealed class DockWindow : IDisposable
     void FindPointer()
     {
         GetCursorPos(out POINT p);
-        ScreenToClient(hwnd, ref p);
-        PointerMoved(p.X, p.Y);
+        var (x, y) = FromScreen(p);
+        PointerMoved(x, y);
     }
 
     // ---------- hiding ----------
 
-    /// <summary>How far down the dock goes to be out of sight.</summary>
-    float HiddenBy => placed.Bottom - placed.Top - geometry.BarTop;
+    /// <summary>How far the dock goes to be out of sight.</summary>
+    float HiddenBy => geometry.Depth - geometry.BarTop;
 
     void HideSoon()
     {
@@ -406,9 +402,11 @@ sealed class DockWindow : IDisposable
         if (index < 0 || !model.Items[index].Running) return;
         var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
         GetMonitorInfoW(MonitorFromPoint(default, 1), ref info);
+        int centre = (int)(geometry.BarLeft + geometry.Layout.Slots[index].Center), near = (int)geometry.LabelBottom;
+        Box place = geometry.Area(centre, near, centre, near);
         // By handle, so the order stays the same whichever window was used last.
         preview = new PreviewWindow(hwnd, theme, target, model.Items[index].Windows.Order().ToList(), GetDpiForWindow(hwnd) / 96.0,
-            placed.Left + (int)(geometry.BarLeft + geometry.Layout.Slots[index].Center), placed.Top + (int)(geometry.LabelTop + geometry.LabelHeight), info.Work);
+            geometry.Position, geometry.Upright ? placed.Top + place.Y : placed.Left + place.X, geometry.Upright ? placed.Left + place.X : placed.Top + place.Y, info.Work);
         preview.Chosen += window => { ClosePreview(); Activate(window); };
         preview.CloseRequested += window => PostMessageW(window, WM_SYSCOMMAND, 0xF060, 0); // SC_CLOSE: the app may still ask to save
         preview.PointerLeft += () => SetTimer(hwnd, PreviewTimer, 300, 0);
@@ -494,9 +492,8 @@ sealed class DockWindow : IDisposable
     DropKind DropOver(IReadOnlyList<string> targets, POINT screen)
     {
         if (disposed || dragging) return DropKind.None;
-        POINT p = screen;
-        ScreenToClient(hwnd, ref p);
-        if (!InDock(p.X, p.Y)) { DropLeave(); return DropKind.None; }
+        var (x, y) = FromScreen(screen);
+        if (!InDock(x, y)) { DropLeave(); return DropKind.None; }
         Reveal();
         if (!dropping)
         {
@@ -504,7 +501,7 @@ sealed class DockWindow : IDisposable
             Hover(null);
             dropping = true;
         }
-        renderer.MovePointer(p.X);
+        renderer.MovePointer(x);
         if (!hovering)
         {
             hovering = true;
@@ -512,7 +509,7 @@ sealed class DockWindow : IDisposable
             SetClickArea(true);
             renderer.SetMagnified(true, Animations);
         }
-        var (item, insert) = DropPlace(targets, p.X);
+        var (item, insert) = DropPlace(targets, x);
         renderer.ShowInsertion(item >= 0 ? null : geometry.BarLeft + (float)geometry.Layout.Before(insert));
         if (item < 0) { renderer.HideLabel(); return DropKind.Pin; }
         string target = model.Items[item].Target;
@@ -523,6 +520,12 @@ sealed class DockWindow : IDisposable
         }
         renderer.ShowLabel(target, $"Open with {names.GetValueOrDefault(target, "this app")}", Animations);
         return DropKind.Open;
+    }
+
+    (int X, int Y) FromScreen(POINT p)
+    {
+        ScreenToClient(hwnd, ref p);
+        return geometry.FromWindow(p.X, p.Y);
     }
 
     (int Item, int Insert) DropPlace(IReadOnlyList<string> targets, int x)
@@ -546,8 +549,7 @@ sealed class DockWindow : IDisposable
 
     void Drop(IReadOnlyList<string> targets, POINT screen)
     {
-        ScreenToClient(hwnd, ref screen);
-        var (item, insert) = DropPlace(targets, screen.X);
+        var (item, insert) = DropPlace(targets, FromScreen(screen).X);
         if (item >= 0)
         {
             string app = model.Items[item].Target;
@@ -571,6 +573,7 @@ sealed class DockWindow : IDisposable
         });
     }
 
+    /// <summary>The position is measured as if the dock were at the bottom, like all others here; see DockGeometry.</summary>
     bool InDock(int x, int y)
     {
         if (!hovering) return y >= geometry.BarTop && x >= geometry.BarLeft && x < geometry.BarRight;
@@ -583,10 +586,11 @@ sealed class DockWindow : IDisposable
     void SetClickArea(bool whole)
     {
         DockGeometry g = geometry;
-        int height = placed.Bottom - placed.Top, left = (int)g.BarLeft - 1, right = (int)MathF.Ceiling(g.BarRight) + 1;
-        nint region = tucked ? CreateRectRgn(left, edge - Math.Max(2, (int)(4 * g.Scale)), right, height) // a strip along the edge
-            : whole ? CreateRectRgn(0, 0, g.Width, height)
-            : CreateRectRgn(left, (int)g.BarTop - 1, right, height);
+        int left = (int)g.BarLeft - 1, right = (int)MathF.Ceiling(g.BarRight) + 1;
+        Box area = tucked ? g.Area(left, g.Edge - Math.Max(2, (int)(4 * g.Scale)), right, g.Depth) // a strip along the edge
+            : whole ? g.Area(0, 0, g.Width, g.Depth)
+            : g.Area(left, (int)g.BarTop - 1, right, g.Depth);
+        nint region = CreateRectRgn(area.X, area.Y, area.Right, area.Bottom);
         SetWindowRgn(hwnd, region, false); // Windows owns the region from here
     }
 
@@ -618,7 +622,7 @@ sealed class DockWindow : IDisposable
         }
     });
 
-    const int FirstTheme = 100; // menu ids from here on are themes
+    const int FirstPosition = 50, FirstTheme = 100; // menu ids from here on are positions, and themes
 
     void ShowMenu(string? target)
     {
@@ -651,6 +655,9 @@ sealed class DockWindow : IDisposable
         AppendMenuW(menu, 0x10, themeMenu, "Theme");
         AppendMenuW(menu, 0x10, profileMenu, "Profile");
         if (icons.Any) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, "OpalShell icons");
+        nint positionMenu = CreatePopupMenu();
+        foreach (DockPosition p in Enum.GetValues<DockPosition>()) AppendMenuW(positionMenu, preferences.Position == p ? 8u : 0, FirstPosition + (int)p, p.ToString());
+        AppendMenuW(menu, 0x10, positionMenu, "Position");
         AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, "Hide automatically");
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         bool startup = Startup.Enabled;
@@ -658,10 +665,10 @@ sealed class DockWindow : IDisposable
         AppendMenuW(menu, 0x800, 0, "");
         AppendMenuW(menu, 0, 11, "Settings...");
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
-        GetCursorPos(out POINT p);
+        GetCursorPos(out POINT at);
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         menuOpen = true;
-        int chosen = TrackPopupMenu(menu, 0x100 | 0x20, p.X, p.Y, 0, hwnd, 0); // return the choice, open upwards
+        int chosen = TrackPopupMenu(menu, 0x100 | 0x20, at.X, at.Y, 0, hwnd, 0); // return the choice, open upwards
         menuOpen = false;
         DestroyMenu(menu);
         if (chosen == 1) DestroyWindow(hwnd);
@@ -670,6 +677,11 @@ sealed class DockWindow : IDisposable
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
+        if (chosen is >= FirstPosition and < FirstTheme)
+        {
+            preferences.SetPosition((DockPosition)(chosen - FirstPosition));
+            UsePreferences();
+        }
         if (chosen == 17)
         {
             preferences.SetAutoHide(!preferences.AutoHide);
@@ -824,6 +836,7 @@ sealed class DockWindow : IDisposable
         Guard(() =>
         {
             int x = (short)(l & 0xFFFF), y = (short)((l >> 16) & 0xFFFF);
+            (x, y) = geometry.FromWindow(x, y);
             switch (message)
             {
                 case WM_MOUSEMOVE: PointerMoved(x, y); break;
