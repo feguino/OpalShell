@@ -12,6 +12,7 @@ public sealed class Preferences
 
     public string ThemeId { get; private set; }
     public Theme Theme { get; private set; }
+    public bool Previews { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
     public IReadOnlyList<ThemeEntry> Themes => themes.List();
@@ -25,6 +26,7 @@ public sealed class Preferences
         themes = new ThemeStore(bundledThemes, Path.Combine(folder, "themes"), log);
         Settings settings = Settings.Load(file, log);
         Remember(settings.Pins);
+        Previews = settings.Previews;
         ThemeId = settings.Theme;
         Theme = themes.TryLoad(ThemeId) ?? new Theme();
     }
@@ -42,6 +44,12 @@ public sealed class Preferences
         (ThemeId, Theme) = (id, theme);
         Save(s => s with { Theme = id });
         return true;
+    }
+
+    public void SetPreviews(bool on)
+    {
+        Previews = on;
+        Save(s => s with { Previews = on });
     }
 
     public void Export(string path) => File.WriteAllText(path, Profile.Create(Written, Theme).ToJson());

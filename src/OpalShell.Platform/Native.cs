@@ -24,7 +24,7 @@ public struct WNDCLASSEX
 
 public static class Native
 {
-    public const uint WM_DESTROY = 2, WM_CLOSE = 0x10, WM_SETTINGCHANGE = 0x1A, WM_DISPLAYCHANGE = 0x7E, WM_TIMER = 0x113, WM_MOUSEMOVE = 0x200,
+    public const uint WM_DESTROY = 2, WM_PAINT = 0xF, WM_ERASEBKGND = 0x14, WM_SYSCOMMAND = 0x112, WM_CLOSE = 0x10, WM_SETTINGCHANGE = 0x1A, WM_DISPLAYCHANGE = 0x7E, WM_TIMER = 0x113, WM_MOUSEMOVE = 0x200,
         WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONUP = 0x205, WM_MOUSELEAVE = 0x2A3, WM_CAPTURECHANGED = 0x215, WM_DPICHANGED = 0x2E0, WM_APP = 0x8000;
     public const uint WS_POPUP = 0x80000000, WS_EX_TOPMOST = 8, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000,
         WS_EX_NOREDIRECTIONBITMAP = 0x200000, WS_EX_NOACTIVATE = 0x08000000, WS_CAPTION = 0xC00000;
@@ -70,6 +70,9 @@ public static class Native
     [DllImport("user32")] public static extern bool IsWindowVisible(nint h);
     [DllImport("user32")] public static extern int GetWindowLongW(nint h, int index);
     [DllImport("user32")] public static extern int GetWindowTextLengthW(nint h);
+    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern int GetWindowTextW(nint h, char[] text, int max);
+    [DllImport("user32")] public static extern bool GetWindowRect(nint h, out RECT r);
+    [DllImport("user32")] public static extern bool InvalidateRect(nint h, nint area, bool erase);
     [DllImport("user32")] public static extern nint GetWindow(nint h, uint cmd);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(nint h, char[] name, int max);
     [DllImport("user32")] public static extern uint GetWindowThreadProcessId(nint h, out uint pid);

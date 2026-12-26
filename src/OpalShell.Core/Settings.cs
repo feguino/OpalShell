@@ -19,6 +19,8 @@ public sealed record Settings
 
     public int Version { get; init; } = CurrentVersion;
     public string Theme { get; init; } = "opal";
+    /// <summary>Show an app's windows when the pointer rests on it.</summary>
+    public bool Previews { get; init; } = true;
     /// <summary>Exe paths (environment variables allowed) or "shell:AppsFolder\{app id}".</summary>
     public IReadOnlyList<string> Pins { get; init; } =
     [

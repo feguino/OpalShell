@@ -130,26 +130,37 @@ Move on only when the current milestone meets its "done when".
 
 | # | Milestone | Done when |
 |---|---|---|
-| 0 | **Decide:** name, final scope, baseline measurements | Name chosen; MacDock's numbers recorded below |
+| 0 | **Decide:** name, final scope, baseline measurements (done) | Name chosen; MacDock's numbers recorded below |
 | 1 | **Foundation:** new repository, projects, CI, licence notices | A clean checkout builds and passes tests in CI |
 | 2 | **Dock prototype** | Used daily for a week with no crash, and it beats the baseline |
 | 3 | **Go or no-go** | Written decision to continue, change approach, or stop |
 | 4 | **Settings and themes** | Two themes switch live; a profile survives export and import |
-| 5 | **Menu bar, launcher, previews** | Each can be turned off and then uses no resources |
+| 5 | **Menu bar, launcher, previews** (previews done) | Each can be turned off and then uses no resources |
 | 6 | **Release:** installer, signing, updates | Signed install, update and uninstall work on a clean PC |
 
 ### Baseline
 
-Measure on the same PC, after a restart, with the same pinned apps. Take the middle of five runs.
+Measured on 25 December 2026: Core i7-8700, Intel UHD 630, 1920×1080 at 60 Hz, six matching pinned apps, same icon size and magnification. OpalShell was at commit `f5f036d`, before window previews.
 
-| Measure | MacDock | Target for the prototype |
-|---|---|---|
-| Start to visible dock | Not measured | At least 30% faster |
-| Memory after 5 minutes idle | Not measured | At least 50% lower |
-| CPU over 5 minutes idle | Not measured | Under 0.5% |
-| Dropped frames during magnification | Not measured | Under 1% at the monitor's refresh rate |
+| Measure | OpalShell | MacDock, dock only | MacDock, normal features | Target | Met |
+|---|---|---|---|---|---|
+| Start to visible dock | 0.32 s | 0.52 s | 0.59 s | At least 30% faster | Yes, 37% |
+| Start to fully drawn dock | 0.94 s | 2.32 s | 2.59 s | None | |
+| Private memory after 5 minutes | 28 MB | 221 MB | 236 MB | At least 50% lower | Yes, 87% |
+| CPU when idle, of one core | 0.14% | 4.3% | 10.6% | Under 0.5% | Yes |
+| Frames missed during magnification | 0.1% | 0.1% | 0.1% | Under 1% | Yes |
+| CPU during magnification, of one core | About 4% | About 19% | About 21% | None | |
 
-The prototype does far less than MacDock, so beating it is a minimum. Turn off MacDock's optional features for a fairer comparison. Measure again at milestone 5.
+How it was measured, and its limits:
+
+- Startup is the middle of five runs and frames the middle of three. Idle CPU is one run of four minutes per setup, while the PC was in light use.
+- Programs were already in Windows' file cache. Startup after a restart has not been measured.
+- "Met" compares with the dock-only setup: menu bar, island, widgets and previews off. MacDock still loads code for features OpalShell doesn't have.
+- MacDock 3.4.1 (`592fb6f`) was built with its file sharing and Explorer menu entries removed, and its taskbar hiding and genie effect off. This can only make it lighter.
+- MacDock keeps at least 150 MB in memory on purpose, so private memory is compared, not the working set.
+- The compositor's own CPU use during magnification was similar for both, about 11–20% of one core.
+
+Measure again when milestone 5 is complete.
 
 ## Main risks
 

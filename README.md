@@ -13,6 +13,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Drag to reorder. Drag a running app across the separator to pin it
 - Right-click an app to pin or unpin it
 - **Start with Windows**, in the right-click menu (off by default)
+- Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
 - App names above the icon under the pointer
 - Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once
 - Export your pinned apps and theme as a profile, and import one

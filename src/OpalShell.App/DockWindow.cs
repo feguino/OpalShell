@@ -14,7 +14,7 @@ sealed class DockWindow : IDisposable
 {
     public const string ClassName = "OpalShell.Dock";
     const uint WM_APPBAR = WM_APP + 1;
-    const nint RefreshTimer = 1, RestTimer = 2;
+    const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3;
 
     readonly WndProc proc; // kept alive while Windows holds the pointer
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -28,6 +28,7 @@ sealed class DockWindow : IDisposable
     DockGeometry geometry;
     RECT placed;
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
+    PreviewWindow? preview;
     int iconPixels;
     string? pressed, hovered;
     POINT pressedAt;
@@ -78,6 +79,7 @@ sealed class DockWindow : IDisposable
         if (windows != null)
         {
             if (model.Update(windows, GetForegroundWindow())) Arrange(); else renderer.UpdateState(model.Items);
+            RefreshPreview();
         }
         if (refreshAgain) { refreshAgain = false; Refresh(); }
     }
@@ -129,7 +131,7 @@ sealed class DockWindow : IDisposable
         shell.Run(() =>
         {
             string name = ShellName.Of(target);
-            queue.TryEnqueue(() => Guard(() => { names[target] = name; if (!disposed && !dragging && hovered == target) renderer.ShowLabel(target, name, Animations); }));
+            queue.TryEnqueue(() => Guard(() => { names[target] = name; if (!disposed && !dragging && hovered == target && preview?.Target != target) renderer.ShowLabel(target, name, Animations); }));
         });
     }
 
@@ -177,13 +179,70 @@ sealed class DockWindow : IDisposable
 
     void Hover(string? target)
     {
-        hovered = target;
-        if (target != null && names.TryGetValue(target, out string? name)) renderer.ShowLabel(target, name, Animations);
+        if (target != hovered)
+        {
+            hovered = target;
+            if (preview != null || (preferences.Previews && IsRunning(target))) SetTimer(hwnd, PreviewTimer, target == null ? 300u : preview == null ? 450u : 150u, 0);
+        }
+        if (target != null && target != preview?.Target && names.TryGetValue(target, out string? name)) renderer.ShowLabel(target, name, Animations);
         else renderer.HideLabel();
+    }
+
+    // ---------- window previews ----------
+
+    bool IsRunning(string? target) => target != null && model.Items.Any(i => i.Target == target && i.Running);
+
+    /// <summary>The pointer has rested on an app, or has been away from the open preview for a moment.</summary>
+    void UpdatePreview()
+    {
+        KillTimer(hwnd, PreviewTimer);
+        if (preview is { HasPointer: true } || dragging || pressed != null) return;
+        if (hovered == null || !preferences.Previews || !IsRunning(hovered)) ClosePreview();
+        else if (preview?.Target != hovered) OpenPreview(hovered);
+    }
+
+    void OpenPreview(string target)
+    {
+        ClosePreview();
+        int index = model.Items.ToList().FindIndex(i => i.Target == target);
+        if (index < 0 || !model.Items[index].Running) return;
+        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        GetMonitorInfoW(MonitorFromPoint(default, 1), ref info);
+        // By handle, so the order stays the same whichever window was used last.
+        preview = new PreviewWindow(hwnd, theme, target, model.Items[index].Windows.Order().ToList(), GetDpiForWindow(hwnd) / 96.0,
+            placed.Left + (int)(geometry.BarLeft + geometry.Layout.Slots[index].Center), placed.Top + (int)(geometry.LabelTop + geometry.LabelHeight), info.Work);
+        preview.Chosen += window => { ClosePreview(); Activate(window); };
+        preview.CloseRequested += window => PostMessageW(window, WM_SYSCOMMAND, 0xF060, 0); // SC_CLOSE: the app may still ask to save
+        preview.PointerLeft += () => SetTimer(hwnd, PreviewTimer, 300, 0);
+        renderer.HideLabel();
+    }
+
+    /// <summary>Keeps an open preview in step with the app's windows.</summary>
+    void RefreshPreview()
+    {
+        if (preview is not { } p) return;
+        IReadOnlyList<nint> windows = model.Items.FirstOrDefault(i => i.Target == p.Target)?.Windows ?? [];
+        if (windows.Order().SequenceEqual(p.Windows)) return;
+        OpenPreview(p.Target);
+        SetTimer(hwnd, PreviewTimer, 600, 0); // it may no longer be under the pointer
+    }
+
+    void ClosePreview()
+    {
+        KillTimer(hwnd, PreviewTimer);
+        preview?.Dispose();
+        preview = null;
+    }
+
+    static void Activate(nint window)
+    {
+        if (IsIconic(window)) ShowWindowAsync(window, SW_RESTORE);
+        SetForegroundWindow(window);
     }
 
     void Press(int x, int y)
     {
+        ClosePreview();
         pressed = ItemAt(x, y);
         pressedAt = new POINT { X = x, Y = y };
         if (pressed != null) SetCapture(hwnd); // keeps the pointer's messages coming if it leaves the dock
@@ -264,10 +323,7 @@ sealed class DockWindow : IDisposable
                 });
                 break;
             case ClickKind.Minimize: ShowWindowAsync(action.Window, SW_MINIMIZE); break;
-            case ClickKind.Activate:
-                if (IsIconic(action.Window)) ShowWindowAsync(action.Window, SW_RESTORE);
-                SetForegroundWindow(action.Window);
-                break;
+            case ClickKind.Activate: Activate(action.Window); break;
         }
     }
 
@@ -275,6 +331,7 @@ sealed class DockWindow : IDisposable
 
     void ShowMenu(string? target)
     {
+        ClosePreview();
         bool pinned = target != null && model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
         nint menu = CreatePopupMenu();
         if (target != null)
@@ -290,6 +347,7 @@ sealed class DockWindow : IDisposable
         AppendMenuW(profileMenu, 0, 5, "Import...");
         AppendMenuW(menu, 0x10, themeMenu, "Theme"); // 0x10: submenu
         AppendMenuW(menu, 0x10, profileMenu, "Profile");
+        AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         bool startup = Startup.Enabled;
         AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
@@ -302,6 +360,7 @@ sealed class DockWindow : IDisposable
         if (disposed) return;
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
+        if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
         if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) UsePreferences();
         if (chosen != 2) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
@@ -373,10 +432,11 @@ sealed class DockWindow : IDisposable
                 case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y)); break;
                 case WM_TIMER when w == RefreshTimer: KillTimer(hwnd, RefreshTimer); Refresh(); break;
                 case WM_TIMER when w == RestTimer: KillTimer(hwnd, RestTimer); SetClickArea(hovering); break;
-                case WM_APPBAR when w == 2: ShowWindow(hwnd, l != 0 ? SW_HIDE : SW_SHOWNOACTIVATE); break; // full-screen app opened or closed
+                case WM_TIMER when w == PreviewTimer: UpdatePreview(); break;
+                case WM_APPBAR when w == 2: ClosePreview(); ShowWindow(hwnd, l != 0 ? SW_HIDE : SW_SHOWNOACTIVATE); break; // full-screen app opened or closed
                 case WM_SETTINGCHANGE when w == 0x2F: // SPI_SETWORKAREA
                 case WM_DISPLAYCHANGE:
-                case WM_DPICHANGED: Later(() => { EndDrag(false); Arrange(); }); break;
+                case WM_DPICHANGED: Later(() => { EndDrag(false); ClosePreview(); Arrange(); }); break;
                 case WM_DESTROY: Dispose(); PostQuitMessage(0); break;
                 default:
                     if (message == taskbarCreated) RegisterAppBar(); // Explorer restarted
@@ -407,6 +467,7 @@ sealed class DockWindow : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        ClosePreview();
         watcher?.Dispose();
         var d = new APPBARDATA { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd };
         SHAppBarMessage(1, ref d);
