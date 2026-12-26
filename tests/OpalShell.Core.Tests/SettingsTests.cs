@@ -37,6 +37,67 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(text, File.ReadAllText(File_ + ".bad"));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ \"theme\": \"mi")]
+    [InlineData("\0\0\0\0\0\0")] // what a power cut can leave
+    [InlineData("null")]
+    [InlineData("{ \"version\": 99 }")]
+    public void Damaged_file_is_replaced_by_the_backup(string damage)
+    {
+        Settings.Change(File_, s => s with { Theme = "old" }, _ => { });
+        Settings.Change(File_, s => s with { Theme = "mine", Pins = ["a"] }, _ => { });
+        File.WriteAllText(File_, damage);
+        var logged = new List<string>();
+        Settings s = Settings.Load(File_, logged.Add);
+        Assert.Equal("mine", s.Theme);
+        Assert.Equal(["a"], s.Pins);
+        Assert.Contains("Restored the backup", Assert.Single(logged));
+        Assert.Equal(damage, File.ReadAllText(File_ + ".bad"));
+        Assert.Equal("mine", Settings.Load(File_, _ => Assert.Fail("logged")).Theme);
+    }
+
+    [Fact]
+    public void Change_to_a_file_damaged_since_startup_keeps_the_rest()
+    {
+        Settings.Change(File_, s => s with { Theme = "mine" }, _ => { });
+        File.WriteAllText(File_, "{");
+        Settings.Change(File_, s => s with { Previews = false }, _ => { });
+        Assert.True(Settings.Load(File_, _ => Assert.Fail("logged")) is { Theme: "mine", Previews: false });
+    }
+
+    [Fact]
+    public void Hand_edits_are_backed_up_when_loaded()
+    {
+        Settings.Load(File_, _ => { });
+        File.WriteAllText(File_, """{ "theme": "edited" } // note""");
+        Settings.Load(File_, _ => { });
+        File.WriteAllText(File_, "{");
+        Assert.Equal("edited", Settings.Load(File_, _ => { }).Theme);
+        Assert.Contains("// note", File.ReadAllText(File_));
+    }
+
+    [Fact]
+    public void Two_damaged_files_give_the_defaults()
+    {
+        File.WriteAllText(File_, "{");
+        File.WriteAllText(Settings.BackupOf(File_), "[");
+        var logged = new List<string>();
+        Assert.Equal(new Settings().Pins, Settings.Load(File_, logged.Add).Pins);
+        Assert.Contains("Using defaults", logged[^1]);
+        Settings.Load(File_, _ => Assert.Fail("logged"));
+    }
+
+    [Fact]
+    public void A_backup_that_cant_be_written_doesnt_stop_saving()
+    {
+        Directory.CreateDirectory(Settings.BackupOf(File_)); // in the way
+        var logged = new List<string>();
+        Settings.Change(File_, s => s with { Theme = "mine" }, logged.Add);
+        Assert.NotEmpty(logged);
+        Assert.Equal("mine", Settings.Load(File_, _ => { }).Theme);
+    }
+
     [Fact]
     public void Theme_values_are_limited()
     {

@@ -37,7 +37,7 @@ Run `.\dev.ps1` to see all the commands.
 To close it, right-click the dock and choose **Quit OpalShell**, or run `OpalShell.exe --quit`.
 
 ## Settings
-Restart OpalShell after changing `settings.json` by hand.
+Restart OpalShell after changing `settings.json` by hand. If the file can't be read, for example after a typing mistake, OpalShell goes back to the last good version, `settings.backup.json`, and keeps yours as `settings.json.bad`. To start over with the defaults, quit OpalShell and delete `settings.json`.
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use a program's path, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell.

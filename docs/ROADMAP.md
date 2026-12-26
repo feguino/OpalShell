@@ -68,7 +68,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Follow Windows' light and dark mode.** An optional setting that changes theme when Windows does, using the last light and last dark theme chosen.
 - [x] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original. OpalShell keeps its own copy of the image.
 - [ ] **Build the Settings window.** Theme, sizes, magnification, animation, previews and startup in one place, showing changes at once.
-- [ ] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. Today a damaged file is kept aside, but the defaults are loaded.
+- [x] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. The damaged file is kept aside.
 
 ## Phase 4: Languages
 

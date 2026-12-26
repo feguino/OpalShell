@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace OpalShell.Core;
@@ -40,41 +41,96 @@ public sealed record Settings
         @"shell:AppsFolder\windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel",
     ];
 
+    /// <summary>A copy of the settings as they last were in good order.</summary>
+    public static string BackupOf(string path) => Path.ChangeExtension(path, ".backup.json");
+
     /// <summary>
     /// Reads the settings, or writes the defaults if there are none. A file that can't be understood is kept as
-    /// "settings.json.bad", never overwritten.
+    /// "settings.json.bad", never overwritten, and the backup takes its place.
     /// </summary>
     public static Settings Load(string path, Action<string> log)
     {
         if (File.Exists(path))
         {
+            string text = File.ReadAllText(path);
             try
             {
-                Settings s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json.Options) ?? throw new JsonException("The file is empty.");
-                if (s.Version > CurrentVersion) throw new JsonException($"Version {s.Version} is newer than this OpalShell understands.");
-                return s with { Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal", Icons = s.Icons ?? new Dictionary<string, string>(), Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList() };
+                Settings s = Parse(text);
+                Backup(path, text, log); // it may have been edited by hand
+                return s;
             }
             catch (JsonException ex)
             {
                 string bad = path + ".bad";
                 for (int i = 2; File.Exists(bad); i++) bad = $"{path}.bad{i}";
-                log($"settings: {ex.Message} Using defaults; the old file is {bad}");
                 File.Move(path, bad);
+                Settings? restored = Restore(path, log);
+                log($"settings: {ex.Message} {(restored == null ? "Using defaults" : "Restored the backup")}; the old file is {bad}");
+                if (restored != null) return restored;
             }
         }
         var defaults = new Settings();
-        defaults.Save(path);
+        defaults.Save(path, log);
         return defaults;
     }
 
-    /// <summary>Changes part of the file: anything else edited in it since startup is kept.</summary>
-    public static void Change(string path, Func<Settings, Settings> change, Action<string> log) => change(Load(path, log)).Save(path);
+    /// <exception cref="JsonException">The text is not settings this version can read.</exception>
+    static Settings Parse(string text)
+    {
+        Settings s = JsonSerializer.Deserialize<Settings>(text, Json.Options) ?? throw new JsonException("The file is empty.");
+        if (s.Version > CurrentVersion) throw new JsonException($"Version {s.Version} is newer than this OpalShell understands.");
+        return s with
+        {
+            Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
+            Icons = s.Icons ?? new Dictionary<string, string>(),
+            Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList(),
+        };
+    }
 
-    public void Save(string path)
+    static Settings? Restore(string path, Action<string> log)
+    {
+        try
+        {
+            string text = File.ReadAllText(BackupOf(path));
+            Settings s = Parse(text);
+            Write(path, text);
+            return s;
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            log($"settings backup: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Changes part of the file: anything else edited in it since startup is kept.</summary>
+    public static void Change(string path, Func<Settings, Settings> change, Action<string> log) => change(Load(path, log)).Save(path, log);
+
+    void Save(string path, Action<string> log)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string text = JsonSerializer.Serialize(this, Json.Options);
+        Write(path, text);
+        Backup(path, text, log); // only now, so one of the two is always whole
+    }
+
+    static void Backup(string path, string text, Action<string> log)
+    {
+        string backup = BackupOf(path);
+        try { if (!File.Exists(backup) || File.ReadAllText(backup) != text) Write(backup, text); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log($"settings backup: {ex.Message}"); }
+    }
+
+    /// <summary>Replaces the file in one step, once the new text is really on the disk: a power cut leaves the old or the new one.</summary>
+    static void Write(string path, string text)
+    {
         string temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(this, Json.Options));
+        using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write))
+        {
+            file.Write(Encoding.UTF8.GetBytes(text));
+            file.Flush(flushToDisk: true);
+        }
         File.Move(temp, path, overwrite: true);
     }
 }
