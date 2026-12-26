@@ -8,10 +8,14 @@ public sealed class Preferences
     readonly string folder, file;
     readonly Action<string> log;
     readonly ThemeStore themes;
+    readonly Func<bool> windowsIsLight;
+    string lightTheme, darkTheme; // the last of each kind that was used
     Dictionary<string, string> written = []; // full path -> as written, so "%ProgramFiles%" stays as it is
 
     public string ThemeId { get; private set; }
     public Theme Theme { get; private set; }
+    /// <summary>The theme follows Windows' light or dark mode.</summary>
+    public bool MatchWindows { get; private set; }
     public bool Previews { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
@@ -19,9 +23,9 @@ public sealed class Preferences
     /// <summary>What was in use before the last import, as a profile.</summary>
     public string BackupFile => Path.Combine(folder, "before-import.json");
 
-    public Preferences(string folder, string bundledThemes, Action<string> log)
+    public Preferences(string folder, string bundledThemes, Func<bool> windowsIsLight, Action<string> log)
     {
-        (this.folder, this.log) = (folder, log);
+        (this.folder, this.windowsIsLight, this.log) = (folder, windowsIsLight, log);
         file = Path.Combine(folder, "settings.json");
         themes = new ThemeStore(bundledThemes, Path.Combine(folder, "themes"), log);
         Settings settings = Settings.Load(file, log);
@@ -29,6 +33,8 @@ public sealed class Preferences
         Previews = settings.Previews;
         ThemeId = settings.Theme;
         Theme = themes.TryLoad(ThemeId) ?? new Theme();
+        (MatchWindows, lightTheme, darkTheme) = (settings.MatchWindows, settings.LightTheme, settings.DarkTheme);
+        FollowWindows();
     }
 
     public void SavePins(IEnumerable<string> pins)
@@ -37,14 +43,41 @@ public sealed class Preferences
         Save(s => s with { Pins = Written.ToList() });
     }
 
-    /// <summary>Switches theme, reading its file again even if it is already the current one.</summary>
+    /// <summary>Switches theme and stops matching Windows. The theme's file is read again even if it is the current one.</summary>
     public bool UseTheme(string id)
     {
         if (themes.TryLoad(id) is not { } theme) return false;
-        (ThemeId, Theme) = (id, theme);
-        Save(s => s with { Theme = id });
+        Choose(id, theme);
+        Save(WithTheme);
         return true;
     }
+
+    /// <summary>Turning it off keeps the theme that is showing.</summary>
+    public void SetMatchWindows(bool on)
+    {
+        MatchWindows = on;
+        FollowWindows();
+        Save(WithTheme);
+    }
+
+    /// <summary>Call when Windows may have changed between light and dark.</summary>
+    /// <returns>True when the theme changed.</returns>
+    public bool FollowWindows()
+    {
+        if (!MatchWindows) return false;
+        string id = windowsIsLight() ? lightTheme : darkTheme;
+        if (Same.Equals(id, ThemeId) || themes.TryLoad(id) is not { } theme) return false;
+        (ThemeId, Theme) = (id, theme);
+        return true;
+    }
+
+    void Choose(string id, Theme theme)
+    {
+        (ThemeId, Theme, MatchWindows) = (id, theme, false);
+        if (theme.IsDark) darkTheme = id; else lightTheme = id;
+    }
+
+    Settings WithTheme(Settings s) => s with { Theme = ThemeId, MatchWindows = MatchWindows, LightTheme = lightTheme, DarkTheme = darkTheme };
 
     public void SetPreviews(bool on)
     {
@@ -68,8 +101,8 @@ public sealed class Preferences
         Export(BackupFile);
         string id = themes.Add(profile.Theme!);
         Remember(Check(profile).Usable);
-        (ThemeId, Theme) = (id, profile.Theme!);
-        Save(s => s with { Pins = Written.ToList(), Theme = id });
+        Choose(id, profile.Theme!);
+        Save(s => WithTheme(s) with { Pins = Written.ToList() });
     }
 
     IEnumerable<string> Written => Pins.Select(p => written.GetValueOrDefault(p, p));

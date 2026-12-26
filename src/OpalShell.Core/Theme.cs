@@ -50,6 +50,11 @@ public sealed record Theme
     public Argb Label { get; init; } = Argb.Parse("#FFF4F6FF");
     public Argb LabelBackground { get; init; } = Argb.Parse("#F0232840");
 
+    /// <summary>A theme with light text is a dark theme.</summary>
+    [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
+
+    static double Brightness(Argb c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
+
     public static Theme Parse(string json) =>
         (JsonSerializer.Deserialize<Theme>(json, Json.Options) ?? throw new JsonException("The theme is empty.")).Limited();
 

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using OpalShell.App;
 using OpalShell.Core;
+using OpalShell.Platform;
 using static OpalShell.Platform.Native;
 
 static class Program
@@ -20,7 +21,7 @@ static class Program
             // "--data <folder>" uses other settings, for testing.
             string data = Array.IndexOf(args, "--data") is >= 0 and var i && i + 1 < args.Length ? Path.GetFullPath(args[i + 1])
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpalShell");
-            var preferences = new Preferences(data, Path.Combine(AppContext.BaseDirectory, "themes"), Log.Write);
+            var preferences = new Preferences(data, Path.Combine(AppContext.BaseDirectory, "themes"), () => WindowsMode.IsLight, Log.Write);
 
             // The compositor needs a dispatcher queue on this thread. It lives as long as the process.
             var options = new OpalShell.Platform.DispatcherQueueOptions { Size = 12, ThreadType = 2, ApartmentType = 0 };

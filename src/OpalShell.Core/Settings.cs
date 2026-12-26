@@ -19,6 +19,10 @@ public sealed record Settings
 
     public int Version { get; init; } = CurrentVersion;
     public string Theme { get; init; } = "opal";
+    /// <summary>Use LightTheme or DarkTheme, whichever suits Windows' own mode, instead of Theme.</summary>
+    public bool MatchWindows { get; init; }
+    public string LightTheme { get; init; } = "pearl";
+    public string DarkTheme { get; init; } = "opal";
     /// <summary>Show an app's windows when the pointer rests on it.</summary>
     public bool Previews { get; init; } = true;
     /// <summary>Exe paths (environment variables allowed) or "shell:AppsFolder\{app id}".</summary>
@@ -44,7 +48,7 @@ public sealed record Settings
             {
                 Settings s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json.Options) ?? throw new JsonException("The file is empty.");
                 if (s.Version > CurrentVersion) throw new JsonException($"Version {s.Version} is newer than this OpalShell understands.");
-                return s with { Theme = s.Theme ?? "opal", Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList() };
+                return s with { Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal", Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList() };
             }
             catch (JsonException ex)
             {

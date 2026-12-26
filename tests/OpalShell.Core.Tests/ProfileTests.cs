@@ -7,7 +7,7 @@ public sealed class ProfileTests : IDisposable
     readonly string exe = Path.Combine(Environment.SystemDirectory, "notepad.exe");
     public void Dispose() => Directory.Delete(dir, true);
 
-    Preferences Open(string name) => new(Path.Combine(dir, name), Path.Combine(dir, "bundled"), _ => { });
+    Preferences Open(string name) => new(Path.Combine(dir, name), Path.Combine(dir, "bundled"), () => false, _ => { });
     static Theme Mine => Theme.Parse("""{ "name": "Mine", "iconSize": 60, "tint": ["#80102030"] }""");
 
     [Fact]

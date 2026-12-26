@@ -64,7 +64,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Add the app icon.** One logo for `OpalShell.exe`, the installer and the README. The program has no icon of its own yet.
 - [ ] **Add the app icon sets.** Put the images in `icons/light` and `icons/dark`, which are empty today. Decide the file format, sizes and naming, and record where each image comes from and its licence. MacDock's icons must not be copied.
 - [ ] **Show the icon sets in the Dock.** Match each image to its app, choose light or dark to suit the theme, and use the app's normal icon when there is no match.
-- [ ] **Follow Windows' light and dark mode.** An optional setting that changes theme when Windows does.
+- [x] **Follow Windows' light and dark mode.** An optional setting that changes theme when Windows does, using the last light and last dark theme chosen.
 - [ ] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original.
 - [ ] **Build the Settings window.** Theme, sizes, magnification, animation, previews and startup in one place, showing changes at once.
 - [ ] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. Today a damaged file is kept aside, but the defaults are loaded.

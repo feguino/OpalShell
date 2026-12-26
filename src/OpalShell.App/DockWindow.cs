@@ -341,6 +341,8 @@ sealed class DockWindow : IDisposable
         }
         IReadOnlyList<ThemeEntry> themes = preferences.Themes;
         nint themeMenu = CreatePopupMenu(), profileMenu = CreatePopupMenu(); // destroyed with the main menu
+        AppendMenuW(themeMenu, preferences.MatchWindows ? 8u : 0, 7, "Match Windows");
+        AppendMenuW(themeMenu, 0x800, 0, "");
         for (int i = 0; i < themes.Count; i++)
             AppendMenuW(themeMenu, themes[i].Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstTheme + i, themes[i].Name.Replace("&", "&&"));
         AppendMenuW(profileMenu, 0, 4, "Export...");
@@ -361,6 +363,11 @@ sealed class DockWindow : IDisposable
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
+        if (chosen == 7)
+        {
+            preferences.SetMatchWindows(!preferences.MatchWindows);
+            UsePreferences();
+        }
         if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) UsePreferences();
         if (chosen != 2) return;
         if (pinned) model.Unpin(target!); else model.Pin(target!);
@@ -372,6 +379,15 @@ sealed class DockWindow : IDisposable
     {
         renderer.SetTheme(theme);
         Arrange();
+    }
+
+    void FollowWindows()
+    {
+        if (!preferences.FollowWindows()) return;
+        EndDrag(false);
+        ClosePreview();
+        UsePreferences();
+        Log.Write($"theme {preferences.ThemeId}, to match Windows");
     }
 
     void ExportProfile() => WithFile(() =>
@@ -437,6 +453,7 @@ sealed class DockWindow : IDisposable
                 case WM_SETTINGCHANGE when w == 0x2F: // SPI_SETWORKAREA
                 case WM_DISPLAYCHANGE:
                 case WM_DPICHANGED: Later(() => { EndDrag(false); ClosePreview(); Arrange(); }); break;
+                case WM_SETTINGCHANGE when WindowsMode.MayHaveChanged(l): queue.TryEnqueue(() => { if (!disposed) Guard(FollowWindows); }); break;
                 case WM_DESTROY: Dispose(); PostQuitMessage(0); break;
                 default:
                     if (message == taskbarCreated) RegisterAppBar(); // Explorer restarted

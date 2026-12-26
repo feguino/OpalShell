@@ -16,6 +16,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
 - App names above the icon under the pointer
 - Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once
+- **Theme > Match Windows** follows Windows' light and dark mode, using the last light and last dark theme you chose
 - Export your pinned apps and theme as a profile, and import one
 
 OpalShell sits above the Windows taskbar and doesn't change it.
