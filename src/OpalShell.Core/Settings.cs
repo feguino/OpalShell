@@ -36,6 +36,8 @@ public sealed record Settings
     public string Position { get; init; } = "bottom";
     /// <summary>"main", "all" or the ID of one screen.</summary>
     public string Screen { get; init; } = "main";
+    /// <summary>Moves the keyboard to the dock, such as "Ctrl+Alt+D". Empty for none.</summary>
+    public string Shortcut { get; init; } = "Ctrl+Alt+D";
     /// <summary>Pictures chosen for single apps: the app, written like a pin, and a file name in "chosen-icons".</summary>
     public IReadOnlyDictionary<string, string> Icons { get; init; } = new Dictionary<string, string>();
     /// <summary>Paths of programs, files or folders (environment variables allowed), web links, or "shell:AppsFolder\{app id}".</summary>
@@ -90,7 +92,7 @@ public sealed record Settings
         return s with
         {
             Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
-            Screen = s.Screen ?? "main",
+            Screen = s.Screen ?? "main", Shortcut = s.Shortcut ?? new Settings().Shortcut,
             Adjust = s.Adjust ?? new(),
             Icons = s.Icons ?? new Dictionary<string, string>(),
             Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList(),

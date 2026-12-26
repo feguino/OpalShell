@@ -60,6 +60,7 @@ sealed class DockRenderer : IDisposable
     Place? separator;
     (string Target, string Text)? labelled;
     (SpriteVisual Line, float X)? insertion;
+    ShapeVisual? focus;
     double screenLeft;
     DockGeometry? geometry;
 
@@ -294,6 +295,31 @@ sealed class DockRenderer : IDisposable
         Follow(line, Along, at, $"{Shift} + c - {Number(width / 2)}");
         itemLayer.Children.InsertAtTop(line);
         insertion = (line, at);
+    }
+
+    /// <summary>Marks the item that the keyboard is on, or none. Shown again after each Build.</summary>
+    public void ShowFocus(string? target)
+    {
+        focus?.Parent?.Children.Remove(focus);
+        focus = null;
+        if (geometry is not { } g || target == null || !items.TryGetValue(target, out var item)) return;
+        // Two rings, one light and one dark, so it stands out on any background. It grows and moves with the icon.
+        float line = MathF.Max(2, MathF.Round(2 * g.Scale)), room = 3 * line, size = g.IconSize + 2 * room;
+        focus = compositor.CreateShapeVisual();
+        focus.Size = new(size);
+        focus.Offset = new(-room, -room, 0);
+        foreach (var (inset, colour) in new[] { (line / 2, theme.LabelBackground), (line * 1.5f, theme.Label) })
+        {
+            var ring = compositor.CreateRoundedRectangleGeometry();
+            ring.Offset = new(inset);
+            ring.Size = new(size - 2 * inset);
+            ring.CornerRadius = new(g.IconSize * 0.25f);
+            var shape = compositor.CreateSpriteShape(ring);
+            shape.StrokeBrush = compositor.CreateColorBrush(ToColor(colour));
+            shape.StrokeThickness = line;
+            focus.Shapes.Add(shape);
+        }
+        item.Icon.Children.InsertAtTop(focus);
     }
 
     public void HideLabel() { labelled = null; labelLayer.Children.RemoveAll(); }

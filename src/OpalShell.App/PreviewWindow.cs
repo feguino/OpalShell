@@ -65,7 +65,7 @@ sealed class PreviewWindow : IDisposable
 
     public bool HasPointer => GetCursorPos(out POINT p) && GetWindowRect(hwnd, out RECT r) && p.X >= r.Left && p.X < r.Right && p.Y >= r.Top && p.Y < r.Bottom;
 
-    static string Title(nint window)
+    public static string Title(nint window)
     {
         var text = new char[256];
         return new string(text, 0, GetWindowTextW(window, text, text.Length));

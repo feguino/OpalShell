@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using OpalShell.Core;
 using OpalShell.Platform;
@@ -120,6 +121,8 @@ public sealed partial class SettingsWindow : Window
             IconsBox.IsChecked = preferences.IconSet;
             PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
             ShowScreens();
+            ShortcutBox.Text = preferences.Shortcut?.ToString() ?? "Off";
+            ShortcutNote.Text = "Select the box and press a combination such as Ctrl+Alt+D. Backspace turns it off.";
             HideBox.IsChecked = preferences.AutoHide;
             PreviewsBox.IsChecked = preferences.Previews;
             StartupBox.IsChecked = Startup.Enabled;
@@ -185,6 +188,20 @@ public sealed partial class SettingsWindow : Window
     {
         var position = (DockPosition)PositionBox.SelectedIndex;
         if (Enum.IsDefined(position)) Change(() => preferences.SetPosition(position));
+    }
+
+    void ShortcutPressed(object sender, KeyEventArgs e)
+    {
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key; // System: Alt is held
+        if (key is Key.Tab or Key.Escape || (key == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt)) return; // these keep their meaning
+        e.Handled = true;
+        if (key is Key.Back or Key.Delete) { Change(() => preferences.SetShortcut(null)); return; }
+        var held = (ShortcutKeys)(int)Keyboard.Modifiers; // both have Windows' values
+        if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) held |= ShortcutKeys.Win;
+        var pressed = new Shortcut(held, KeyInterop.VirtualKeyFromKey(key));
+        if (!pressed.Usable || pressed == preferences.Shortcut) return; // perhaps not finished yet
+        if (!Hotkey.IsFree(pressed)) { ShortcutNote.Text = $"{pressed} is already used by Windows or another app."; return; }
+        Change(() => preferences.SetShortcut(pressed));
     }
 
     void MatchChanged(object sender, RoutedEventArgs e) => Set(MatchBox, preferences.SetMatchWindows);

@@ -53,6 +53,12 @@ public sealed record Theme
     /// <summary>A theme with light text is a dark theme.</summary>
     [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
 
+    /// <summary>The same sizes in the colours of a Windows contrast theme, with nothing see-through.</summary>
+    public Theme WithContrast(Argb back, Argb text, Argb highlight) => this with
+    {
+        Tint = [back], Border = [text], Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
+    };
+
     public double Get(Adjustable measure) => measure switch
     {
         Adjustable.IconSize => IconSize, Adjustable.Spacing => Spacing, Adjustable.Magnification => Magnification, _ => AnimationMs,

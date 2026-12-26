@@ -122,6 +122,17 @@ public sealed class DockModel(IEnumerable<string> pins)
         Compose();
     }
 
+    /// <summary>Moves a pin one place back (-1) or forward (1).</summary>
+    /// <returns>False if it is not pinned, or already at that end.</returns>
+    public bool Step(string target, int by)
+    {
+        int from = pins.FindIndex(t => Same.Equals(t, target)), to = from + by;
+        if (drag != null || from < 0 || to < 0 || to >= pins.Count) return false;
+        (pins[from], pins[to]) = (pins[to], pins[from]);
+        Compose();
+        return true;
+    }
+
     /// <summary>The program behind a Start menu target, if known.</summary>
     public string? ProgramOf(string target) => programs.GetValueOrDefault(target);
 

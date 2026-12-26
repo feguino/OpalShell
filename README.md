@@ -14,7 +14,9 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Screen**, in the right-click menu when more than one is connected, chooses which screen has the Dock, or puts one on every screen
 - **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
 - Drag to reorder. Drag a running app across the separator to pin it
-- Right-click an app to pin or unpin it
+- Right-click an app to pin or unpin it, or to go to one of its windows
+- Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
+- Works with screen readers and with Windows' contrast themes
 - **Start with Windows**, in the right-click menu (off by default)
 - Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
 - **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied

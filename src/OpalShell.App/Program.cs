@@ -42,7 +42,11 @@ static class Program
 
             using var docks = new DockGroup(preferences, icons);
             Log.Write($"started in {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms");
-            while (GetMessageW(out var message, 0, 0, 0) > 0) DispatchMessageW(message);
+            while (GetMessageW(out var message, 0, 0, 0) > 0)
+            {
+                TranslateMessage(message); // turns key presses into letters
+                DispatchMessageW(message);
+            }
             return 0;
         }
         catch (Exception ex)

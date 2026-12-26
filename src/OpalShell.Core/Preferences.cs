@@ -28,6 +28,8 @@ public sealed class Preferences
     public DockPosition Position { get; private set; }
     /// <summary>For Screen.Pick.</summary>
     public string Screen { get; private set; } = "";
+    /// <summary>Moves the keyboard to the dock. Null for none.</summary>
+    public Shortcut? Shortcut { get; private set; }
     public bool IconSet { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
@@ -55,6 +57,8 @@ public sealed class Preferences
         Remember(settings.Pins);
         (Previews, AutoHide, IconSet) = (settings.Previews, settings.AutoHide, settings.IconSet);
         Screen = settings.Screen;
+        if (!Core.Shortcut.TryParse(settings.Shortcut, out Shortcut? shortcut) && settings.Shortcut != "") log($"settings: {settings.Shortcut} can't be used as a shortcut");
+        Shortcut = shortcut;
         Position = Enum.TryParse(settings.Position, true, out DockPosition position) && Enum.IsDefined(position) ? position : DockPosition.Bottom;
         foreach (var (app, name) in settings.Icons)
             if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
@@ -180,6 +184,12 @@ public sealed class Preferences
     {
         Screen = choice;
         Save(s => s with { Screen = choice });
+    }
+
+    public void SetShortcut(Shortcut? shortcut)
+    {
+        Shortcut = shortcut;
+        Save(s => s with { Shortcut = shortcut?.ToString() ?? "" });
     }
 
     public void SetAutoHide(bool on)

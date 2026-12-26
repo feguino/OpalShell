@@ -35,6 +35,7 @@ sealed class DockWindow : IDisposable
     bool binWatched; // only while the Recycle Bin is pinned
     bool binEmpty;
     readonly nint hwnd;
+    public nint Handle => hwnd;
     readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
     DockGeometry geometry;
     RECT placed;
@@ -51,7 +52,7 @@ sealed class DockWindow : IDisposable
 
     /// <summary>The screen it is on.</summary>
     public Screen Screen { get; private set; }
-    Theme theme => preferences.Theme;
+    Theme theme => docks.Theme;
 
     /// <summary>What the loaded icons were made for. When it changes, they are all loaded again.</summary>
     readonly record struct IconStyle(int Pixels, bool UseSet, bool Dark);
@@ -135,7 +136,7 @@ sealed class DockWindow : IDisposable
         Box at = geometry.OnScreen(work);
         placed = new RECT { Left = at.X, Top = at.Y, Right = at.Right, Bottom = at.Bottom };
         SetWindowPos(hwnd, -1, at.X, at.Y, at.Width, at.Height, SWP_NOACTIVATE);
-        SetClickArea(hovering || showingOff);
+        SetClickArea(Enlarged);
 
         var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconSet, theme.IsDark);
         List<string> targets = model.Items.Select(i => i.Target).ToList();
@@ -145,8 +146,10 @@ sealed class DockWindow : IDisposable
         renderer.Build(geometry, model.Items, geometry.Upright ? at.Y : at.X, Animations);
         if (tucked) { renderer.Slide(HiddenBy, false); renderer.Rest(); }
         WatchBin();
-        foreach (string target in missing) { LoadIcon(target, style); LoadDetails(target); }
+        foreach (string t in missing) { LoadIcon(t, style); LoadDetails(t); }
         FollowPointer();
+        if (Focused is { } target) Focus(model.Items.Any(i => i.Target == target) ? target : model.Items.FirstOrDefault()?.Target);
+        if (access != null) ScreenReader.ItemsChanged(access);
     }
 
     void WatchBin()
@@ -270,6 +273,12 @@ sealed class DockWindow : IDisposable
     {
         if (dropping) return;
         if (tucked) { Approach(); return; }
+        if (Focused != null)
+        {
+            GetCursorPos(out POINT now);
+            if ((now.X, now.Y) == (keysAt.X, keysAt.Y)) return; // the dock moved, not the pointer
+            LeaveKeys(false);
+        }
         if (dragging) { DragTo(x); return; }
         if (pressed != null && Math.Max(Math.Abs(x - pressedAt.X), Math.Abs(y - pressedAt.Y)) > 6 * geometry.Scale) { BeginDrag(x); return; }
         if (!InDock(x, y)) { if (pressed == null) PointerLeft(); return; }
@@ -292,6 +301,7 @@ sealed class DockWindow : IDisposable
     void PointerLeft()
     {
         if (dragging || dropping) return;
+        if (Focused != null) { hovering = false; return; } // the keyboard keeps the dock large
         if (approaching) { approaching = false; KillTimer(hwnd, RevealTimer); }
         Hover(null);
         if (!hovering) return;
@@ -314,6 +324,119 @@ sealed class DockWindow : IDisposable
         PointerMoved(x, y);
     }
 
+    // ---------- keyboard and screen readers ----------
+
+    /// <summary>The item the keyboard is on.</summary>
+    public string? Focused { get; private set; }
+    POINT keysAt; // where the pointer was
+    nint cameFrom;
+    object? access; // a DockAccess, once a screen reader has asked
+
+    public IReadOnlyList<DockItem> Items => model.Items;
+    bool Enlarged => hovering || showingOff || Focused != null;
+
+    /// <summary>Moves the keyboard to the dock.</summary>
+    public void UseKeys(string? target = null)
+    {
+        if (disposed || dragging || dropping || !IsWindowVisible(hwnd) || model.Items.Count == 0) return; // not over a full-screen app
+        Reveal();
+        if (GetForegroundWindow() is var front && front != hwnd) cameFrom = front;
+        SetForegroundWindow(hwnd);
+        Focus(target ?? (model.Items.FirstOrDefault(i => i.Active) ?? model.Items[0]).Target);
+    }
+
+    /// <param name="back">Also go back to the window that was in use before.</param>
+    public void LeaveKeys(bool back)
+    {
+        if (Focused == null) return;
+        Focused = null;
+        renderer.ShowFocus(null);
+        renderer.HideLabel();
+        if (!Enlarged)
+        {
+            renderer.SetMagnified(false, Animations);
+            SetTimer(hwnd, RestTimer, (uint)theme.AnimationMs + 30, 0);
+        }
+        HideSoon();
+        if (back && cameFrom != 0) SetForegroundWindow(cameFrom);
+    }
+
+    void Focus(string? target)
+    {
+        int index = model.Items.ToList().FindIndex(i => i.Target == target);
+        if (index < 0) { LeaveKeys(false); return; }
+        bool first = !Enlarged, moved = Focused != target;
+        Focused = target;
+        GetCursorPos(out keysAt);
+        ClosePreview();
+        renderer.MovePointer(geometry.BarLeft + (float)geometry.Layout.Slots[index].Center);
+        if (first)
+        {
+            KillTimer(hwnd, RestTimer);
+            SetClickArea(true);
+            renderer.SetMagnified(true, Animations);
+        }
+        renderer.ShowFocus(target);
+        if (names.TryGetValue(target!, out string? name)) renderer.ShowLabel(target!, name, Animations);
+        if (moved && access != null) ScreenReader.Focused(access, target!);
+    }
+
+    /// <returns>False if the key means nothing here.</returns>
+    bool KeyPressed(int key)
+    {
+        int count = model.Items.Count, at = model.Items.ToList().FindIndex(i => i.Target == Focused);
+        if (count == 0) return false;
+        bool ctrl = GetKeyState(0x11) < 0;
+        if (key == 9) key = GetKeyState(0x10) < 0 ? 0x25 : 0x27; // Tab, or back with Shift
+        switch (key)
+        {
+            case 0x25 or 0x26 or 0x27 or 0x28: // left, up, right, down
+                int by = key <= 0x26 ? -1 : 1;
+                if (!ctrl) { Focus(model.Items[at < 0 ? 0 : (at + by + count) % count].Target); return true; }
+                if (Focused == null || !model.Step(Focused, by)) return true;
+                Arrange();
+                SavePins();
+                return true;
+            case 0x24: Focus(model.Items[0].Target); return true; // Home
+            case 0x23: Focus(model.Items[^1].Target); return true; // End
+            case 0x0D or 0x20 when at >= 0: Click(model.Items[at]); return true; // Enter, Space
+            case 0x1B: LeaveKeys(true); return true; // Esc
+            default: return false;
+        }
+    }
+
+    /// <summary>Goes to the next item whose name starts with this letter.</summary>
+    void LetterTyped(char letter)
+    {
+        if (letter <= ' ') return;
+        List<string> all = model.Items.Select(i => i.Target).ToList();
+        int at = all.IndexOf(Focused ?? "");
+        if (all.Skip(at + 1).Concat(all.Take(at + 1)).FirstOrDefault(t => names.GetValueOrDefault(t, "").StartsWith(letter.ToString(), StringComparison.CurrentCultureIgnoreCase)) is { } next) Focus(next);
+    }
+
+    /// <summary>What a screen reader says for an item.</summary>
+    public string Describe(string target)
+    {
+        string name = names.GetValueOrDefault(target, Path.GetFileNameWithoutExtension(target));
+        if (PinTarget.IsBin(target)) return $"{name} - {(binEmpty ? "empty" : "contains files")}";
+        return (model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Count ?? 0) switch { 0 => name, 1 => $"{name} - 1 running window", var n => $"{name} - {n} running windows" };
+    }
+
+    /// <summary>Where an item is on the screen, at its normal size.</summary>
+    public Box Bounds(int index)
+    {
+        DockSlot slot = geometry.Layout.Slots[index];
+        int left = (int)(geometry.BarLeft + slot.Center - slot.Width / 2);
+        Box b = geometry.Area(left, (int)geometry.BarTop, left + (int)slot.Width, (int)(geometry.BarTop + geometry.BarHeight));
+        return b with { X = placed.Left + b.X, Y = placed.Top + b.Y };
+    }
+
+    /// <summary>Opens an item for a screen reader, which must not wait for it.</summary>
+    public void OpenSoon(string target) => queue.TryEnqueue(() => Guard(() =>
+    {
+        if (!disposed && model.Items.FirstOrDefault(i => i.Target == target) is { } item) Click(item);
+    }));
+
     // ---------- hiding ----------
 
     /// <summary>How far the dock goes to be out of sight.</summary>
@@ -328,7 +451,7 @@ sealed class DockWindow : IDisposable
     void TryHide()
     {
         if (!preferences.AutoHide || hovering || tucked) { KillTimer(hwnd, HideTimer); return; } // PointerLeft starts it again
-        if (dragging || dropping || showingOff || menuOpen || pressed != null || preview != null) return;
+        if (dragging || dropping || showingOff || menuOpen || pressed != null || preview != null || Focused != null) return;
         KillTimer(hwnd, HideTimer);
         tucked = true;
         renderer.HideLabel();
@@ -352,7 +475,7 @@ sealed class DockWindow : IDisposable
         if (!tucked) return;
         tucked = false;
         KillTimer(hwnd, RestTimer);
-        SetClickArea(hovering || showingOff);
+        SetClickArea(Enlarged);
         renderer.Slide(0, Animations);
         HideSoon();
     }
@@ -361,7 +484,7 @@ sealed class DockWindow : IDisposable
     void Rested()
     {
         KillTimer(hwnd, RestTimer);
-        SetClickArea(hovering || showingOff);
+        SetClickArea(Enlarged);
         if (tucked) renderer.Rest();
     }
 
@@ -618,14 +741,21 @@ sealed class DockWindow : IDisposable
 
     const int FirstPosition = 50, FirstScreen = 60, FirstTheme = 100; // menu ids from here on are positions, screens and themes
 
-    void ShowMenu(string? target)
+    const int FirstWindow = 30, MaxWindows = 15; // menu ids for an app's windows
+
+    /// <param name="keys">Opened from the keyboard, so it goes beside the item instead of the pointer.</param>
+    void ShowMenu(string? target, bool keys = false)
     {
         ClosePreview();
         Reveal();
         bool pinned = target != null && model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<nint> windows = model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Order().Take(MaxWindows).ToList() ?? [];
         nint menu = CreatePopupMenu();
         if (target != null)
         {
+            for (int i = 0; i < windows.Count; i++)
+                if (PreviewWindow.Title(windows[i]) is { Length: > 0 } title) AppendMenuW(menu, 0, FirstWindow + i, (title.Length > 60 ? title[..60] + "..." : title).Replace("&", "&&"));
+            if (windows.Count > 0) AppendMenuW(menu, 0x800, 0, "");
             AppendMenuW(menu, 0, 2, pinned ? "Unpin from Dock" : "Pin to Dock");
             if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, "Empty Recycle Bin..."); // 1: greyed
             AppendMenuW(menu, 0, 9, "Choose icon...");
@@ -676,6 +806,11 @@ sealed class DockWindow : IDisposable
         AppendMenuW(menu, 0, 11, "Settings...");
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
         GetCursorPos(out POINT at);
+        if (keys && model.Items.ToList().FindIndex(i => i.Target == target) is >= 0 and var index)
+        {
+            Box b = Bounds(index);
+            at = new POINT { X = preferences.Position == DockPosition.Left ? b.Right : b.X, Y = preferences.Position == DockPosition.Bottom ? b.Y : b.Bottom };
+        }
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         menuOpen = true;
         int chosen = TrackPopupMenu(menu, 0x100 | 0x20, at.X, at.Y, 0, hwnd, 0); // return the choice, open upwards
@@ -684,6 +819,7 @@ sealed class DockWindow : IDisposable
         if (chosen == 1) DestroyWindow(hwnd);
         if (chosen == 3) { Startup.Set(!startup); Log.Write($"start with Windows: {!startup}"); }
         if (disposed) return;
+        if (chosen >= FirstWindow && chosen < FirstWindow + windows.Count) Activate(windows[chosen - FirstWindow]);
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
@@ -767,7 +903,7 @@ sealed class DockWindow : IDisposable
     {
         KillTimer(hwnd, ShowOffTimer);
         showingOff = false;
-        if (hovering) return;
+        if (Enlarged) return;
         renderer.SetMagnified(false, Animations);
         SetTimer(hwnd, RestTimer, (uint)theme.AnimationMs + 30, 0);
     }
@@ -847,7 +983,7 @@ sealed class DockWindow : IDisposable
     }
 
     static nint Route(nint h, uint message, nint w, nint l) =>
-        open.TryGetValue(h, out DockWindow? dock) ? dock.Handle(h, message, w, l) : DefWindowProcW(h, message, w, l); // being created or destroyed
+        open.TryGetValue(h, out DockWindow? dock) ? dock.Receive(h, message, w, l) : DefWindowProcW(h, message, w, l); // being created or destroyed
 
     /// <summary>
     /// Leaves the screen to a full-screen app. Windows also says that one has ended when another screen is used, while a
@@ -873,7 +1009,7 @@ sealed class DockWindow : IDisposable
         return r.Left <= all.X && r.Top <= all.Y && r.Right >= all.Right && r.Bottom >= all.Bottom;
     }
 
-    nint Handle(nint h, uint message, nint w, nint l)
+    nint Receive(nint h, uint message, nint w, nint l)
     {
         nint result = 0;
         bool handled = true;
@@ -905,9 +1041,19 @@ sealed class DockWindow : IDisposable
                 case WM_SETTINGCHANGE when w == 0x2F: // SPI_SETWORKAREA
                 case WM_DISPLAYCHANGE:
                 case WM_DPICHANGED: docks.Update(); break;
-                case WM_SETTINGCHANGE when WindowsMode.MayHaveChanged(l): queue.TryEnqueue(() => Guard(docks.FollowWindows)); break;
+                case WM_SYSCOLORCHANGE:
+                case WM_SETTINGCHANGE when w == 0x43 || WindowsMode.MayHaveChanged(l): // SPI_SETHIGHCONTRAST
+                    queue.TryEnqueue(() => Guard(docks.FollowWindows)); break;
                 case TryOut: docks.TryOut((Adjustable)(int)w, (int)l / 1000.0); break;
                 case SettingsChanged: queue.TryEnqueue(() => { if (!disposed) Guard(docks.Reload); }); break;
+                case Hotkey.Message: docks.UseKeys(); break;
+                case WM_KEYDOWN: handled = KeyPressed((int)w); break;
+                case WM_CHAR: LetterTyped((char)w); break;
+                case WM_CONTEXTMENU when Focused != null: ShowMenu(Focused, keys: true); break; // the menu key, or Shift+F10
+                case WM_ACTIVATE when (w & 0xFFFF) == 0: LeaveKeys(false); break; // another window is in use
+                case WM_GETOBJECT when (int)l == -25: // UiaRootObjectId: a screen reader asks what is in the window
+                    result = ScreenReader.Answer(this, ref access, w, l);
+                    break;
                 case WM_DESTROY: Dispose(); docks.Closed(this); break;
                 default:
                     if (message == taskbarCreated) // Explorer restarted

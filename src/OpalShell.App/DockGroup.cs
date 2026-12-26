@@ -14,6 +14,9 @@ sealed class DockGroup : IDisposable
     readonly List<DockWindow> docks = [];
     readonly WindowWatcher watcher = new();
     readonly DispatcherQueueTimer soon; // waits until the windows have stopped changing
+    (Argb Back, Argb Text, Argb Highlight)? contrast = HighContrast.Colours;
+    (Theme Plain, Theme Shown)? theme;
+    (nint Hwnd, Shortcut Shortcut)? shortcut; // registered now
     bool refreshing, refreshAgain, updating, disposed;
 
     public ShellWorker Shell { get; } = new(Log.Error);
@@ -28,6 +31,18 @@ sealed class DockGroup : IDisposable
         watcher.Changed += soon.Start; // starts again while events keep coming
         Place();
         if (docks.Count == 0) throw new InvalidOperationException("Windows reports no screens.");
+    }
+
+    /// <summary>The user's theme, in Windows' own colours while a contrast theme is on.</summary>
+    public Theme Theme
+    {
+        get
+        {
+            Theme plain = preferences.Theme;
+            if (contrast is not { } c) return plain;
+            if (!ReferenceEquals(theme?.Plain, plain)) theme = (plain, plain.WithContrast(c.Back, c.Text, c.Highlight));
+            return theme!.Value.Shown;
+        }
     }
 
     // ---------- screens ----------
@@ -61,6 +76,27 @@ sealed class DockGroup : IDisposable
             dock.Close();
         }
         if (added) Refresh();
+        ListenForShortcut();
+    }
+
+    // ---------- keyboard ----------
+
+    void ListenForShortcut()
+    {
+        if (docks.Count == 0 || shortcut is { } now && now == (docks[0].Handle, preferences.Shortcut)) return;
+        if (shortcut is { } old) Hotkey.Unregister(old.Hwnd, 1);
+        shortcut = null;
+        if (preferences.Shortcut is not { } wanted) return;
+        if (Hotkey.Register(docks[0].Handle, 1, wanted)) shortcut = (docks[0].Handle, wanted);
+        else Log.Write($"another app uses the shortcut {wanted}");
+    }
+
+    /// <summary>The shortcut was pressed: goes to the dock on the screen in use, or back if it is there already.</summary>
+    public void UseKeys()
+    {
+        nint screen = MonitorFromWindow(GetForegroundWindow(), 2);
+        DockWindow dock = docks.Find(d => MonitorFromWindow(d.Handle, 2) == screen) ?? docks[0];
+        if (dock.Focused != null) dock.LeaveKeys(true); else dock.UseKeys();
     }
 
     // ---------- shared by all docks ----------
@@ -101,11 +137,15 @@ sealed class DockGroup : IDisposable
         Place();
     }
 
+    /// <summary>Windows' colours or its light or dark mode may have changed.</summary>
     public void FollowWindows()
     {
-        if (!preferences.FollowWindows()) return;
+        var colours = HighContrast.Colours;
+        bool matched = preferences.FollowWindows();
+        if (!matched && colours == contrast) return;
+        (contrast, theme) = (colours, null);
         ForEach(d => d.UsePreferences());
-        Log.Write($"theme {preferences.ThemeId}, to match Windows");
+        if (matched) Log.Write($"theme {preferences.ThemeId}, to match Windows");
     }
 
     /// <summary>Shows a slider's value before it is saved.</summary>

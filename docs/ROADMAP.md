@@ -98,7 +98,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Choose the position.** Bottom, left or right of the screen, with **Position** in the right-click menu or in Settings.
 - [x] **Support several monitors.** Choose which screen has the Dock, or show it on all of them, with **Screen** in the right-click menu or in Settings. It is on the main screen unless changed.
 - [ ] **Show badges.** Unread counts and progress, where Windows makes them available.
-- [ ] **Work without a mouse.** Reach and use the Dock from the keyboard and with a screen reader, and stay readable in high contrast.
+- [x] **Work without a mouse.** Reach and use the Dock from the keyboard and with a screen reader, and stay readable in high contrast. The shortcut is Ctrl+Alt+D and can be changed in Settings.
 - [ ] **Hide the Windows taskbar, optionally.** Build and test the restore step first, including after a crash or forced stop, so nobody is left without a taskbar.
 
 ## Phase 6: App launcher

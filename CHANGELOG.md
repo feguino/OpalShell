@@ -21,6 +21,9 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - The Dock hides while a full-screen app is open, also while you use another screen.
 - Position: the Dock can be at the bottom, left or right of the screen.
 - Several monitors: choose which screen has the Dock, or show it on all of them. If the screen is unplugged, the Dock waits on the main one.
+- Use the Dock from the keyboard: Ctrl+Alt+D goes to it, and the shortcut can be changed or turned off.
+- Screen readers can read and use the Dock, and it follows Windows' contrast themes.
+- The right-click menu lists an app's open windows.
 - Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the edge of the screen. Off by default.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
