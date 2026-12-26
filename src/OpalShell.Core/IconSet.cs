@@ -27,6 +27,9 @@ public sealed class IconSet(IReadOnlyList<string> folders, Action<string> log)
     /// <summary>The image for the Recycle Bin, or null.</summary>
     public string? FindBin(bool empty, bool dark) => FindNamed(empty ? "trash_empty" : "trash_full", dark);
 
+    /// <summary>The image for the launcher's button, or null.</summary>
+    public string? FindLauncher(bool dark) => FindNamed("launchpad", dark);
+
     string? FindNamed(string app, bool dark)
     {
         foreach (var (folder, images) in sets.Value)

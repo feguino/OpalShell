@@ -6,6 +6,7 @@ namespace OpalShell.Platform;
 public static class GlyphIcon
 {
     public static IconImage Link(int size) => Draw("\uE774", size, Argb.Parse("#2F7FE6"));     // a globe
+    public static IconImage Apps(int size) => Draw("\uF0E2", size, Argb.Parse("#5B5BD6"));     // a grid
     public static IconImage Missing(int size) => Draw("\uE7C3", size, Argb.Parse("#7A8290"));  // a page
 
     static IconImage Draw(string glyph, int size, Argb back)

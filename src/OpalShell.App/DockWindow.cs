@@ -11,7 +11,7 @@ using Launcher = OpalShell.Platform.Launcher; // Windows.System has one too
 namespace OpalShell.App;
 
 /// <summary>The dock's window: input, placement and keeping the items up to date. Everything here runs on the UI thread.</summary>
-sealed class DockWindow : IDisposable
+sealed class DockWindow : IDisposable, IReadable
 {
     public const string ClassName = "OpalShell.Dock";
     /// <summary>Sent by the Settings window after it changes the settings file.</summary>
@@ -47,7 +47,7 @@ sealed class DockWindow : IDisposable
     readonly HashSet<(string Pin, string App)> compared = []; // so each pair is looked into once
     PreviewWindow? preview;
     Dictionary<string, Badge> badges = [];
-    readonly IconSet icons;
+    readonly AppIcons icons;
     IconStyle iconStyle;
     string? pressed, hovered;
     POINT pressedAt;
@@ -60,9 +60,8 @@ sealed class DockWindow : IDisposable
     Theme theme => docks.Theme;
 
     /// <summary>What the loaded icons were made for. When it changes, they are all loaded again.</summary>
-    readonly record struct IconStyle(int Pixels, bool UseSet, bool Dark);
 
-    public DockWindow(DockGroup docks, Preferences preferences, IconSet icons, Screen screen)
+    public DockWindow(DockGroup docks, Preferences preferences, AppIcons icons, Screen screen)
     {
         (this.docks, Screen) = (docks, screen);
         this.icons = icons;
@@ -190,40 +189,11 @@ sealed class DockWindow : IDisposable
     void LoadIcon(string target, IconStyle style)
     {
         string? chosen = preferences.ChosenIcon(target);
-        shell.Run(() => LoadIcon(target, style, chosen));
-    }
-
-    void LoadIcon(string target, IconStyle style, string? chosen)
-    {
-        IconImage? image = FromFile(chosen, style) ?? (style.UseSet && !PinTarget.IsBin(target) ? FromFile(icons.Find(target, style.Dark), style) : null);
-        try
+        shell.Run(() =>
         {
-            if (PinTarget.IsBin(target))
-            {
-                bool empty = RecycleBin.IsEmpty();
-                queue.TryEnqueue(() => binEmpty = empty);
-                if (style.UseSet) image ??= FromFile(icons.FindBin(empty, style.Dark), style);
-            }
-            image ??= PinTarget.IsLink(target) ? GlyphIcon.Link(style.Pixels) : ShellIcon.Load(target, style.Pixels);
-        }
-        catch (Exception ex) when (ex is COMException or IOException or InvalidOperationException or UnauthorizedAccessException)
-        {
-            Log.Write($"icon for {target}: {ex.Message}");
-            // A plain stand-in, for example while its drive is unplugged.
-            image = PinTarget.IsApp(target) ? ShellIcon.Load(Path.Combine(Environment.SystemDirectory, "cmd.exe"), style.Pixels) : GlyphIcon.Missing(style.Pixels);
-        }
-        queue.TryEnqueue(() => Guard(() => { if (!disposed && style == iconStyle) renderer.SetIcon(target, image); }));
-    }
-
-    static IconImage? FromFile(string? file, IconStyle style)
-    {
-        if (file == null) return null;
-        try { return ImageFile.Load(file, style.Pixels); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Log.Write($"icon {file}: {ex.Message}");
-            return null; // the next best icon
-        }
+            IconImage image = icons.Load(target, style, chosen, empty => queue.TryEnqueue(() => binEmpty = empty));
+            queue.TryEnqueue(() => Guard(() => { if (!disposed && style == iconStyle) renderer.SetIcon(target, image); }));
+        });
     }
 
     void ChooseIcon(string target)
@@ -255,10 +225,10 @@ sealed class DockWindow : IDisposable
     {
         IReadOnlyList<string> app = model.SameApp(target);
         preferences.ChooseIcon(app, name);
-        docks.ForEach(d => d.ReloadIcons(app));
+        docks.ReloadIcons(app);
     }
 
-    void ReloadIcons(IReadOnlyList<string> targets)
+    public void ReloadIcons(IReadOnlyList<string> targets)
     {
         foreach (string t in targets.Where(renderer.HasIcon)) LoadIcon(t, iconStyle);
     }
@@ -347,9 +317,10 @@ sealed class DockWindow : IDisposable
     public string? Focused { get; private set; }
     POINT keysAt; // where the pointer was
     nint cameFrom;
-    object? access; // a DockAccess, once a screen reader has asked
+    object? access; // an ItemsAccess, once a screen reader has asked
 
-    public IReadOnlyList<DockItem> Items => model.Items;
+    public string Title => "OpalShell Dock";
+    public IReadOnlyList<string> Targets => model.Items.Select(i => i.Target).ToList();
     bool Enlarged => hovering || showingOff || Focused != null;
 
     /// <summary>Moves the keyboard to the dock.</summary>
@@ -729,10 +700,11 @@ sealed class DockWindow : IDisposable
         SetWindowRgn(hwnd, region, false); // Windows owns the region from here
     }
 
-    static bool Animations => SystemParametersInfoW(0x1042, 0, out int on, 0) && on != 0; // SPI_GETCLIENTAREAANIMATION
+    public static bool Animations => SystemParametersInfoW(0x1042, 0, out int on, 0) && on != 0; // SPI_GETCLIENTAREAANIMATION
 
     void Click(DockItem item)
     {
+        if (PinTarget.IsLauncher(item.Target)) { docks.OpenLauncher(Screen); return; }
         ClickAction action = DockModel.Click(item, GetForegroundWindow());
         switch (action.Kind)
         {
@@ -745,7 +717,7 @@ sealed class DockWindow : IDisposable
     }
 
     /// <summary>Starts something off the UI thread, and says why if that fails.</summary>
-    void Start(string what, Action start) => shell.Run(() =>
+    public void Start(string what, Action start) => shell.Run(() =>
     {
         try { start(); }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // the user said no to Windows' question
@@ -784,6 +756,7 @@ sealed class DockWindow : IDisposable
         AppendMenuW(addMenu, 0, 12, "File...");
         AppendMenuW(addMenu, 0, 13, "Folder...");
         AppendMenuW(addMenu, 0, 14, "Copied web link");
+        if (!model.Pins.Any(PinTarget.IsLauncher)) AppendMenuW(addMenu, 0, 20, "App launcher");
         if (!model.Pins.Any(PinTarget.IsBin)) AppendMenuW(addMenu, 0, 16, "Recycle Bin");
         AppendMenuW(menu, 0x10, addMenu, "Add to Dock"); // 0x10: submenu
         IReadOnlyList<ThemeEntry> themes = preferences.Themes;
@@ -796,7 +769,7 @@ sealed class DockWindow : IDisposable
         AppendMenuW(profileMenu, 0, 5, "Import...");
         AppendMenuW(menu, 0x10, themeMenu, "Theme");
         AppendMenuW(menu, 0x10, profileMenu, "Profile");
-        if (icons.Any) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, "OpalShell icons");
+        if (icons.AnySet) AppendMenuW(menu, preferences.IconSet ? 8u : 0, 8, "OpalShell icons");
         nint positionMenu = CreatePopupMenu();
         foreach (DockPosition p in Enum.GetValues<DockPosition>()) AppendMenuW(positionMenu, preferences.Position == p ? 8u : 0, FirstPosition + (int)p, p.ToString());
         AppendMenuW(menu, 0x10, positionMenu, "Position");
@@ -870,6 +843,7 @@ sealed class DockWindow : IDisposable
         if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException("Copy a web address first, such as https://example.com, then try again."));
         if (chosen == 15) RecycleBin.Empty(hwnd);
         if (chosen == 16) Add(() => PinTarget.RecycleBin);
+        if (chosen == 20) Add(() => PinTarget.Launcher);
         if (chosen == 9) ChooseIcon(target!);
         if (chosen == 10) UseIcon(target!, null);
         if (chosen == 8)
@@ -951,6 +925,7 @@ sealed class DockWindow : IDisposable
     {
         preferences.SavePins(model.Pins);
         docks.Others(this, d => d.UsePreferences());
+        docks.FollowLauncher();
     }
 
     public void MoveTo(Screen screen)
@@ -984,6 +959,7 @@ sealed class DockWindow : IDisposable
         if (!Dialogs.Confirm(hwnd, text + $"\nYour current setup will be saved to:\n{preferences.BackupFile}") || disposed) return;
         preferences.Import(profile, own);
         docks.ForEach(d => d.UsePreferences());
+        docks.FollowLauncher();
         Log.Write($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
 
         static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? $"\nand {all.Count - 8} more" : "");
@@ -1081,7 +1057,7 @@ sealed class DockWindow : IDisposable
                 case GuardReady: docks.GuardReady((int)w); break;
                 case ShowTaskbar: queue.TryEnqueue(() => { if (!disposed) Guard(() => SetHideTaskbar(false)); }); break;
                 case WM_ENDSESSION when w != 0: docks.SigningOut(); break;
-                case Hotkey.Message: docks.UseKeys(); break;
+                case Hotkey.Message: docks.ShortcutPressed((int)w); break;
                 case WM_KEYDOWN: handled = KeyPressed((int)w); break;
                 case WM_CHAR: LetterTyped((char)w); break;
                 case WM_CONTEXTMENU when Focused != null: ShowMenu(Focused, keys: true); break; // the menu key, or Shift+F10

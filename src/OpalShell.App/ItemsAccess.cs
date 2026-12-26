@@ -3,21 +3,38 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Provider;
+using OpalShell.Core;
 
 namespace OpalShell.App;
 
+/// <summary>A window whose items screen readers can read and use.</summary>
+interface IReadable
+{
+    nint Handle { get; }
+    string Title { get; }
+    IReadOnlyList<string> Targets { get; }
+    /// <summary>The item the keyboard is on.</summary>
+    string? Focused { get; }
+    string Describe(string target);
+    /// <summary>Where an item is on the screen.</summary>
+    Box Bounds(int index);
+    void UseKeys(string? target = null);
+    /// <summary>Opens an item without making the caller wait.</summary>
+    void OpenSoon(string target);
+}
+
 /// <summary>
-/// The dock's side of DockAccess. A class of its own, because .NET loads the libraries that DockAccess needs as soon as that
+/// OpalShell's own side of ItemsAccess. A class of its own, because .NET loads the libraries that ItemsAccess needs as soon as that
 /// class is mentioned; this way they are loaded only once a screen reader or a similar program asks.
 /// </summary>
 static class ScreenReader
 {
     /// <summary>Answers WM_GETOBJECT for UiaRootObjectId.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static nint Answer(DockWindow dock, ref object? access, nint w, nint l)
+    public static nint Answer(IReadable view, ref object? access, nint w, nint l)
     {
-        access ??= new DockAccess(dock);
-        return AutomationInteropProvider.ReturnRawElementProvider(dock.Handle, w, l, (DockAccess)access);
+        access ??= new ItemsAccess(view);
+        return AutomationInteropProvider.ReturnRawElementProvider(view.Handle, w, l, (ItemsAccess)access);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -25,28 +42,28 @@ static class ScreenReader
     {
         if (!AutomationInteropProvider.ClientsAreListening) return;
         AutomationEvent focus = AutomationElementIdentifiers.AutomationFocusChangedEvent;
-        AutomationInteropProvider.RaiseAutomationEvent(focus, ((DockAccess)access).Find(target), new AutomationEventArgs(focus));
+        AutomationInteropProvider.RaiseAutomationEvent(focus, ((ItemsAccess)access).Find(target), new AutomationEventArgs(focus));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void ItemsChanged(object access)
     {
         if (!AutomationInteropProvider.ClientsAreListening) return;
-        var root = (DockAccess)access;
+        var root = (ItemsAccess)access;
         AutomationInteropProvider.RaiseStructureChangedEvent(root, new StructureChangedEventArgs(StructureChangeType.ChildrenInvalidated, [AutomationInteropProvider.AppendRuntimeId, 0]));
     }
 }
 
 /// <summary>
-/// Describes a dock to screen readers and other assistive programs: a toolbar with a button for each item. It is only
+/// Describes the dock or the launcher to screen readers and other assistive programs: a button for each item. It is only
 /// used through ScreenReader.
 /// </summary>
-sealed class DockAccess : StandardOleMarshalObject, IRawElementProviderFragmentRoot // calls arrive on the dock's own thread
+sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragmentRoot // calls arrive on the window's own thread
 {
-    readonly DockWindow dock;
+    readonly IReadable view;
     readonly Dictionary<string, Item> items = new(StringComparer.OrdinalIgnoreCase); // kept, so an item stays the same to the reader
 
-    public DockAccess(DockWindow dock) => this.dock = dock;
+    public ItemsAccess(IReadable view) => this.view = view;
 
     public IRawElementProviderSimple Find(string target) => Get(target);
 
@@ -56,14 +73,14 @@ sealed class DockAccess : StandardOleMarshalObject, IRawElementProviderFragmentR
         return item;
     }
 
-    Item? At(int index) => index >= 0 && index < dock.Items.Count ? Get(dock.Items[index].Target) : null;
+    Item? At(int index) => index >= 0 && index < view.Targets.Count ? Get(view.Targets[index]) : null;
 
     public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider | ProviderOptions.UseComThreading;
-    public IRawElementProviderSimple HostRawElementProvider => AutomationInteropProvider.HostProviderFromHandle(dock.Handle);
+    public IRawElementProviderSimple HostRawElementProvider => AutomationInteropProvider.HostProviderFromHandle(view.Handle);
     public object? GetPatternProvider(int pattern) => null;
     public object? GetPropertyValue(int property) =>
-        property == AutomationElementIdentifiers.ControlTypeProperty.Id ? ControlType.ToolBar.Id
-        : property == AutomationElementIdentifiers.NameProperty.Id ? "OpalShell Dock"
+        property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (view is DockWindow ? ControlType.ToolBar : ControlType.Pane).Id
+        : property == AutomationElementIdentifiers.NameProperty.Id ? view.Title
         : property == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id ? true
         : null;
 
@@ -71,42 +88,42 @@ sealed class DockAccess : StandardOleMarshalObject, IRawElementProviderFragmentR
     public IRawElementProviderFragmentRoot FragmentRoot => this;
     public IRawElementProviderSimple[]? GetEmbeddedFragmentRoots() => null;
     public int[]? GetRuntimeId() => null; // the window's own
-    public void SetFocus() => dock.UseKeys();
+    public void SetFocus() => view.UseKeys();
     public IRawElementProviderFragment? Navigate(NavigateDirection direction) => direction switch
     {
         NavigateDirection.FirstChild => At(0),
-        NavigateDirection.LastChild => At(dock.Items.Count - 1),
+        NavigateDirection.LastChild => At(view.Targets.Count - 1),
         _ => null,
     };
     public IRawElementProviderFragment? ElementProviderFromPoint(double x, double y)
     {
-        for (int i = 0; i < dock.Items.Count; i++)
-            if (dock.Bounds(i).Contains((int)x, (int)y)) return At(i);
+        for (int i = 0; i < view.Targets.Count; i++)
+            if (view.Bounds(i).Contains((int)x, (int)y)) return At(i);
         return this;
     }
-    public IRawElementProviderFragment? GetFocus() => dock.Focused is { } target ? Get(target) : null;
+    public IRawElementProviderFragment? GetFocus() => view.Focused is { } target ? Get(target) : null;
 
     // ---------- a button ----------
 
-    sealed class Item(DockAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider
+    sealed class Item(ItemsAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider
     {
-        DockWindow Dock => root.dock;
+        IReadable View => root.view;
         /// <summary>Its place now, or -1 once it has gone.</summary>
-        int Index => Dock.Items.ToList().FindIndex(i => i.Target.Equals(target, StringComparison.OrdinalIgnoreCase));
+        int Index => View.Targets.ToList().FindIndex(t => t.Equals(target, StringComparison.OrdinalIgnoreCase));
 
         public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider | ProviderOptions.UseComThreading;
         public IRawElementProviderSimple? HostRawElementProvider => null;
         public object? GetPatternProvider(int pattern) => pattern == InvokePatternIdentifiers.Pattern.Id ? this : null;
         public object? GetPropertyValue(int property) =>
             property == AutomationElementIdentifiers.ControlTypeProperty.Id ? ControlType.Button.Id
-            : property == AutomationElementIdentifiers.NameProperty.Id ? Dock.Describe(target)
+            : property == AutomationElementIdentifiers.NameProperty.Id ? View.Describe(target)
             : property == AutomationElementIdentifiers.AutomationIdProperty.Id ? target
             : property == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id ? true
-            : property == AutomationElementIdentifiers.HasKeyboardFocusProperty.Id ? target.Equals(Dock.Focused, StringComparison.OrdinalIgnoreCase)
+            : property == AutomationElementIdentifiers.HasKeyboardFocusProperty.Id ? target.Equals(View.Focused, StringComparison.OrdinalIgnoreCase)
             : property == AutomationElementIdentifiers.IsEnabledProperty.Id ? Index >= 0
             : null;
 
-        public Rect BoundingRectangle => Index is >= 0 and var i && Dock.Bounds(i) is var b ? new(b.X, b.Y, b.Width, b.Height) : Rect.Empty;
+        public Rect BoundingRectangle => Index is >= 0 and var i && View.Bounds(i) is var b ? new(b.X, b.Y, b.Width, b.Height) : Rect.Empty;
         public IRawElementProviderFragmentRoot FragmentRoot => root;
         public IRawElementProviderSimple[]? GetEmbeddedFragmentRoots() => null;
         public int[] GetRuntimeId() => [AutomationInteropProvider.AppendRuntimeId, number];
@@ -117,7 +134,7 @@ sealed class DockAccess : StandardOleMarshalObject, IRawElementProviderFragmentR
             NavigateDirection.PreviousSibling => root.At(Index - 1),
             _ => null,
         };
-        public void SetFocus() => Dock.UseKeys(target);
-        public void Invoke() => Dock.OpenSoon(target);
+        public void SetFocus() => View.UseKeys(target);
+        public void Invoke() => View.OpenSoon(target);
     }
 }

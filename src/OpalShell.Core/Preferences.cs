@@ -32,6 +32,9 @@ public sealed class Preferences
     public string Screen { get; private set; } = "";
     /// <summary>Moves the keyboard to the dock. Null for none.</summary>
     public Shortcut? Shortcut { get; private set; }
+    public Shortcut? LauncherShortcut { get; private set; }
+    /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
+    public bool UsesLauncher => LauncherShortcut != null || Pins.Any(PinTarget.IsLauncher);
     public bool IconSet { get; private set; }
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
@@ -59,8 +62,12 @@ public sealed class Preferences
         Remember(settings.Pins);
         (Previews, Badges, AutoHide, HideTaskbar, IconSet) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconSet);
         Screen = settings.Screen;
-        if (!Core.Shortcut.TryParse(settings.Shortcut, out Shortcut? shortcut) && settings.Shortcut != "") log($"settings: {settings.Shortcut} can't be used as a shortcut");
-        Shortcut = shortcut;
+        (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
+        Shortcut? Read(string text)
+        {
+            if (!Core.Shortcut.TryParse(text, out Shortcut? shortcut) && text != "") log($"settings: {text} can't be used as a shortcut");
+            return shortcut;
+        }
         Position = Enum.TryParse(settings.Position, true, out DockPosition position) && Enum.IsDefined(position) ? position : DockPosition.Bottom;
         foreach (var (app, name) in settings.Icons)
             if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
@@ -192,6 +199,12 @@ public sealed class Preferences
     {
         Shortcut = shortcut;
         Save(s => s with { Shortcut = shortcut?.ToString() ?? "" });
+    }
+
+    public void SetLauncherShortcut(Shortcut? shortcut)
+    {
+        LauncherShortcut = shortcut;
+        Save(s => s with { LauncherShortcut = shortcut?.ToString() ?? "" });
     }
 
     public void SetHideTaskbar(bool on)

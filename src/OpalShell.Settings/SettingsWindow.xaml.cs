@@ -123,6 +123,8 @@ public sealed partial class SettingsWindow : Window
             ShowScreens();
             ShortcutBox.Text = preferences.Shortcut?.ToString() ?? "Off";
             ShortcutNote.Text = "Select the box and press a combination such as Ctrl+Alt+D. Backspace turns it off.";
+            LauncherBox.Text = preferences.LauncherShortcut?.ToString() ?? "Off";
+            LauncherNote.Text = "Shows all your apps. Ctrl+Alt+A is a good choice. For a button, right-click the Dock and choose Add to Dock > App launcher.";
             HideBox.IsChecked = preferences.AutoHide;
             TaskbarBox.IsChecked = preferences.HideTaskbar;
             PreviewsBox.IsChecked = preferences.Previews;
@@ -197,13 +199,15 @@ public sealed partial class SettingsWindow : Window
         Key key = e.Key == Key.System ? e.SystemKey : e.Key; // System: Alt is held
         if (key is Key.Tab or Key.Escape || (key == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt)) return; // these keep their meaning
         e.Handled = true;
-        if (key is Key.Back or Key.Delete) { Change(() => preferences.SetShortcut(null)); return; }
+        bool launcher = sender == LauncherBox;
+        Action<Shortcut?> set = launcher ? preferences.SetLauncherShortcut : preferences.SetShortcut;
+        if (key is Key.Back or Key.Delete) { Change(() => set(null)); return; }
         var held = (ShortcutKeys)(int)Keyboard.Modifiers; // both have Windows' values
         if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) held |= ShortcutKeys.Win;
         var pressed = new Shortcut(held, KeyInterop.VirtualKeyFromKey(key));
-        if (!pressed.Usable || pressed == preferences.Shortcut) return; // perhaps not finished yet
-        if (!Hotkey.IsFree(pressed)) { ShortcutNote.Text = $"{pressed} is already used by Windows or another app."; return; }
-        Change(() => preferences.SetShortcut(pressed));
+        if (!pressed.Usable || pressed == (launcher ? preferences.LauncherShortcut : preferences.Shortcut)) return; // perhaps not finished yet
+        if (!Hotkey.IsFree(pressed)) { (launcher ? LauncherNote : ShortcutNote).Text = $"{pressed} is already used by Windows or another app."; return; }
+        Change(() => set(pressed));
     }
 
     void MatchChanged(object sender, RoutedEventArgs e) => Set(MatchBox, preferences.SetMatchWindows);

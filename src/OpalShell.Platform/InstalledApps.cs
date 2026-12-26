@@ -12,7 +12,7 @@ public sealed class InstalledApps : IDisposable
     // Windows takes a few seconds to update its list after an app is added, and longer on a busy PC.
     static readonly int[] waits = [2000, 3000, 7000];
 
-    readonly ShellWorker worker; // its own, because reading the list takes about half a second
+    readonly ShellWorker worker;
     readonly Action<Exception> failed;
     readonly List<FileSystemWatcher> menus = [];
     readonly Timer timer;
@@ -27,10 +27,10 @@ public sealed class InstalledApps : IDisposable
     /// <summary>Apps has a new list. Raised on a background thread.</summary>
     public event Action? Changed;
 
-    public InstalledApps(Action<Exception> failed)
+    /// <param name="worker">Where the list is read. That takes about half a second, so not the one the dock waits for.</param>
+    public InstalledApps(ShellWorker worker, Action<Exception> failed)
     {
-        this.failed = failed;
-        worker = new ShellWorker(failed);
+        (this.worker, this.failed) = (worker, failed);
         timer = new Timer(_ => Next());
     }
 
@@ -119,6 +119,5 @@ public sealed class InstalledApps : IDisposable
             foreach (var menu in menus) menu.Dispose();
             packages = null;
         }
-        worker.Dispose();
     }
 }

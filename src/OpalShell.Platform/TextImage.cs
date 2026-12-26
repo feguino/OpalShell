@@ -5,17 +5,23 @@ namespace OpalShell.Platform;
 
 public static class TextImage
 {
-    /// <summary>One line of smooth text on a transparent background, cut with "…" at the maximum width.</summary>
-    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string face = TextFont)
+    /// <summary>Smooth text on a transparent background, cut with "…" at the maximum width.</summary>
+    /// <param name="lines">More than one: long text continues on the next line, and lines are centred.</param>
+    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string face = TextFont, int lines = 1)
     {
         nint dc = CreateCompatibleDC(0);
         nint font = CreateFont(pixelHeight, face, 4); // 4: greyscale smoothing
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
         try
         {
+            uint format = lines == 1 ? OneLine : 0x2811; // DT_CENTER, DT_WORDBREAK, DT_NOPREFIX, DT_EDITCONTROL (breaks long words, shows whole lines only)
+            if (lines > 1) format |= 0x8000; // DT_END_ELLIPSIS
             var size = new RECT { Right = maxWidth };
-            DrawTextW(dc, text, text.Length, ref size, OneLine | 0x400); // DT_CALCRECT
-            int width = Math.Clamp(size.Right, 1, maxWidth), height = Math.Max(1, size.Bottom);
+            DrawTextW(dc, "X", 1, ref size, OneLine | 0x400);
+            int most = size.Bottom * lines;
+            size = new RECT { Right = maxWidth };
+            DrawTextW(dc, text, text.Length, ref size, format | 0x400); // DT_CALCRECT
+            int width = Math.Clamp(size.Right, 1, maxWidth), height = Math.Clamp(size.Bottom, 1, most);
             var info = new BITMAPINFOHEADER { Size = 40, Width = width, Height = -height, Planes = 1, BitCount = 32 };
             bitmap = CreateDIBSection(dc, ref info, 0, out nint bits, 0, 0);
             if (bitmap == 0) throw new InvalidOperationException("No memory for a label.");
@@ -23,7 +29,7 @@ public static class TextImage
             SetTextColor(dc, 0xFFFFFF);
             SetBkMode(dc, 1);
             var area = new RECT { Right = width, Bottom = height };
-            DrawTextW(dc, text, text.Length, ref area, OneLine);
+            DrawTextW(dc, text, text.Length, ref area, format);
             GdiFlush();
 
             // White on black: the brightness of each pixel is how much of it the text covers.

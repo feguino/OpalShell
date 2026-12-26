@@ -10,21 +10,23 @@ sealed class DockGroup : IDisposable
 {
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly Preferences preferences;
-    readonly IconSet icons;
+    readonly AppIcons icons;
     readonly List<DockWindow> docks = [];
     readonly WindowWatcher watcher = new();
     readonly TaskbarHider taskbar;
     readonly DispatcherQueueTimer soon; // waits until the windows have stopped changing
     (Argb Back, Argb Text, Argb Highlight)? contrast = HighContrast.Colours;
     (Theme Plain, Theme Shown)? theme;
-    (nint Hwnd, Shortcut Shortcut)? shortcut; // registered now
+    const int DockShortcut = 1, LauncherShortcut = 2;
+    readonly Dictionary<int, (nint Hwnd, Shortcut? Shortcut)> shortcuts = []; // registered now
+    AppLauncher? launcher; // only while there is a way to open it
     nint listening; // the dock that hears of titles and attention, or 0
     readonly HashSet<nint> attention = []; // windows that asked for it
     bool refreshing, refreshAgain, updating, disposed;
 
     public ShellWorker Shell { get; } = new(Log.Error);
 
-    public DockGroup(Preferences preferences, IconSet icons)
+    public DockGroup(Preferences preferences, AppIcons icons)
     {
         (this.preferences, this.icons) = (preferences, icons);
         taskbar = new TaskbarHider(queue);
@@ -81,9 +83,10 @@ sealed class DockGroup : IDisposable
             dock.Close();
         }
         if (added) Refresh();
-        ListenForShortcut();
+        ListenForShortcuts();
         ListenForBadges();
         HideTaskbar();
+        FollowLauncher();
     }
 
     // ---------- Windows taskbar ----------
@@ -122,19 +125,73 @@ sealed class DockGroup : IDisposable
         if (what is ShellEvents.Attention or ShellEvents.TitleChanged) ForEach(d => d.UpdateBadges());
     }
 
-    // ---------- keyboard ----------
+    // ---------- shortcuts ----------
 
-    void ListenForShortcut()
+    void ListenForShortcuts()
     {
-        if (docks.Count == 0 || shortcut is { } now && now == (docks[0].Handle, preferences.Shortcut)) return;
-        if (shortcut is { } old) Hotkey.Unregister(old.Hwnd, 1);
-        shortcut = null;
-        if (preferences.Shortcut is not { } wanted) return;
-        if (Hotkey.Register(docks[0].Handle, 1, wanted)) shortcut = (docks[0].Handle, wanted);
-        else Log.Write($"another app uses the shortcut {wanted}");
+        Listen(DockShortcut, preferences.Shortcut);
+        Listen(LauncherShortcut, preferences.LauncherShortcut);
     }
 
-    /// <summary>The shortcut was pressed: goes to the dock on the screen in use, or back if it is there already.</summary>
+    void Listen(int id, Shortcut? wanted)
+    {
+        bool registered = shortcuts.TryGetValue(id, out var now);
+        if (docks.Count == 0 || registered && now == (docks[0].Handle, wanted)) return;
+        if (registered) Hotkey.Unregister(now.Hwnd, id);
+        shortcuts.Remove(id);
+        if (wanted is not { } s) return;
+        if (Hotkey.Register(docks[0].Handle, id, s)) shortcuts[id] = (docks[0].Handle, s);
+        else Log.Write($"another app uses the shortcut {s}");
+    }
+
+    public void ShortcutPressed(int id)
+    {
+        if (id == LauncherShortcut) OpenLauncher(ScreenInUse); else UseKeys();
+    }
+
+    // ---------- app launcher ----------
+
+    /// <summary>Starts or stops the launcher. Call it after a change of the pins or the shortcut.</summary>
+    public void FollowLauncher()
+    {
+        if (disposed || docks.Count == 0) return;
+        if (preferences.UsesLauncher) launcher ??= new AppLauncher(this, preferences, icons, GetDpiForWindow(docks[0].Handle) / 96.0);
+        else
+        {
+            launcher?.Dispose();
+            launcher = null;
+        }
+    }
+
+    /// <summary>Opens the launcher on a screen, or closes it if it is open.</summary>
+    public void OpenLauncher(Screen screen) => launcher?.Toggle(screen);
+
+    /// <summary>The one with the window that is in use.</summary>
+    Screen ScreenInUse
+    {
+        get
+        {
+            var info = new MONITORINFO { Size = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+            GetMonitorInfoW(MonitorFromWindow(GetForegroundWindow(), 2), ref info);
+            return Screens.List().FirstOrDefault(s => (s.Area.X, s.Area.Y) == (info.Monitor.Left, info.Monitor.Top)) ?? docks[0].Screen;
+        }
+    }
+
+    public void Open(InstalledApp app)
+    {
+        if (docks.Count > 0) docks[0].Start(app.Name, () => Platform.Launcher.Open(app.Target));
+    }
+
+    /// <summary>The user has chosen another icon for these.</summary>
+    public void ReloadIcons(IReadOnlyList<string> targets)
+    {
+        ForEach(d => d.ReloadIcons(targets));
+        launcher?.ReloadIcons(targets);
+    }
+
+    // ---------- keyboard: the dock ----------
+
+    /// <summary>Goes to the dock on the screen in use, or back if it is there already.</summary>
     public void UseKeys()
     {
         nint screen = MonitorFromWindow(GetForegroundWindow(), 2);
@@ -216,6 +273,7 @@ sealed class DockGroup : IDisposable
         soon.Stop();
         watcher.Dispose();
         taskbar.Dispose();
+        launcher?.Dispose();
         SettingsProcess.Close();
         foreach (DockWindow dock in docks) dock.Close();
         Shell.Dispose();

@@ -1,11 +1,8 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using OpalShell.Core;
 using OpalShell.Platform;
-using Windows.UI;
 using Windows.UI.Composition;
 using Windows.UI.Composition.Desktop;
-using WinRT;
 
 namespace OpalShell.App;
 
@@ -38,7 +35,7 @@ sealed class DockRenderer : IDisposable
             if (x == Home + moved) { Jump(x); return; }
             using var a = Set.Compositor.CreateScalarKeyFrameAnimation();
             if (moved != 0) a.InsertKeyFrame(0, Home + moved);
-            a.InsertKeyFrame(1, x, Set.Compositor.CreateCubicBezierEasingFunction(new(0.2f, 0.7f), new(0.3f, 1)));
+            a.InsertKeyFrame(1, x, Set.Compositor.Ease());
             a.Duration = TimeSpan.FromMilliseconds(200);
             Home = x;
             Set.StartAnimation("Home", a);
@@ -69,9 +66,7 @@ sealed class DockRenderer : IDisposable
     public DockRenderer(nint hwnd, Theme theme)
     {
         this.theme = theme;
-        Marshal.ThrowExceptionForHR(compositor.As<ICompositorDesktopInterop>().CreateDesktopWindowTarget(hwnd, false, out nint raw));
-        target = DesktopWindowTarget.FromAbi(raw);
-        Marshal.Release(raw);
+        target = compositor.CreateTarget(hwnd);
         root = compositor.CreateContainerVisual();
         root.RelativeSizeAdjustment = Vector2.One;
         target.Root = root;
@@ -94,7 +89,7 @@ sealed class DockRenderer : IDisposable
         pointer.StopAnimation("Strength");
         if (!animate) { pointer.InsertScalar("Strength", on ? 1 : 0); return; }
         using var a = compositor.CreateScalarKeyFrameAnimation();
-        a.InsertKeyFrame(1, on ? 1 : 0, compositor.CreateCubicBezierEasingFunction(new(0.2f, 0.7f), new(0.3f, 1)));
+        a.InsertKeyFrame(1, on ? 1 : 0, compositor.Ease());
         a.Duration = TimeSpan.FromMilliseconds(theme.AnimationMs);
         pointer.StartAnimation("Strength", a);
     }
@@ -109,7 +104,7 @@ sealed class DockRenderer : IDisposable
         root.StopAnimation(axis);
         if (!animate) { root.Offset = Place3(g, 0, down); return; }
         using var a = compositor.CreateScalarKeyFrameAnimation();
-        a.InsertKeyFrame(1, down, compositor.CreateCubicBezierEasingFunction(new(0.2f, 0.7f), new(0.3f, 1)));
+        a.InsertKeyFrame(1, down, compositor.Ease());
         a.Duration = TimeSpan.FromMilliseconds(SlideMs);
         root.StartAnimation(axis, a);
     }
@@ -223,7 +218,7 @@ sealed class DockRenderer : IDisposable
         if (g.Layout.Separator is not { } x) { separator = null; return; }
         separator ??= new Place(compositor, g.BarLeft + (float)x);
         var line = compositor.CreateSpriteVisual();
-        line.Brush = compositor.CreateColorBrush(ToColor(theme.Separator));
+        line.Brush = compositor.Paint(theme.Separator);
         line.Size = Size2(g, MathF.Max(1, MathF.Round(g.Scale)), g.IconSize * 0.7f);
         line.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize * 0.85f, g.IconSize * 0.7f));
         Follow(line, Along, separator, Shift + " + c");
@@ -241,7 +236,7 @@ sealed class DockRenderer : IDisposable
             dot.IsVisible = item.Running;
             if (!item.Running) continue;
             float height = MathF.Round(3.5f * g.Scale), width = item.Active ? MathF.Round(14 * g.Scale) : height;
-            dot.Brush = compositor.CreateColorBrush(ToColor(item.Active ? theme.ActiveIndicator : theme.Indicator));
+            dot.Brush = compositor.Paint(item.Active ? theme.ActiveIndicator : theme.Indicator);
             dot.Size = Size2(g, width, height);
             dot.Clip = Rounded(dot.Size, height / 2);
             dot.Offset = Place3(g, 0, g.Across(g.IconBottom + 4 * g.Scale, height));
@@ -261,7 +256,7 @@ sealed class DockRenderer : IDisposable
 
         float width = image.Width + 2 * side;
         var bubble = compositor.CreateSpriteVisual();
-        bubble.Brush = compositor.CreateColorBrush(ToColor(theme.LabelBackground));
+        bubble.Brush = compositor.Paint(theme.LabelBackground);
         bubble.Size = new(width, g.LabelHeight);
         bubble.Clip = Rounded(bubble.Size, 8 * g.Scale);
         var (length, depth) = g.Upright ? (g.LabelHeight, width) : (width, g.LabelHeight);
@@ -291,7 +286,7 @@ sealed class DockRenderer : IDisposable
         if (x is not { } at) return;
         var line = compositor.CreateSpriteVisual();
         float width = MathF.Max(2, MathF.Round(3 * g.Scale));
-        line.Brush = compositor.CreateColorBrush(ToColor(theme.ActiveIndicator));
+        line.Brush = compositor.Paint(theme.ActiveIndicator);
         line.Size = Size2(g, width, g.IconSize);
         line.Clip = Rounded(line.Size, width / 2);
         line.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize, g.IconSize));
@@ -318,7 +313,7 @@ sealed class DockRenderer : IDisposable
             ring.Size = new(size - 2 * inset);
             ring.CornerRadius = new(g.IconSize * 0.25f);
             var shape = compositor.CreateSpriteShape(ring);
-            shape.StrokeBrush = compositor.CreateColorBrush(ToColor(colour));
+            shape.StrokeBrush = compositor.Paint(colour);
             shape.StrokeThickness = line;
             focus.Shapes.Add(shape);
         }
@@ -345,7 +340,7 @@ sealed class DockRenderer : IDisposable
             bool dot = badge.Text == "";
             float height = MathF.Round((dot ? 12 : 18) * g.Scale), width = height;
             var bubble = compositor.CreateSpriteVisual(); // it grows and moves with the icon
-            bubble.Brush = compositor.CreateColorBrush(ToColor(theme.Badge));
+            bubble.Brush = compositor.Paint(theme.Badge);
             if (!dot)
             {
                 IconImage image = TextImage.Draw(badge.Text, (int)MathF.Round(11.5f * g.Scale * sharp), 200, theme.BadgeText.R, theme.BadgeText.G, theme.BadgeText.B);
@@ -440,25 +435,8 @@ sealed class DockRenderer : IDisposable
 
     static string Number(float v) => v.ToString("0.0###", System.Globalization.CultureInfo.InvariantCulture);
 
-    RectangleClip Rounded(Vector2 size, float radius)
-    {
-        var corner = new Vector2(radius);
-        return compositor.CreateRectangleClip(0, 0, size.X, size.Y, corner, corner, corner, corner);
-    }
-
-    CompositionLinearGradientBrush Gradient(IReadOnlyList<Argb> colours)
-    {
-        var b = compositor.CreateLinearGradientBrush();
-        if (geometry!.Upright) b.EndPoint = new(0, 1); // runs along the dock
-        for (int i = 0; i < colours.Count; i++)
-            b.ColorStops.Add(compositor.CreateColorGradientStop(colours.Count == 1 ? 0 : i / (colours.Count - 1f), ToColor(colours[i])));
-        return b;
-    }
-
-    static Color ToColor(Argb c) => Color.FromArgb(c.A, c.R, c.G, c.B);
+    RectangleClip Rounded(Vector2 size, float radius) => compositor.Rounded(size, radius);
+    CompositionLinearGradientBrush Gradient(IReadOnlyList<Argb> colours) => compositor.Gradient(colours, down: geometry!.Upright); // runs along the dock
 
     public void Dispose() { target.Dispose(); surfaces.Dispose(); compositor.Dispose(); }
-
-    [ComImport, Guid("29E691FA-4567-4DCA-B319-D0F207EB6807"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface ICompositorDesktopInterop { [PreserveSig] int CreateDesktopWindowTarget(nint hwnd, bool topmost, out nint target); }
 }
