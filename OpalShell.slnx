@@ -3,6 +3,7 @@
     <Project Path="src/OpalShell.App/OpalShell.App.csproj" />
     <Project Path="src/OpalShell.Core/OpalShell.Core.csproj" />
     <Project Path="src/OpalShell.Platform/OpalShell.Platform.csproj" />
+    <Project Path="src/OpalShell.Settings/OpalShell.Settings.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OpalShell.Core.Tests/OpalShell.Core.Tests.csproj" />

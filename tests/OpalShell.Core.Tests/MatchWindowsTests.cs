@@ -15,6 +15,35 @@ public sealed class MatchWindowsTests : IDisposable
         Assert.Equal(dark, new ThemeStore(AppContext.BaseDirectory, dir, Assert.Fail).TryLoad(id)!.IsDark);
 
     [Fact]
+    public void Changes_by_the_settings_window_reach_the_dock()
+    {
+        Preferences dock = Open(), window = Open();
+        dock.SavePins(["a"]);
+        window.Reload();
+        window.UseTheme("pearl");
+        window.SetPreviews(false);
+        window.SetIconSet(false);
+        dock.Reload();
+        Assert.True(dock is { ThemeId: "pearl", Previews: false, IconSet: false, MatchWindows: false });
+        Assert.False(dock.Theme.IsDark);
+        Assert.Equal(["a"], dock.Pins);
+        window.SetMatchWindows(true);
+        dock.Reload();
+        Assert.True(dock is { ThemeId: "opal", MatchWindows: true });
+    }
+
+    [Fact]
+    public async Task Two_processes_may_save_and_read_at_once()
+    {
+        Preferences dock = Open(), window = Open();
+        Task reading = Task.Run(() => { for (int i = 0; i < 60; i++) dock.Reload(); });
+        for (int i = 0; i < 30; i++) window.SetPreviews(i % 2 == 0);
+        await reading;
+        dock.Reload();
+        Assert.False(dock.Previews);
+    }
+
+    [Fact]
     public void It_is_off_until_chosen()
     {
         light = true;

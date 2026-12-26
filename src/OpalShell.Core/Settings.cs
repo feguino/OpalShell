@@ -52,7 +52,7 @@ public sealed record Settings
     {
         if (File.Exists(path))
         {
-            string text = File.ReadAllText(path);
+            string text = Patiently(() => File.ReadAllText(path));
             try
             {
                 Settings s = Parse(text);
@@ -131,6 +131,16 @@ public sealed record Settings
             file.Write(Encoding.UTF8.GetBytes(text));
             file.Flush(flushToDisk: true);
         }
-        File.Move(temp, path, overwrite: true);
+        Patiently(() => { File.Move(temp, path, overwrite: true); return true; });
+    }
+
+    /// <summary>Tries again for a moment while the Dock, the Settings window or a virus scanner has the file open.</summary>
+    static T Patiently<T>(Func<T> action)
+    {
+        for (int tries = 1; ; tries++)
+        {
+            try { return action(); }
+            catch (Exception ex) when (tries < 6 && ex is (UnauthorizedAccessException or IOException) and not FileNotFoundException) { Thread.Sleep(20); }
+        }
     }
 }

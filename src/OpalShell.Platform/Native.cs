@@ -40,7 +40,7 @@ public static class Native
     [DllImport("user32")] public static extern void PostQuitMessage(int code);
     [DllImport("user32")] public static extern bool PostMessageW(nint h, uint m, nint w, nint l);
     [DllImport("user32")] public static extern bool DestroyWindow(nint h);
-    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint FindWindowW(string cls, string? title);
+    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint FindWindowW(string? cls, string? title);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessageW(string name);
     [DllImport("user32")] public static extern nint LoadCursorW(nint instance, nint name);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern nint GetModuleHandleW(string? name);

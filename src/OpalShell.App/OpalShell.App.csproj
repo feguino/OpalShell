@@ -6,11 +6,13 @@
     <AssemblyName>OpalShell</AssemblyName>
     <RootNamespace>OpalShell.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages> <!-- leaves out .NET's own translated messages -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\OpalShell.Core\OpalShell.Core.csproj" />
     <ProjectReference Include="..\OpalShell.Platform\OpalShell.Platform.csproj" />
+    <ProjectReference Include="..\OpalShell.Settings\OpalShell.Settings.csproj" />
     <Content Include="themes\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- For local builds only: these images are not published until their sources and licences are recorded. -->
     <Content Include="..\..\icons\**\*.png;..\..\icons\**\*.ico;..\..\icons\icons.json" LinkBase="icons" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />

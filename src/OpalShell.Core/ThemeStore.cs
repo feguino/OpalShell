@@ -3,7 +3,10 @@ using System.Text.Json;
 namespace OpalShell.Core;
 
 /// <summary>A theme's id is its file name without ".json".</summary>
-public readonly record struct ThemeEntry(string Id, string Name);
+public readonly record struct ThemeEntry(string Id, string Name)
+{
+    public override string ToString() => Name; // what a screen reader says
+}
 
 /// <summary>Themes that come with OpalShell, plus the user's own. A user's theme replaces a bundled one with the same id.</summary>
 public sealed class ThemeStore(string bundled, string user, Action<string> log)

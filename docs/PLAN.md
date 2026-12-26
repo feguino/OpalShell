@@ -24,16 +24,19 @@ Each file below was sorted by its name, header comment and references to other c
 
 ## Architecture
 
-The prototype has four projects. Split them further only when a feature needs it.
+The prototype has five projects. Split them further only when a feature needs it.
 
 | Project | Contains | May depend on |
 |---|---|---|
 | `Core` | Layout, dock items, settings, themes. No Windows calls. | Nothing |
 | `Platform` | Windows APIs: windows, icons, later taskbar, audio, Wi-Fi | `Core` |
-| `App` | Startup, the dock window, drawing | Both |
+| `Settings` | The Settings window (WPF) | `Core`, `Platform` |
+| `App` | Startup, the dock window, drawing | All of these |
 | `Tests` | Tests for `Core` | `Core` |
 
-Later: one project per feature, a rendering project, and a WinUI 3 settings app.
+Later: one project per feature, and a rendering project.
+
+The Settings window uses WPF, not WinUI 3 as first planned. WPF comes with .NET, so there is still no package to depend on, and it has a Windows 11 style. The window runs as a second `OpalShell.exe` while it is open, so the Dock never loads WPF. It changes the settings file, then sends the Dock a message to read it again.
 
 Rules:
 
@@ -92,7 +95,7 @@ Use these as a reference for behaviour, not as code to copy.
 | Menu bar | `TopBar.cs`, `StatusIcons.cs`, `BarDrag.cs` | Drawing and logic are mixed |
 | Launcher | `MissionControl.cs`, `Launchpad*.cs`, `Spotlight.cs` | Shares one large class with the window overview |
 | Previews | `WindowPreview.cs` | Small; keep the Windows thumbnail approach |
-| Settings | `Settings.cs`, `Set*.cs` | Hand-drawn controls; WinUI 3 supplies these |
+| Settings | `Settings.cs`, `Set*.cs` | Hand-drawn controls; WPF supplies these |
 | Drawing | `Anim.cs`, `GpuSurface.cs`, `LiveBlur.cs`, `Typography.cs` | Replace with one GPU path; `LiveBlur.cs` is a useful reference |
 | Installer | `installer/`, `Updater.cs` | Needs your own identity and signature checks |
 
@@ -156,7 +159,7 @@ Measure again at the end of phase 7 in the roadmap.
 |---|---|
 | Taskbar stays hidden after a crash | Build and test the restore path first, including after a forced stop |
 | Windows updates break undocumented behaviour | Keep it all in `Platform`; let features fail without taking down the dock |
-| WinUI 3 or Native AOT doesn't suit the overlay windows | Test in the prototype. Use WinUI 3 only for Settings; treat Native AOT as optional |
+| Native AOT doesn't suit the overlay windows | Test in the prototype; treat Native AOT as optional |
 | Scope grows back | New features wait until version 1 ships |
 | Antivirus warnings | Sign releases, avoid global keyboard hooks where possible |
 

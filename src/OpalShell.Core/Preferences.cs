@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
 namespace OpalShell.Core;
@@ -7,7 +8,7 @@ public sealed class Preferences
 {
     static readonly StringComparer Same = StringComparer.OrdinalIgnoreCase;
 
-    readonly string folder, file;
+    readonly string file;
     readonly Action<string> log;
     readonly ThemeStore themes;
     readonly Func<bool> windowsIsLight;
@@ -24,16 +25,26 @@ public sealed class Preferences
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
     public IReadOnlyList<ThemeEntry> Themes => themes.List();
-    string IconFolder => Path.Combine(folder, "chosen-icons");
+    /// <summary>Where the settings, themes and icons are kept.</summary>
+    public string Folder { get; }
+    string IconFolder => Path.Combine(Folder, "chosen-icons");
     /// <summary>What was in use before the last import, as a profile.</summary>
-    public string BackupFile => Path.Combine(folder, "before-import.json");
+    public string BackupFile => Path.Combine(Folder, "before-import.json");
 
     public Preferences(string folder, string bundledThemes, Func<bool> windowsIsLight, Action<string> log)
     {
-        (this.folder, this.windowsIsLight, this.log) = (folder, windowsIsLight, log);
+        (Folder, this.windowsIsLight, this.log) = (folder, windowsIsLight, log);
         file = Path.Combine(folder, "settings.json");
         themes = new ThemeStore(bundledThemes, Path.Combine(folder, "themes"), log);
+        Reload();
+    }
+
+    /// <summary>Reads the settings file again, after another process or the user changed it.</summary>
+    [MemberNotNull(nameof(ThemeId), nameof(Theme), nameof(lightTheme), nameof(darkTheme))]
+    public void Reload()
+    {
         Settings settings = Settings.Load(file, log);
+        chosenIcons.Clear();
         Remember(settings.Pins);
         (Previews, IconSet) = (settings.Previews, settings.IconSet);
         foreach (var (app, name) in settings.Icons)

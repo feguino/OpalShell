@@ -12,10 +12,15 @@ static class Program
         if (args.Contains("--quit"))
         {
             nint running = FindWindowW(DockWindow.ClassName, null);
-            return running != 0 && PostMessageW(running, WM_CLOSE, 0, 0) ? 0 : 1;
+            bool asked = SettingsProcess.Close();
+            return (running != 0 && PostMessageW(running, WM_CLOSE, 0, 0)) || asked ? 0 : 1;
         }
-        using var single = new Mutex(true, @"Local\OpalShell", out bool first);
-        if (!first) return 0;
+        bool settings = args.Contains(SettingsProcess.Argument);
+        using var single = new Mutex(true, settings ? @"Local\OpalShell.Settings" : @"Local\OpalShell", out bool first);
+        // Opening OpalShell again while the Dock is running shows its settings.
+        using var second = first || settings ? null : new Mutex(true, @"Local\OpalShell.Settings", out first);
+        if (!first) { SettingsProcess.BringToFront(); return 0; }
+        settings |= second != null;
         try
         {
             // "--data <folder>" uses other settings, for testing.
@@ -24,6 +29,12 @@ static class Program
             var preferences = new Preferences(data, Path.Combine(AppContext.BaseDirectory, "themes"), () => WindowsMode.IsLight, Log.Write);
 
             var icons = new IconSet([Path.Combine(data, "icons"), Path.Combine(AppContext.BaseDirectory, "icons")], Log.Write);
+
+            if (settings)
+            {
+                SettingsProcess.Run(preferences, icons.Any);
+                return 0;
+            }
 
             // The compositor needs a dispatcher queue on this thread. It lives as long as the process.
             var options = new OpalShell.Platform.DispatcherQueueOptions { Size = 12, ThreadType = 2, ApartmentType = 0 };

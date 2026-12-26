@@ -13,6 +13,8 @@ namespace OpalShell.App;
 sealed class DockWindow : IDisposable
 {
     public const string ClassName = "OpalShell.Dock";
+    /// <summary>Sent by the Settings window after it changes the settings file.</summary>
+    public const uint SettingsChanged = WM_APP + 2;
     const uint WM_APPBAR = WM_APP + 1;
     const nint RefreshTimer = 1, RestTimer = 2, PreviewTimer = 3;
 
@@ -419,6 +421,8 @@ sealed class DockWindow : IDisposable
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, "Window previews");
         bool startup = Startup.Enabled;
         AppendMenuW(menu, startup ? 8u : 0, 3, "Start with Windows"); // 8: ticked
+        AppendMenuW(menu, 0x800, 0, "");
+        AppendMenuW(menu, 0, 11, "Settings...");
         AppendMenuW(menu, 0, 1, "Quit OpalShell");
         GetCursorPos(out POINT p);
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
@@ -430,6 +434,7 @@ sealed class DockWindow : IDisposable
         if (chosen == 4) ExportProfile();
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
+        if (chosen == 11) SettingsProcess.Open(preferences.Folder);
         if (chosen == 9) ChooseIcon(target!);
         if (chosen == 10) UseIcon(target!, null);
         if (chosen == 8)
@@ -453,6 +458,15 @@ sealed class DockWindow : IDisposable
     {
         renderer.SetTheme(theme);
         Arrange();
+    }
+
+    void ReloadPreferences()
+    {
+        EndDrag(false);
+        ClosePreview();
+        preferences.Reload();
+        if (!model.Pins.SequenceEqual(preferences.Pins, StringComparer.OrdinalIgnoreCase)) model.SetPins(preferences.Pins);
+        UsePreferences();
     }
 
     void FollowWindows()
@@ -528,6 +542,7 @@ sealed class DockWindow : IDisposable
                 case WM_DISPLAYCHANGE:
                 case WM_DPICHANGED: Later(() => { EndDrag(false); ClosePreview(); Arrange(); }); break;
                 case WM_SETTINGCHANGE when WindowsMode.MayHaveChanged(l): queue.TryEnqueue(() => { if (!disposed) Guard(FollowWindows); }); break;
+                case SettingsChanged: queue.TryEnqueue(() => { if (!disposed) Guard(ReloadPreferences); }); break;
                 case WM_DESTROY: Dispose(); PostQuitMessage(0); break;
                 default:
                     if (message == taskbarCreated) RegisterAppBar(); // Explorer restarted
@@ -559,6 +574,7 @@ sealed class DockWindow : IDisposable
         if (disposed) return;
         disposed = true;
         ClosePreview();
+        SettingsProcess.Close();
         watcher?.Dispose();
         var d = new APPBARDATA { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd };
         SHAppBarMessage(1, ref d);
