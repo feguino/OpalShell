@@ -317,6 +317,29 @@ public sealed class MenuBarTests
     public void Times_are_short(int seconds, string text) => Assert.Equal(text, MediaState.Clock(TimeSpan.FromSeconds(seconds)));
 
     [Fact]
+    public void Repeat_goes_round()
+    {
+        var song = new MediaState("Song", "", true);
+        Assert.Equal([MediaRepeat.All, MediaRepeat.One, MediaRepeat.Off], new[] { MediaRepeat.Off, MediaRepeat.All, MediaRepeat.One }.Select(r => (song with { Repeat = r }).NextRepeat));
+    }
+
+    [Fact]
+    public void One_turn_of_the_wheel_is_one_track()
+    {
+        var wheel = new TrackWheel();
+        Assert.Equal(1, wheel.Turn(-2, 1000)); // down: the next one
+        Assert.Equal(0, wheel.Turn(-2, 1200)); // a touchpad goes on for a while
+        Assert.Equal(0, wheel.Turn(-2, 1450));
+        Assert.Equal(-1, wheel.Turn(2, 1750)); // after a pause, up
+        Assert.Equal(0, wheel.Turn(-1, 3000)); // half a notch
+        Assert.Equal(1, wheel.Turn(-1, 3100));
+        Assert.Equal(0, wheel.Turn(-1, 5000));
+        Assert.Equal(0, wheel.Turn(-1, 6000)); // the first half is long forgotten
+        Assert.Equal(-1, wheel.Turn(6, 7000));
+        Assert.Equal(1, new TrackWheel().Turn(-2, 0)); // the PC has just started
+    }
+
+    [Fact]
     public void Timer_stays_when_there_is_no_room_for_the_music()
     {
         BarLayout bar = BarLayout.Create(1000, 1, null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);

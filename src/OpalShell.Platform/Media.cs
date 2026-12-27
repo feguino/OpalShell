@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using OpalShell.Core;
 using Windows.Foundation;
+using Windows.Media;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
@@ -79,6 +80,8 @@ public sealed class Media : IDisposable
             line.EndTime - line.StartTime, line.Position - line.StartTime, line.LastUpdatedTime, playback.PlaybackRate ?? 1)
         {
             CanToggle = can.IsPlayPauseToggleEnabled || can.IsPlayEnabled || can.IsPauseEnabled, CanPrevious = can.IsPreviousEnabled, CanNext = can.IsNextEnabled, CanSeek = can.IsPlaybackPositionEnabled,
+            CanShuffle = can.IsShuffleEnabled, Shuffle = playback.IsShuffleActive == true, CanRepeat = can.IsRepeatEnabled,
+            Repeat = playback.AutoRepeatMode switch { MediaPlaybackAutoRepeatMode.List => MediaRepeat.All, MediaPlaybackAutoRepeatMode.Track => MediaRepeat.One, _ => MediaRepeat.Off },
         };
     }
 
@@ -100,6 +103,11 @@ public sealed class Media : IDisposable
     public void Toggle() { if (session is { } its) Wait(its.TryTogglePlayPauseAsync()); }
     public void Previous() { if (session is { } its) Wait(its.TrySkipPreviousAsync()); }
     public void Next() { if (session is { } its) Wait(its.TrySkipNextAsync()); }
+    public void Shuffle(bool on) { if (session is { } its) Wait(its.TryChangeShuffleActiveAsync(on)); }
+    public void Repeat(MediaRepeat mode)
+    {
+        if (session is { } its) Wait(its.TryChangeAutoRepeatModeAsync(mode switch { MediaRepeat.All => MediaPlaybackAutoRepeatMode.List, MediaRepeat.One => MediaPlaybackAutoRepeatMode.Track, _ => MediaPlaybackAutoRepeatMode.None }));
+    }
     public void Seek(TimeSpan place) { if (session is { } its) Wait(its.TryChangePlaybackPositionAsync((its.GetTimelineProperties().StartTime + place).Ticks)); }
 
     static T Wait<T>(IAsyncOperation<T> operation) => Task.Run(() => operation.AsTask()).WaitAsync(patience).GetAwaiter().GetResult();

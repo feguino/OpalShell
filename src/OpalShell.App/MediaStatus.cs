@@ -83,6 +83,8 @@ sealed class MediaStatus : IDisposable
     public void Toggle() => Tell(m => m.Toggle());
     public void Previous() => Tell(m => m.Previous());
     public void Next() => Tell(m => m.Next());
+    public void Shuffle(bool on) => Tell(m => m.Shuffle(on));
+    public void Repeat(MediaRepeat mode) => Tell(m => m.Repeat(mode));
 
     /// <summary>Only the latest of several places is used.</summary>
     public void Seek(TimeSpan place)

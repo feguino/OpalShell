@@ -50,6 +50,7 @@ sealed class MenuBar : IDisposable
     ScreenBrightness? brightness;
     BluetoothStatus? bluetooth;
     MediaStatus? media;
+    readonly TrackWheel trackWheel = new();
     NoticeStatus? notices;
     DeviceStatus? devices;
     CaptureStatus? capture;
@@ -153,7 +154,7 @@ sealed class MenuBar : IDisposable
             BatteryChanged();
         }
 
-        bool wantsNetwork = IsOn(BarItem.Network), wantsSound = IsOn(BarItem.Sound);
+        bool wantsNetwork = IsOn(BarItem.Network), wantsSound = IsOn(BarItem.Sound) || IsOn(BarItem.Island); // the music panel has the volume too
         if (wantsNetwork || wantsSound) worker ??= new ShellWorker(Log.Error);
         if (wantsNetwork != (network != null))
         {
@@ -318,6 +319,7 @@ sealed class MenuBar : IDisposable
         {
             volumeState = now;
             (panel as SoundPanel)?.Update(now);
+            (panel as MediaPanel)?.Update(now);
             DrawSoon();
         }));
     }
@@ -662,7 +664,7 @@ sealed class MenuBar : IDisposable
         else if (key == NoticeKey && notices?.Current is { } notice)
             Open(bar, key, keys, NoticePanel.Create(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, notice, notices.Icon?.Large,
                 notice.Target == null ? null : () => OpenNotice(notice), () => notices?.Remove(notice), () => Open(Words.Of("bar.notifications"), Notifications)));
-        else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player));
+        else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player, volumeState, SetVolume, Mute));
         else if (key == SystemKey)
         {
             Open(bar, key, keys, new SystemPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, load, () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage)));
@@ -701,7 +703,15 @@ sealed class MenuBar : IDisposable
     {
         if (key == SoundKey && sound) worker?.Run(() => volume?.Step(steps));
         if (key == BrightnessKey && brightness?.Of(bar.Screen) is { } light) brightness.Set(light.Screen.Id, light.Level + steps * 2);
+        if (key == IslandKey && media?.State is { } state)
+        {
+            int to = trackWheel.Turn(steps, Environment.TickCount64);
+            if (to > 0 && state.CanNext) media.Next();
+            if (to < 0 && state.CanPrevious) media.Previous();
+        }
     }
+
+    public void MiddleClick(string key) { if (key == IslandKey && media?.State is { CanToggle: true }) media.Toggle(); }
 
     // ---------- menus ----------
 

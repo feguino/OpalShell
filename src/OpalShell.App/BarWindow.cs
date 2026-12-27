@@ -29,7 +29,7 @@ sealed class BarWindow : IReadable
     IReadOnlyList<BarButton> right = [];
     Box place; // reserved on the screen
     (Theme? Theme, string Font, Box Place, double Scale, bool Mirrored) drawnFor;
-    string? hovered, pressed, lit; // under the pointer; the left button went down on it; open
+    string? hovered, pressed, middlePressed, lit; // under the pointer; the left button went down on it; the middle one did; open
     int wheel;
     nint cameFrom;
     POINT keysAt; // where the pointer was
@@ -286,6 +286,11 @@ sealed class BarWindow : IReadable
                 return 0;
             case WM_LBUTTONDBLCLK: if (layout.At(x, y) is { } twice) owner.Click(this, twice, right: false, twice: true, keys: false); return 0;
             case WM_RBUTTONUP: owner.Click(this, layout.At(x, y), right: true, twice: false, keys: false); return 0;
+            case WM_MBUTTONDOWN: middlePressed = layout.At(x, y); return 0;
+            case WM_MBUTTONUP:
+                if (middlePressed is { } middle && layout.At(x, y) == middle) owner.MiddleClick(middle);
+                middlePressed = null;
+                return 0;
             case WM_CONTEXTMENU: if (Focused != null) owner.Click(this, Focused, right: true, twice: false, keys: true); return 0;
             case WM_MOUSEWHEEL:
                 var at = new POINT { X = x, Y = y };

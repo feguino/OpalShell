@@ -5,23 +5,28 @@ using Windows.UI.Composition;
 
 namespace OpalShell.App;
 
-/// <summary>What is playing: its cover, title and place, and the buttons of the player. Opens below the status island.</summary>
+/// <summary>What is playing: its cover, title and place, the buttons of the player, and the PC's volume. Opens below the status island.</summary>
 sealed class MediaPanel : ControlPanel
 {
     const int Art = 72, Pad = 16, Line = 34, Buttons = 48;
-    const string Slider = "position";
+    const string Slider = "position", Level = "volume";
     readonly MediaStatus media;
+    readonly Action<int> set;
+    readonly Action<bool> mute;
     readonly DispatcherQueueTimer clock, seek;
     MediaState now;
     MediaCover? cover;
+    VolumeState volume;
     TextSpot? passed;
     TimeSpan? chosen; // by the user, and the player hasn't followed yet
 
-    static int High(MediaState state) => Pad + Art + 10 + (state.HasSlider ? Line : 0) + Buttons + 8;
+    static int High(MediaState state, VolumeState volume) => Pad + Art + 10 + (state.HasSlider ? Line : 0) + Buttons + (volume.Available ? SliderRow : 0) + 8;
 
-    public MediaPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, MediaStatus media) : base(theme, scale, High(media.State!), below, screen, cameFrom)
+    /// <param name="set">Sets the volume.</param>
+    public MediaPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, MediaStatus media, VolumeState volume, Action<int> set, Action<bool> mute)
+        : base(theme, scale, High(media.State!, volume), below, screen, cameFrom)
     {
-        (this.media, now, cover) = (media, media.State!, media.Cover);
+        (this.media, now, cover, this.volume, this.set, this.mute) = (media, media.State!, media.Cover, volume, set, mute);
         DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
         clock = queue.CreateTimer();
         clock.Interval = TimeSpan.FromSeconds(1);
@@ -31,7 +36,7 @@ sealed class MediaPanel : ControlPanel
         seek.IsRepeating = false;
         seek.Tick += (_, _) => Log.Guard(() =>
         {
-            if (SliderHeld) { seek.Start(); return; }
+            if (Holds(Slider)) { seek.Start(); return; }
             if (chosen is not { } place) return;
             media.Seek(place);
             now = now with { Position = place, At = DateTimeOffset.Now }; // until the player says so itself
@@ -80,10 +85,26 @@ sealed class MediaPanel : ControlPanel
             y += Line;
         }
         const int side = 44, gap = 12;
-        int x = (Wide - 3 * side - 2 * gap) / 2; // these are in the same order in every language
+        int x = (Wide - 5 * side - 4 * gap) / 2; // these are in the same order in every language
+        Switch("shuffle", "\uE8B1", Words.Of(now.Shuffle ? "panel.media.shuffle.on" : "panel.media.shuffle.off"), now.CanShuffle, now.Shuffle, () => media.Shuffle(!now.Shuffle));
         Button("previous", "\uE892", Words.Of("panel.media.previous"), now.CanPrevious, media.Previous);
         Button("toggle", now.Playing ? "\uE769" : "\uE768", Words.Of(now.Playing ? "panel.media.pause" : "panel.media.play"), now.CanToggle, media.Toggle);
         Button("next", "\uE893", Words.Of("panel.media.next"), now.CanNext, media.Next);
+        Switch("repeat", now.Repeat == MediaRepeat.One ? "\uE8ED" : "\uE8EE", now.Repeat switch { MediaRepeat.All => Words.Of("panel.media.repeat.all"), MediaRepeat.One => Words.Of("panel.media.repeat.one"), _ => Words.Of("panel.media.repeat.off") },
+            now.CanRepeat, now.Repeat != MediaRepeat.Off, () => media.Repeat(now.NextRepeat));
+        if (volume.Available) AddSliderRow(y + Buttons, Level, Words.Of("panel.volume"), SoundPanel.Symbol(volume), Words.Of(volume.Muted ? "panel.unmute" : "panel.mute"), () => mute(!volume.Muted), volume.Level, set);
+
+        // Only there if the player has it: many don't.
+        void Switch(string key, string symbol, string name, bool can, bool on, Action press)
+        {
+            Box box = new(Px(x), Px(y + 2), Px(side), Px(side));
+            x += side + gap;
+            if (!can) return;
+            int rim = Px(5);
+            if (on) Add(Compositor.Plate(new(box.X + rim, box.Y + rim, box.Width - 2 * rim, box.Height - 2 * rim), Px(8), Theme.ActiveIndicator with { A = 255 }));
+            AddText(symbol, 16, box, face: Visuals.Symbols, colour: on ? Theme.OnAccent : Theme.Label with { A = 0xB8 });
+            AddButton(new(key, name, box, _ => press()));
+        }
 
         void Button(string key, string symbol, string name, bool can, Action press)
         {
@@ -95,7 +116,7 @@ sealed class MediaPanel : ControlPanel
     }
 
     /// <summary>Where the slider stands: exactly while the player moves it, and by its value while the user does.</summary>
-    TimeSpan Place(int part) => chosen == null && !SliderHeld ? now.PositionAt(DateTimeOffset.Now) : now.PlaceOf(part);
+    TimeSpan Place(int part) => chosen == null && !Holds(Slider) ? now.PositionAt(DateTimeOffset.Now) : now.PlaceOf(part);
 
     void Choose(int part)
     {
@@ -107,7 +128,7 @@ sealed class MediaPanel : ControlPanel
 
     void ShowPlace()
     {
-        if (chosen != null || SliderHeld || !now.HasSlider) return;
+        if (chosen != null || Holds(Slider) || !now.HasSlider) return;
         ShowSlider(Slider, now.PartAt(DateTimeOffset.Now));
         passed?.Set(MediaState.Clock(now.PositionAt(DateTimeOffset.Now)));
     }
@@ -118,13 +139,23 @@ sealed class MediaPanel : ControlPanel
         if (media.State is not { } next) { Close(true); return; }
         bool sameTrack = (next.Title, next.Artist, next.Length) == (now.Title, now.Artist, now.Length);
         bool same = sameTrack && media.Cover == cover && next with { Position = now.Position, At = now.At, Rate = now.Rate } == now;
-        bool resize = High(next) != High(now);
+        bool resize = High(next, volume) != High(now, volume);
         (now, cover) = (next, media.Cover);
         if (!sameTrack) { chosen = null; seek.Stop(); }
         Pace();
-        if (resize) Resize(Wide, High(next)); // which also draws it
+        if (resize) Resize(Wide, High(next, volume)); // which also draws it
         else if (!same) Refill();
         else ShowPlace();
+    }
+
+    /// <summary>The volume has changed, here or somewhere else.</summary>
+    public void Update(VolumeState state)
+    {
+        bool resize = state.Available != volume.Available, same = SoundPanel.Symbol(state) == SoundPanel.Symbol(volume) && state.Muted == volume.Muted;
+        volume = state;
+        if (resize) Resize(Wide, High(now, volume));
+        else if (same || SliderHeld) ShowSlider(Level, state.Level);
+        else Refill();
     }
 
     protected override void Turned(int notches) => StepSlider(Slider, notches * 2);

@@ -194,6 +194,7 @@ abstract class PanelWindow : IReadable
     }
 
     protected bool SliderHeld => held != null;
+    protected bool Holds(string key) => held != null && Find(key)?.Slider == held;
 
     /// <summary>Shows a value that comes from elsewhere, unless the user is just choosing one.</summary>
     protected void ShowSlider(string key, int value)
