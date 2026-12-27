@@ -33,6 +33,6 @@ public static class ProfileFiles
         log($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
         return true;
 
-        static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? "\n" + Words.Of("profile.more", all.Count - 8) : "");
+        static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8).Select(Foreign.Line)) + (all.Count > 8 ? "\n" + Words.Of("profile.more", all.Count - 8) : "");
     }
 }

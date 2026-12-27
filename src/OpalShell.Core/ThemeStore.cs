@@ -21,7 +21,7 @@ public sealed class ThemeStore(string bundled, string user, Action<string> log)
     /// <summary>Null, with a line in the log, if the theme is missing or can't be understood.</summary>
     public Theme? TryLoad(string id)
     {
-        try { return Theme.Parse(File.ReadAllText(Find(id))); }
+        try { return Theme.Parse(Foreign.Read(Find(id))); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             log($"theme {id}: {ex.Message}");

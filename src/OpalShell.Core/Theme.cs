@@ -112,7 +112,7 @@ public sealed record Theme
     /// <summary>Keeps hand-edited values inside a range the dock can draw.</summary>
     internal Theme Limited() => this with
     {
-        Name = string.IsNullOrWhiteSpace(Name) ? "Untitled" : new string(Name.Trim().Where(c => !char.IsControl(c)).Take(40).ToArray()),
+        Name = Foreign.Name(Name, 40) is { Length: > 0 } name ? name : "Untitled",
         IconSize = Limit(IconSize, Adjustable.IconSize),
         Spacing = Limit(Spacing, Adjustable.Spacing),
         Padding = Math.Clamp(Padding, 4, 40),

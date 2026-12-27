@@ -77,4 +77,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 
 ### Security
 
+- The question before importing a profile shows web links and left-out pins exactly as they are. A link made for it could hide the links after it, or add lines that looked like OpalShell's own.
+- Theme and language files over 1 MB are refused, as those of icon packs already were. A huge one could fill the memory.
+- A damaged picture, or a GIF with a very large number of frames, no longer causes an unexpected error or a long wait.
+- Windows' own libraries are loaded only from Windows' folder, not from beside `OpalShell.exe`.
 - Imported profiles can pin only Store apps, programs and folders on local drives, and web links, which are listed before you accept. Other files are left out, because they could be scripts. Network paths are refused, because even loading an icon from one could expose your Windows sign-in.

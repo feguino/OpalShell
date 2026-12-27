@@ -26,11 +26,18 @@ public static class PinTarget
     {
         if (Parse(link) is not { } uri) return link;
         string host = uri.IdnHost; // look-alike letters from other alphabets show as "xn--..."
+        string path = Uri.UnescapeDataString(uri.AbsolutePath);
         if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) host = host[4..];
-        return host + (uri.IsDefaultPort ? "" : $":{uri.Port}") + Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/');
+        return host + (uri.IsDefaultPort ? "" : $":{uri.Port}") + (path.Any(Foreign.Misleads) ? uri.AbsolutePath : path).TrimEnd('/');
     }
 
     static Uri? Parse(string text) =>
         text.Length <= 2000 && !text.Any(c => c <= ' ' || c is '"' or '<' or '>' or '\\') && Uri.TryCreate(text, UriKind.Absolute, out Uri? uri)
-        && (uri.Scheme is "https" or "http") && uri.Host != "" && uri.UserInfo == "" ? uri : null;
+        && (uri.Scheme is "https" or "http") && uri.UserInfo == "" && HasHost(uri) ? uri : null;
+
+    static bool HasHost(Uri uri)
+    {
+        try { return uri.IdnHost != ""; }
+        catch (UriFormatException) { return false; } // .NET finds out only now that no website can have this name
+    }
 }

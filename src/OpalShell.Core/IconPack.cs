@@ -6,7 +6,7 @@ namespace OpalShell.Core;
 public sealed record IconPack
 {
     public const string FileName = "pack.json";
-    const int MaxBytes = 1 << 20, MaxName = 60;
+    const int MaxName = 60;
 
     public string Name { get; set; } = "";
     public string Author { get; set; } = "";
@@ -21,9 +21,8 @@ public sealed record IconPack
         try
         {
             if (!File.Exists(file)) return null;
-            if (new FileInfo(file).Length > MaxBytes) throw new JsonException("The file is too large.");
-            IconPack pack = JsonSerializer.Deserialize(File.ReadAllText(file), Json.Default.IconPack) ?? throw new JsonException("The file is empty.");
-            string name = new string((pack.Name ?? "").Where(c => !char.IsControl(c)).Take(MaxName).ToArray()).Trim();
+            IconPack pack = JsonSerializer.Deserialize(Foreign.Read(file), Json.Default.IconPack) ?? throw new JsonException("The file is empty.");
+            string name = Foreign.Name(pack.Name, MaxName);
             return pack with { Name = name == "" ? Path.GetFileName(folder) : name, Apps = pack.Apps ?? new Dictionary<string, string[]?>() };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)

@@ -91,7 +91,7 @@ public sealed class DropTarget : IDisposable
         var format = new FORMATETC { cfFormat = (short)kind, dwAspect = DVASPECT.DVASPECT_CONTENT, lindex = -1, tymed = TYMED.TYMED_HGLOBAL };
         if (data.QueryGetData(ref format) != 0) return;
         data.GetData(ref format, out STGMEDIUM medium);
-        try { read(medium.unionmember); }
+        try { if (medium.tymed == TYMED.TYMED_HGLOBAL) read(medium.unionmember); }
         finally { ReleaseStgMedium(ref medium); }
     }
 

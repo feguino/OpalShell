@@ -104,7 +104,32 @@ public sealed class ProfileTests : IDisposable
     [InlineData("https://www.example.com/", "example.com")]
     [InlineData("http://localhost:8080/a%20b/?q=1#x", "localhost:8080/a b")]
     [InlineData("https://ex\u0430mple.com/", "xn--exmple-4nf.com")] // a Cyrillic letter
+    [InlineData("https://example.com/%00", "example.com/%00")] // would end the question before the other links
+    [InlineData("https://example.com/%0A%0AChecked", "example.com/%0A%0AChecked")]
+    [InlineData("https://example.com/%E2%80%AEgnp.exe", "example.com/%E2%80%AEgnp.exe")] // writes backwards
+    [InlineData("https://example.com/caf%C3%A9", "example.com/caf\u00e9")]
     public void Links_have_short_honest_names(string link, string name) => Assert.Equal(name, PinTarget.LinkName(link));
+
+    [Fact]
+    public void A_website_without_a_possible_name_is_no_link() => Assert.False(PinTarget.IsLink("https://a\uFFFF.com/"));
+
+    [Fact]
+    public void Text_from_others_stays_on_its_line()
+    {
+        Assert.Equal("a\uFFFDb\uFFFDc\uFFFD", Foreign.Line("a\nb\0c\u202E"));
+        Assert.Equal(301, Foreign.Line(new string('x', 5000)).Length);
+        Assert.Equal("ab", Theme.Parse("""{ "name": "a\u202E\u0000b" }""").Name);
+        Assert.Equal("Untitled", Theme.Parse("""{ "name": "\u0000" }""").Name);
+    }
+
+    [Fact]
+    public void A_huge_theme_is_not_read()
+    {
+        File.WriteAllText(Path.Combine(dir, "big.json"), $$"""{ "name": "{{new string('a', 2 << 20)}}" }""");
+        var log = new List<string>();
+        Assert.Null(new ThemeStore(dir, dir, log.Add).TryLoad("big"));
+        Assert.Contains("too large", Assert.Single(log));
+    }
 
     [Theory]
     [InlineData("  https://example.com/a \r\n", "https://example.com/a")]

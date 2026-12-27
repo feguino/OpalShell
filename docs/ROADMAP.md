@@ -146,10 +146,10 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Write the installer.** Installs for the current user without administrator rights, and uses the icon in `logo/`. An update closes OpalShell first. Uninstalling removes the startup entry and asks whether to keep settings. `.\dev.ps1 publish -TestData` makes one to try, apart from the real OpalShell.
 - [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
 - [ ] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. The workflow is written; tick this once it has made a draft release on GitHub.
-- [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. This would be OpalShell's only network use.
+- [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. It needs its own security review. This would be OpalShell's only network use.
 - [x] **Show third-party licences in the app.** An About page with the version, licence and credits. The package now also has the licences of .NET, which comes with it.
 - [ ] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source licence. Read them before publishing a release that contains it.
-- [ ] **Review security.** Settings, themes, profiles and language files from strangers, plus the updater and installer.
+- [x] **Review security.** Settings, themes, profiles, icon packs, pictures and language files from strangers, messages from other programs, and the installer. Tried with thousands of damaged files and some made to deceive; the [changelog](../CHANGELOG.md) lists what was fixed. The updater is reviewed when it is written.
 - [ ] **Test on other PCs.** Different graphics cards, supported Windows 11 versions, several monitors and laptops with batteries.
 - [ ] **Write the user guide.** Installing, everyday use, customising and common problems, with screenshots.
 - [ ] **Publish 1.0.** Release notes, screenshots and a tidy issue list.

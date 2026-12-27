@@ -40,7 +40,7 @@ public sealed partial class Language
 
     Language(string id, IReadOnlyDictionary<string, string> texts)
     {
-        (Id, this.texts, Name) = (id, texts, texts.GetValueOrDefault(NameKey, id));
+        (Id, this.texts, Name) = (id, texts, Foreign.Name(texts.GetValueOrDefault(NameKey), 60) is { Length: > 0 } name ? name : id);
         try { RightToLeft = CultureInfo.GetCultureInfo(id).TextInfo.IsRightToLeft; }
         catch (CultureNotFoundException) { } // not a language Windows knows, which only means this is left at false
     }
@@ -66,6 +66,7 @@ public sealed partial class Language
         {
             if (!source.TryGetValue(name, out string? english)) wrong.Add($"\"{name}\" is not a name OpalShell knows");
             else if (string.IsNullOrWhiteSpace(text)) wrong.Add($"\"{name}\" has no text");
+            else if (text.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t'))) wrong.Add($"\"{name}\" has a character that can't be shown");
             else if (!Places(english).SetEquals(Places(text))) wrong.Add($"\"{name}\" needs {(Places(english) is { Count: > 0 } p ? string.Join(" and ", p.Order()) : "no placeholders")}");
             else if (Placeholder().Replace(text, "").AsSpan().ContainsAny('{', '}')) wrong.Add($"\"{name}\" has a brace that isn't part of a placeholder");
             else texts[name] = text;
@@ -122,7 +123,7 @@ public sealed class LanguageStore(string bundled, string user, Func<CultureInfo>
         try
         {
             if (Find(id) is not { } file) { log($"language {id}: there is no such file"); return null; }
-            Language language = Language.Parse(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file), out var problems);
+            Language language = Language.Parse(Path.GetFileNameWithoutExtension(file), Foreign.Read(file), out var problems);
             if (problems.Count > 0) log($"language {id}: {string.Join("; ", problems.Take(5))}{(problems.Count > 5 ? $"; and {problems.Count - 5} more" : "")}");
             return language;
         }

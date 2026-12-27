@@ -24,11 +24,12 @@ Please give us a reasonable time to fix the problem before you publish it. OpalS
 
 A report showing that any of these is untrue is very welcome.
 
-- It runs with your normal rights and never asks for administrator rights.
-- It makes no network connections of its own.
+- It runs with your normal rights and never asks for administrator rights for itself. **Run as administrator** in the launcher starts the app you chose that way, and Windows asks you first.
+- It makes no network connections of its own. On a company network, Windows may ask that network for your full name, which the launcher shows. Files and programs you pin from a network folder are read from there.
 - It doesn't record what you type or watch the keyboard. What you search for in the launcher is not saved.
 - The launcher remembers which apps you open from it, how often and on which day, to put those first. That stays in `app-use.json` in the settings folder. Delete the file to start again.
-- Themes and profiles are data. They can't contain code.
+- Themes, icon packs, languages and profiles are data. They can't contain code.
+- A translation can change what OpalShell's messages say, so use language files only from people you trust.
 - Importing a profile refuses network paths, and files other than programs. It lists any web links, and asks before changing anything.
 - It changes the Windows taskbar only if you turn on **Hide the Windows taskbar**, and puts it back when it closes.
 - It reads the clipboard only when you choose **Add to Dock > Copied web link**.

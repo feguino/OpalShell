@@ -8,7 +8,7 @@ namespace OpalShell.Platform;
 /// <summary>Reads a picture file with Windows' own decoders.</summary>
 public static class ImageFile
 {
-    const int MaxBytes = 16 << 20, MaxSide = 4096, Sample = 128;
+    const int MaxBytes = 16 << 20, MaxSide = 4096, MaxFrames = 64, Sample = 128;
 
     /// <summary>
     /// The picture as a square icon. Its transparent border is trimmed, so pictures with different borders come out the
@@ -26,7 +26,7 @@ public static class ImageFile
             stream.Seek(0);
             BitmapDecoder decoder = BitmapDecoder.CreateAsync(stream).AsTask().GetAwaiter().GetResult();
             BitmapFrame frame = decoder.GetFrameAsync(0).AsTask().GetAwaiter().GetResult();
-            for (uint i = 1; i < decoder.FrameCount; i++) // an .ico holds several sizes
+            for (uint i = 1; i < Math.Min(decoder.FrameCount, MaxFrames); i++) // an .ico holds several sizes
                 if (decoder.GetFrameAsync(i).AsTask().GetAwaiter().GetResult() is var other && other.PixelWidth > frame.PixelWidth) frame = other;
             if (frame.PixelWidth is 0 or > MaxSide || frame.PixelHeight is 0 or > MaxSide) throw new IOException(Words.Of("error.picture.size", MaxSide));
 
@@ -46,7 +46,10 @@ public static class ImageFile
                 Array.Copy(cut, row * cutWidth * 4, square, ((row + fromY - y) * size + fromX - x) * 4, cutWidth * 4);
             return new IconImage(size, size, square);
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException) { throw new IOException(Words.Of("error.picture", Path.GetFileName(path)), ex); }
+        catch (Exception ex) when (ex is not IOException) // a damaged file can give almost any error
+        {
+            throw new IOException(Words.Of("error.picture", Path.GetFileName(path)), ex);
+        }
     }
 
     static byte[] Pixels(BitmapFrame frame, int width, int height, int x, int y, int cutWidth, int cutHeight)
