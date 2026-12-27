@@ -35,7 +35,8 @@ You don't need to write code to translate OpalShell. Each language is one text f
 2. Copy `languages/en.json` and name the copy after your language code. It is also in the `languages` folder beside `OpalShell.exe`.
 3. Translate it, put it in `%APPDATA%\OpalShell\languages`, and choose it under **Language**. After an edit, choose it again to see the change. If a text stays in English, the log says why: `%LOCALAPPDATA%\OpalShell\opalshell.log`.
 4. Put the file in `languages/` and run `.\dev.ps1 check`. It reports unknown names, missing placeholders and letters that are used twice.
-5. Open a pull request, and say whether you speak the language fluently.
+5. The installer has its own few texts. In `installer/opalshell.iss`, add your language under `[Languages]` if [Inno Setup has it](https://jrsoftware.org/files/istrans/), and translate the lines under `[CustomMessages]`. This step is optional.
+6. Open a pull request, and say whether you speak the language fluently.
 
 | Language | File | Checked by a fluent speaker |
 |---|---|---|

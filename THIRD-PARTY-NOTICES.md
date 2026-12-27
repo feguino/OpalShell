@@ -23,4 +23,6 @@ The package of OpalShell contains these, so that you don't have to install them.
 | C#/WinRT (`WinRT.Runtime.dll`) | MIT: [`licences/cswinrt.txt`](licences/cswinrt.txt) |
 | Windows SDK for .NET (`Microsoft.Windows.SDK.NET.dll`) | Microsoft's own terms: [`licences/windows-sdk.txt`](licences/windows-sdk.txt) |
 
+The installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php), copyright Jordan Russell and Martijn Laan. It isn't part of OpalShell itself.
+
 All these texts are in the `licences` folder of the package, and on the **About** page of the Settings window.

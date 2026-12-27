@@ -35,6 +35,7 @@ A report showing that any of these is untrue is very welcome.
 - While the menu bar shows tray icons, OpalShell receives the messages that programs send to the Windows taskbar, uses only the ones about tray icons, and passes them all on. It doesn't save them. Clicks on an icon go to the program that owns it.
 - Windows draws the window previews. OpalShell doesn't read, save or send what they show.
 - It writes only to its settings folder (`%APPDATA%\OpalShell`), its log and a note of your taskbar setting (`%LOCALAPPDATA%\OpalShell`), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
+- The installer writes only to `%LOCALAPPDATA%\Programs\OpalShell`, the Start menu, and your list of installed apps. The uninstaller removes those, the log and the startup entry, and deletes your settings only if you say so.
 
 ## Not a vulnerability
 

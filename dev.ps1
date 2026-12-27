@@ -16,6 +16,7 @@ param(
     # test: only tests whose name contains this text.
     [string]$Filter,
     # run: use throwaway settings in artifacts\test-data instead of your own.
+    # publish: make only an installer with its own name and settings, to try installing.
     [switch]$TestData
 )
 
@@ -37,6 +38,45 @@ function Find-Dotnet {
 function Invoke-Dotnet {
     & (Find-Dotnet) @args
     if ($LASTEXITCODE -ne 0) { throw "dotnet $($args[0]) failed (exit code $LASTEXITCODE)." }
+}
+
+# The certificate of Inno Setup's makers, on the version in installer\InnoSetup.csproj. The compiler checks its other files itself.
+$innoSigner = 'E0AB19C8D38CBF9C44709925122A7A02F8C70CB7'
+
+function Get-InnoSetup {
+    $project = Join-Path $root 'installer\InnoSetup.csproj'
+    Invoke-Dotnet restore $project --nologo | Out-Null
+    $folder = Invoke-Dotnet msbuild $project '-nologo' '-getProperty:InnoFolder'
+    foreach ($file in 'ISCC.exe', 'ISCmplr.dll', 'ISPP.dll') {
+        $signature = Get-AuthenticodeSignature (Join-Path $folder $file)
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $innoSigner) { throw "$file is not signed by the makers of Inno Setup." }
+    }
+    return Join-Path $folder 'ISCC.exe'
+}
+
+function New-Installer($version, $source, $setup) {
+    Add-Type -AssemblyName System.Drawing
+    # The largest picture is the last in the icon, and already a PNG file: see logo\make.ps1.
+    $icon = [IO.File]::ReadAllBytes((Join-Path $root 'logo\opalshell.ico'))
+    $entry = 6 + 16 * ([BitConverter]::ToUInt16($icon, 4) - 1)
+    $stream = New-Object IO.MemoryStream $icon, ([BitConverter]::ToInt32($icon, $entry + 12)), ([BitConverter]::ToInt32($icon, $entry + 8))
+    $logo = New-Object Drawing.Bitmap $stream
+    $page = New-Object Drawing.Bitmap 410, 785 # the side of the last page, at 250%
+    $graphics = [Drawing.Graphics]::FromImage($page)
+    $small = "$setup-small.png"
+    $large = "$setup-large.png"
+    try {
+        $graphics.DrawImage($logo, 77, 264, 256, 256)
+        $logo.Save($small)
+        $page.Save($large)
+        $options = "/DVersion=$version", "/DSource=$source", "/DSmall=$small", "/DLarge=$large", "/O$(Split-Path $setup)", "/F$([IO.Path]::GetFileNameWithoutExtension($setup))"
+        if ($TestData) { $options += '/DTest' }
+        & (Get-InnoSetup) /Q $options (Join-Path $root 'installer\opalshell.iss')
+        if ($LASTEXITCODE -ne 0) { throw "The installer could not be made (exit code $LASTEXITCODE)." }
+    } finally {
+        $graphics.Dispose(); $page.Dispose(); $logo.Dispose()
+        Remove-Item $small, $large -ErrorAction SilentlyContinue
+    }
 }
 
 function Get-Dock { Get-Process OpalShell -ErrorAction SilentlyContinue }
@@ -83,13 +123,14 @@ OpalShell development commands
   .\dev.ps1 stop       Close the Dock
   .\dev.ps1 log        Show the end of the log
   .\dev.ps1 settings   Open the settings folder
-  .\dev.ps1 publish    Make an unsigned zip in artifacts\, with its SHA-256
+  .\dev.ps1 publish    Make an unsigned installer and zip in artifacts\, with their SHA-256  [-TestData]
   .\dev.ps1 clean      Delete build output: bin, obj and artifacts
 
 Options
   -Configuration Debug   Build for debugging (the default is Release)
   -Filter <name>         test: only tests whose name contains this
   -TestData              run: throwaway settings, so your own Dock setup is not touched
+                         publish: only an installer for 'OpalShell Test', to try installing
 '@
     }
     'doctor' {
@@ -133,16 +174,26 @@ Options
     }
     'publish' {
         [xml]$props = Get-Content (Join-Path $root 'Directory.Build.props')
-        $name = "OpalShell-$($props.Project.PropertyGroup.Version)-win-x64"
-        $folder = Join-Path $artifacts $name
+        $version = "$($props.Project.PropertyGroup.Version)".Trim()
+        $folder = Join-Path $artifacts "OpalShell-$version-win-x64"
         $zip = "$folder.zip"
-        foreach ($old in $folder, $zip, "$zip.sha256") { if (Test-Path $old) { Remove-Item $old -Recurse } }
+        $setup = Join-Path $artifacts "OpalShell-$version-setup.exe"
+        foreach ($old in $folder, $zip, "$zip.sha256", $setup, "$setup.sha256") { if (Test-Path $old) { Remove-Item $old -Recurse } }
         Invoke-Dotnet publish $app -c Release -r win-x64 --self-contained -o $folder --nologo # includes .NET, so users need not install it
         Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD-PARTY-NOTICES.md'), (Join-Path $root 'README.md') $folder
+        if ($TestData) {
+            $setup = Join-Path $artifacts "OpalShell-$version-test-setup.exe"
+            New-Installer $version $folder $setup
+            Write-Host "$setup installs 'OpalShell Test', with its own settings. Don't publish it."
+            return
+        }
+        New-Installer $version $folder $setup
         Compress-Archive $folder $zip
-        $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-        "$hash  $name.zip" | Out-File "$zip.sha256" -Encoding ascii
-        Write-Host ("{0} ({1:0} MB, unsigned)`nSHA-256 {2}" -f $zip, ((Get-Item $zip).Length / 1MB), $hash)
+        foreach ($file in $setup, $zip) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $file -Leaf)" | Out-File "$file.sha256" -Encoding ascii
+            Write-Host ("{0} ({1:0} MB, unsigned)`nSHA-256 {2}" -f $file, ((Get-Item $file).Length / 1MB), $hash)
+        }
     }
     'clean' {
         if (Get-Dock | Where-Object { $_.Path -like "$root\*" }) { throw 'The Dock is running from this folder. Run ".\dev.ps1 stop" first.' }

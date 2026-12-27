@@ -1,0 +1,12 @@
+<!-- Only fetches the installer's compiler, Inno Setup, into NuGet's folder, for "dev.ps1 publish". Nothing is installed on the PC.
+     When the version changes, check $innoSigner in dev.ps1 too. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <InnoVersion>6.7.3</InnoVersion>
+    <InnoFolder>$(NuGetPackageRoot)tools.innosetup\$(InnoVersion)\tools</InnoFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="Tools.InnoSetup" Version="[$(InnoVersion)]" />
+  </ItemGroup>
+</Project>

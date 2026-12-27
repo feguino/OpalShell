@@ -59,6 +59,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Your own translations: a language is one text file, and anything missing from it appears in English.
 - Languages written from right to left: the Dock, launcher, menu bar and Settings are laid out the other way round.
 - About page in Settings, with the version, and the licences of OpalShell and of everything that comes with it.
+- An installer, for the current user and without administrator rights, in English, Spanish and French. An update closes OpalShell first. Uninstalling also removes the startup entry, and asks whether to keep your settings.
 - `dev.ps1`, with commands to build, test, run, package and clean.
 - GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
 - Roadmap, contributing guide, security policy, translation guide and icon pack guide.

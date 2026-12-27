@@ -72,13 +72,15 @@ In PowerShell, from this folder:
 
 Run `.\dev.ps1` to see all the commands.
 
+`.\dev.ps1 publish` makes an installer and a zip in `artifacts`. The installer needs no administrator rights and puts OpalShell in `%LOCALAPPDATA%\Programs\OpalShell`. To update, run a newer one. To uninstall, use Windows' **Settings > Apps > Installed apps**; it asks whether to keep your settings. Neither file is signed yet, so Windows may warn about it.
+
 To close it, right-click the dock and choose **Quit OpalShell**, or run `OpalShell.exe --quit`.
 
 ## Settings
 Restart OpalShell after changing `settings.json` by hand. If the file can't be read, for example after a typing mistake, OpalShell goes back to the last good version, `settings.backup.json`, and keeps yours as `settings.json.bad`. To start over with the defaults, quit OpalShell and delete `settings.json`.
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use the path of a program, file or folder, a web address, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
-- **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell. It is also in Settings.
+- **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. If you use the zip, turn it off before deleting the folder; the uninstaller does that for you. It is also in Settings.
 - **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. `barTint` and `barBorder` are optional colours for the menu bar, and `vertical` runs colours from top to bottom, as in `onyx.json`. It appears in the **Theme** menu. After an edit, choose it again to see the change.
 - **Languages:** add or change one with a text file in `%APPDATA%\OpalShell\languages`. The [translation guide](docs/TRANSLATING.md) explains how.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
@@ -95,6 +97,7 @@ OpalShell makes no network connections.
 | `languages` | All text that people see, one file for each language |
 | `icons` | The icon pack that comes with OpalShell |
 | `logo` | The logo, and the icon made from it |
+| `installer` | The installer, for [Inno Setup](https://jrsoftware.org/isinfo.php) |
 | `src/OpalShell.Core` | Layout, dock items, settings, themes and languages. No Windows calls. |
 | `src/OpalShell.Platform` | Windows APIs: open windows, window events, icons |
 | `src/OpalShell.Settings` | The Settings window |

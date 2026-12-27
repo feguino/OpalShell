@@ -33,7 +33,7 @@ If PowerShell says that running scripts is disabled, allow them for the current 
 | `.\dev.ps1 stop` | Closes the Dock |
 | `.\dev.ps1 log` | Shows the end of the log |
 | `.\dev.ps1 settings` | Opens the settings folder |
-| `.\dev.ps1 publish` | Makes an unsigned zip for testing on another PC |
+| `.\dev.ps1 publish` | Makes an unsigned installer and zip for testing on another PC. With `-TestData`, an installer for a separate "OpalShell Test" |
 | `.\dev.ps1 clean` | Deletes build output |
 
 ## Rules for code

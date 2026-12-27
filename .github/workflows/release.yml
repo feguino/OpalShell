@@ -41,6 +41,7 @@ jobs:
         with:
           name: OpalShell
           path: |
+            artifacts/*-setup.exe
             artifacts/*.zip
             artifacts/*.sha256
           if-no-files-found: error
