@@ -135,16 +135,16 @@ public sealed class MenuBarTests
     [Fact]
     public void Island_is_in_the_middle_while_there_is_room()
     {
-        BarLayout bar = BarLayout.Create(1000, 1, ("app", 200), [("clock", 150)], middle: ("island", 300));
+        BarLayout bar = BarLayout.Create(1000, 1, ("app", 200), [("clock", 150)], middle: [("island", 300)]);
         Assert.Equal(new Box(350, 0, 300, 32), bar.Find("island"));
         Assert.Equal(["app", "island", "clock"], bar.Cells.Select(c => c.Key)); // for the keyboard
 
-        bar = BarLayout.Create(1000, 1, ("app", 500), [("clock", 450)], middle: ("island", 300)); // moves aside, and the app gets shorter
+        bar = BarLayout.Create(1000, 1, ("app", 500), [("clock", 450)], middle: [("island", 300)]); // moves aside, and the app gets shorter
         Assert.Equal(new Box(238, 0, 300, 32), bar.Find("island"));
         Assert.Equal(new Box(6, 0, 226, 32), bar.Find("app"));
 
-        Assert.Null(BarLayout.Create(300, 1, ("app", 200), [("clock", 150)], middle: ("island", 300)).Find("island"));
-        Assert.Equal(350, BarLayout.Create(1000, 1, null, [("clock", 150)], true, ("island", 300)).Find("island")!.Value.X);
+        Assert.Null(BarLayout.Create(300, 1, ("app", 200), [("clock", 150)], middle: [("island", 300)]).Find("island"));
+        Assert.Equal(350, BarLayout.Create(1000, 1, null, [("clock", 150)], true, [("island", 300)]).Find("island")!.Value.X);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class MenuBarTests
             for (int width = 100; width <= 2000; width += 37)
                 for (int island = 40; island <= 400; island += 60)
                 {
-                    var cells = BarLayout.Create(width, scale, ("app", 180), [("sound", 40), ("clock", 150)], middle: ("island", island)).Cells;
+                    var cells = BarLayout.Create(width, scale, ("app", 180), [("sound", 40), ("clock", 150)], middle: [("timer", 84), ("island", island)]).Cells;
                     for (int i = 0; i < cells.Count; i++) Assert.True(cells[i].Box.X >= (i == 0 ? 0 : cells[i - 1].Box.Right) && cells[i].Box.Right <= width);
                 }
     }
@@ -185,6 +185,54 @@ public sealed class MenuBarTests
     [InlineData(187, "3:07")]
     [InlineData(3765, "1:02:45")]
     public void Times_are_short(int seconds, string text) => Assert.Equal(text, MediaState.Clock(TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public void Timer_stays_when_there_is_no_room_for_the_music()
+    {
+        BarLayout bar = BarLayout.Create(1000, 1, null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
+        Assert.Equal((new Box(305, 0, 84, 32), new Box(395, 0, 300, 32)), (bar.Find("timer"), bar.Find("island")));
+        bar = BarLayout.Create(400, 1, null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
+        Assert.Equal((84, 142), (bar.Find("timer")!.Value.Width, bar.Find("island")!.Value.Width));
+        bar = BarLayout.Create(300, 1, null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
+        Assert.Equal(["timer", "clock"], bar.Cells.Select(c => c.Key));
+    }
+
+    [Fact]
+    public void Timer_counts_down_pauses_and_ends()
+    {
+        Countdown t = Countdown.Start(TimeSpan.FromMinutes(5), 1000);
+        Assert.Equal(("5:00", "5:00", "4:59"), (t.Text(1000), t.Text(1999), t.Text(2000)));
+        Assert.Equal((1000, 1, 1000), (t.UntilNextSecond(1000), t.UntilNextSecond(1999), t.UntilNextSecond(2000)));
+        Countdown paused = t.Pause(61_000);
+        Assert.Equal(("4:00", "4:00"), (paused.Text(61_000), paused.Text(999_000)));
+        Assert.Equal(0.8, paused.Part(0));
+        Countdown on = paused.Resume(999_000);
+        Assert.Equal("3:00", on.Text(1_059_000));
+        Assert.False(on.IsOver(999_000 + 239_999));
+        Assert.True(on.IsOver(999_000 + 240_000));
+        Assert.Equal("0:00", on.Text(long.MaxValue / 2)); // the PC was asleep
+        Assert.Same(on, on.Resume(0));
+        Assert.False(on.Pause(long.MaxValue / 2).Paused); // nothing left to pause
+    }
+
+    [Fact]
+    public void Timer_can_get_more_time_but_not_more_than_a_day()
+    {
+        Countdown t = Countdown.Start(TimeSpan.FromMinutes(1), 0);
+        Assert.Equal("1:30", t.Add(TimeSpan.FromMinutes(1), 30_000).Text(30_000));
+        Assert.Equal("1:30", t.Pause(30_000).Add(TimeSpan.FromMinutes(1), 90_000).Text(500_000));
+        Assert.Equal("1:00", t.Add(TimeSpan.FromMinutes(1), 90_000).Text(90_000)); // after it was over
+        Assert.Equal("24:00:00", Countdown.Start(TimeSpan.FromDays(1), 0).Add(TimeSpan.FromMinutes(1), 0).Text(0));
+    }
+
+    [Theory]
+    [InlineData("", 0, "")]
+    [InlineData("", 7, "7")]
+    [InlineData("2", 5, "25")]
+    [InlineData("144", 0, "1440")]
+    [InlineData("144", 1, "144")]
+    [InlineData("1440", 9, "1440")]
+    public void Minutes_can_be_typed(string typed, int digit, string expected) => Assert.Equal(expected, Countdown.Type(typed, digit));
 
     // ---------- clock and calendar ----------
 

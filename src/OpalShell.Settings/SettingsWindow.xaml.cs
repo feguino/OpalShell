@@ -390,7 +390,7 @@ public sealed partial class SettingsWindow : Window
 
     // ---------- menu bar ----------
 
-    sealed record Hardware(bool Bluetooth, bool Brightness);
+    sealed record Hardware(bool Bluetooth, bool Brightness, bool Notices);
     Hardware? found; // null until it is known
     bool looked;
 
@@ -402,7 +402,7 @@ public sealed partial class SettingsWindow : Window
             found = await Task.Run(() =>
             {
                 using var bluetooth = new Bluetooth();
-                return new Hardware(bluetooth.Read().Available, Screens.List().Any(s => Brightness.Read(s, own: true) != null));
+                return new Hardware(bluetooth.Read().Available, Screens.List().Any(s => Brightness.Read(s, own: true) != null), Notices.CanRead());
             });
             ShowBarItems();
         }
@@ -427,12 +427,34 @@ public sealed partial class SettingsWindow : Window
         {
             if (i > 0) BarItemList.Children.Add(new Border { Style = (Style)FindResource("Line") });
             BarItemList.Children.Add(ItemRow(i));
+            var (item, on) = preferences.BarItems[i];
+            if (item == BarItem.Island) AddPart(Words.Of(found is { Notices: false } ? "settings.bar.notices.denied" : "settings.bar.notices"), "notices", on, preferences.BarNotices, preferences.SetBarNotices);
+            if (item != BarItem.System) continue;
+            foreach (var (part, name) in new[] { (SystemParts.Processor, Words.Of("panel.processor")), (SystemParts.Memory, Words.Of("panel.memory")), (SystemParts.Drive, Words.Of("panel.drive", SystemInfo.Drive.TrimEnd('\\', ':'))) })
+                AddPart(name, part, on, preferences.SystemParts.HasFlag(part), now => preferences.SetSystemPart(part, now));
         }
-        if (had is not (BarItem or (BarItem, int))) return;
+        if (had is not (BarItem or (BarItem, int) or SystemParts or "notices")) return;
         List<Control> controls = BarItemList.Children.OfType<DockPanel>().SelectMany(r => r.Children.OfType<Control>()).ToList();
         Control? same = controls.Find(c => had.Equals(c.Tag));
         if (same is { IsEnabled: false }) same = controls.Find(c => c.IsEnabled && c.Tag is (BarItem item, int) && had is (BarItem before, int) && item == before); // at the end: the other direction
         same?.Focus();
+    }
+
+    /// <summary>A choice that belongs to the item above it.</summary>
+    void AddPart(string name, object tag, bool enabled, bool on, Action<bool> set)
+    {
+        var box = new CheckBox { Content = new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap }, IsChecked = on, IsEnabled = enabled, Tag = tag, Padding = new(0, 5, 8, 5) };
+        AutomationProperties.SetName(box, name);
+        box.Checked += Changed;
+        box.Unchecked += Changed;
+        void Changed(object _, RoutedEventArgs e)
+        {
+            bool now = box.IsChecked == true;
+            Change(() => set(now));
+        }
+        var row = new DockPanel { Margin = new Thickness(42, 0, 14, 5) };
+        row.Children.Add(box);
+        BarItemList.Children.Add(row);
     }
 
     DockPanel ItemRow(int index)

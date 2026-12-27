@@ -87,7 +87,7 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 | Item | What it does |
 |---|---|
 | Active app | Click to maximise, minimise or close its window, or move it to the next screen |
-| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open |
+| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) shows here too |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details |
@@ -101,6 +101,16 @@ Right-click an item for more, such as **Mute** or **Task Manager**, or to hide i
 ![The sound slider, below its icon in the menu bar](images/sound.png)
 
 In Settings you can turn items off, change their order, and choose the screens that have the bar.
+
+### Set a timer
+
+1. Click the date and time, then the stopwatch at the top of the calendar. Or right-click an empty part of the menu bar and choose **Set a timer**.
+2. Choose a length, or type the number of minutes.
+3. Press **Start** or Enter.
+
+The time left shows in the middle of the bar. Click it to pause, add a minute or cancel. When the time is up, the island says so and Windows' alarm sound plays for up to 30 seconds. Click the island to stop it.
+
+There is one timer at a time. It is lost if you close OpalShell or turn off the menu bar.
 
 ### Hide the Windows taskbar
 

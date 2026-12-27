@@ -24,7 +24,8 @@ sealed class BarWindow : IReadable
     readonly FullScreenWatch fullScreen;
     BarRenderer? renderer;
     BarLayout layout = new(0, 0, []);
-    BarButton? app, middle;
+    BarButton? app;
+    IReadOnlyList<BarButton> middle = []; // the status island
     IReadOnlyList<BarButton> right = [];
     Box place; // reserved on the screen
     (Theme? Theme, string Font, Box Place, double Scale, bool Mirrored) drawnFor;
@@ -86,10 +87,10 @@ sealed class BarWindow : IReadable
         if (first) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
 
-    public void Show(BarButton? app, BarButton? middle, IReadOnlyList<BarButton> right)
+    public void Show(BarButton? app, IReadOnlyList<BarButton> middle, IReadOnlyList<BarButton> right)
     {
-        if (closed || app == this.app && middle == this.middle && right.SequenceEqual(this.right)) return;
-        bool others = !right.Select(b => b.Key).SequenceEqual(this.right.Select(b => b.Key)) || app == null != (this.app == null) || middle == null != (this.middle == null);
+        if (closed || app == this.app && middle.SequenceEqual(this.middle) && right.SequenceEqual(this.right)) return;
+        bool others = !right.Select(b => b.Key).SequenceEqual(this.right.Select(b => b.Key)) || app == null != (this.app == null) || !middle.Select(b => b.Key).SequenceEqual(this.middle.Select(b => b.Key));
         (this.app, this.middle, this.right) = (app, middle, right);
         Draw();
         if (others && access != null) ScreenReader.ItemsChanged(access);
@@ -105,7 +106,7 @@ sealed class BarWindow : IReadable
         ShowHint();
     }
 
-    BarButton? Button(string? key) => app?.Key == key ? app : middle?.Key == key ? middle : right.FirstOrDefault(b => b.Key == key);
+    BarButton? Button(string? key) => app?.Key == key ? app : middle.Concat(right).FirstOrDefault(b => b.Key == key);
 
     /// <summary>Shows a button as open, or none.</summary>
     public void Light(string? key)
@@ -127,8 +128,17 @@ sealed class BarWindow : IReadable
         ShowHint();
     }
 
+    /// <summary>Whether the pointer or the keyboard is on a button.</summary>
+    public bool IsOn(string key) => hovered == key || Focused == key;
+
     /// <summary>Where a button is on the screen.</summary>
     public Box OnScreen(string key) => (layout.Find(key) ?? default) is var b ? b with { X = place.X + b.X, Y = place.Y + b.Y } : default;
+
+    /// <summary>The middle of the bar on the screen, for what has no button now.</summary>
+    public Box Middle => place with { X = place.X + place.Width / 2, Width = 0 };
+
+    /// <summary>For a screen reader.</summary>
+    public void Say(string text) { if (access != null) ScreenReader.Say(access, text); }
 
     /// <summary>Shows a Windows menu below the bar.</summary>
     /// <param name="key">The button it belongs to, or null for the pointer.</param>

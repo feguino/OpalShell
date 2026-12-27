@@ -5,7 +5,8 @@ using OpalShell.Platform;
 namespace OpalShell.App;
 
 /// <summary>A month to look at, below the clock.</summary>
-sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, Action notifications)
+/// <param name="timer">Opens the timer, or null if the status island is off.</param>
+sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, Action notifications, Action? timer)
     : PanelWindow(theme, scale, (Side * 7 + 2 * Edge, 346), below, screen, cameFrom)
 {
     const int Side = 40, Edge = 12;
@@ -16,9 +17,15 @@ sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nin
 
     protected override void Fill()
     {
-        AddText(month.Title, 15, Turn(new(Px(Edge + 10), Px(10), Px(180), Px(36))), centred: false);
+        AddText(month.Title, 15, Turn(new(Px(Edge + 10), Px(10), Px(150), Px(36))), centred: false);
         Arrow("back", Words.Of("calendar.previous"), Words.RightToLeft ? "\uE76C" : "\uE76B", Side * 7 + Edge - 76, -1);
         Arrow("on", Words.Of("calendar.next"), Words.RightToLeft ? "\uE76B" : "\uE76C", Side * 7 + Edge - 38, 1);
+        if (timer != null)
+        {
+            Box box = Turn(new(Px(Side * 7 + Edge - 114), Px(10), Px(36), Px(36)));
+            AddText(MenuBar.TimerSymbol, 15, box, face: Visuals.Symbols);
+            AddButton(new("timer", Words.Of("panel.timer"), box, _ => { Close(false); timer(); }));
+        }
         for (int i = 0; i < 7; i++) AddText(month.Weekdays[i], 12, Turn(new(Px(Edge + i * Side), Px(50), Px(Side), Px(24))));
         for (int i = 0; i < month.Days.Count; i++)
         {

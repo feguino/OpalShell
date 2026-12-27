@@ -7,8 +7,9 @@ namespace OpalShell.Platform;
 public static class TextImage
 {
     /// <summary>Smooth text on a transparent background, cut with "…" at the maximum width.</summary>
-    /// <param name="lines">More than one: long text continues on the next line, and lines are centred.</param>
-    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1)
+    /// <param name="lines">More than one: long text continues on the next line.</param>
+    /// <param name="centred">For more than one line. Otherwise they start at the side where reading starts.</param>
+    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1, bool centred = true)
     {
         int fine = face == null ? Fineness(text) : 1;
         (pixelHeight, maxWidth) = (pixelHeight * fine, maxWidth * fine);
@@ -17,7 +18,7 @@ public static class TextImage
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
         try
         {
-            uint format = lines == 1 ? OneLine : 0x2811; // DT_CENTER, DT_WORDBREAK, DT_NOPREFIX, DT_EDITCONTROL (breaks long words, shows whole lines only)
+            uint format = lines == 1 ? OneLine : 0x2810u | (centred ? 0x1u : Words.RightToLeft ? 0x2u : 0); // DT_WORDBREAK, DT_NOPREFIX, DT_EDITCONTROL (breaks long words, shows whole lines only), DT_CENTER, DT_RIGHT
             if (lines > 1) format |= 0x8000; // DT_END_ELLIPSIS
             format |= Reading(text);
             var size = new RECT { Right = maxWidth };

@@ -23,6 +23,14 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
         AddSlider(key, name, Turn(new(Px(Edge + 42), Px(y + 4), Px(Wide - 2 * Edge - 42 - 50), Px(36))), value, set, number);
     }
 
+    /// <summary>A button with its text on a plate.</summary>
+    protected void Press(string key, string text, Box box, Action press, bool main = false, string? name = null)
+    {
+        Add(Compositor.Plate(box, Px(8), main ? Theme.ActiveIndicator with { A = 255 } : Theme.Label with { A = 0x1C }));
+        AddText(text, 13, box, colour: main ? Theme.OnAccent : Theme.Label);
+        AddButton(new(key, name ?? text, box, _ => press()));
+    }
+
     /// <summary>A line, and below it something to go to.</summary>
     protected void Link(int height, string key, string text, Action go)
     {

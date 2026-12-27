@@ -166,7 +166,8 @@ abstract class PanelWindow : IReadable
         return visual;
     }
 
-    ContainerVisual AddPlace()
+    /// <summary>For something that changes on its own.</summary>
+    protected ContainerVisual AddPlace()
     {
         ContainerVisual place = Compositor.CreateContainerVisual();
         Add(place);

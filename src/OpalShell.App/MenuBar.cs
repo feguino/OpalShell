@@ -12,12 +12,12 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", IslandKey = "island", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
     const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth";
     const string Storage = "ms-settings:storagesense", TaskManager = "taskmgr.exe";
     /// <summary>The symbol for music without a cover.</summary>
-    public const string Note = "\uE8D6";
+    public const string Note = "\uE8D6", TimerSymbol = "\uE916", Bell = "\uEA8F";
     const int MostTrayIcons = 12; // on the bar itself
 
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -50,6 +50,8 @@ sealed class MenuBar : IDisposable
     ScreenBrightness? brightness;
     BluetoothStatus? bluetooth;
     MediaStatus? media;
+    NoticeStatus? notices;
+    BarTimer? timer; // from the first time it is opened
     DispatcherQueueTimer? meter;
     SystemInfo? system;
     SystemLoad load;
@@ -181,6 +183,13 @@ sealed class MenuBar : IDisposable
             media = null;
         }
         if (IsOn(BarItem.Island)) media ??= new MediaStatus(small, large, MediaChanged);
+        bool wantsNotices = IsOn(BarItem.Island) && preferences.BarNotices;
+        if (wantsNotices != (notices != null))
+        {
+            if (panel is NoticePanel) ClosePanel();
+            notices?.Dispose();
+            notices = wantsNotices ? new NoticeStatus(NoticeIcons, () => panel is NoticePanel || bars.Any(b => b.IsOn(NoticeKey)), DrawSoon) : null;
+        }
         if (IsOn(BarItem.System) != (meter != null))
         {
             meter?.Stop();
@@ -323,6 +332,31 @@ sealed class MenuBar : IDisposable
         DrawSoon();
     }
 
+    void OpenTimer(BarWindow bar, bool keys)
+    {
+        timer ??= new BarTimer(() => { (panel as TimerPanel)?.Update(); DrawSoon(); }, () => { foreach (BarWindow b in bars) b.Say(Words.Of("bar.timer.over")); });
+        ClosePanel();
+        timer.Quiet();
+        Box at = bar.OnScreen(TimerKey);
+        Open(bar, TimerKey, keys, new TimerPanel(docks.Theme, bar.Scale, at.Width > 0 ? at : bar.Middle, bar.Screen.Area, bar.Before, timer));
+    }
+
+    Choice TimerChoice(BarWindow bar) => new(Words.Of("bar.menu.timer"), TimerSymbol, () => OpenTimer(bar, false));
+
+    /// <summary>For the bar and for the panel. Called on another thread.</summary>
+    (IconImage, IconImage) NoticeIcons(string target)
+    {
+        IconStyle its = style;
+        string? chosen = preferences.ChosenIcon(target);
+        return (icons.Load(target, its, chosen), icons.Load(target, its with { Pixels = its.Pixels * 16 / 9 }, chosen)); // 18 and 32
+    }
+
+    void OpenNotice(Notice notice)
+    {
+        Open(notice.App, notice.Target!);
+        notices?.Remove(notice);
+    }
+
     void MediaChanged()
     {
         (panel as MediaPanel)?.Update();
@@ -439,9 +473,17 @@ sealed class MenuBar : IDisposable
         var right = new List<BarButton>();
         foreach (var (item, on) in preferences.BarItems)
             if (on) right.AddRange(Buttons(item));
-        BarButton? island = null;
+        var island = new List<BarButton>();
+        if (timer?.Current is { } left)
+        {
+            string time = left.Text(BarTimer.Now);
+            island.Add(timer.IsOver ? new(TimerKey, Words.Of("bar.timer.over"), Words.Of("bar.timer.over"), TimerSymbol, Pill: true, Strong: true)
+                : new(TimerKey, Words.Of(left.Paused ? "bar.timer.paused" : "bar.timer", time), time, TimerSymbol, Faint: left.Paused, Numbers: true, Pill: true));
+        }
+        if (notices?.Current is { } notice)
+            island.Add(new(NoticeKey, notice.App == "" ? notice.Text : $"{notice.App}: {notice.Text}", notice.Text, notices.Icon == null ? Bell : "", notices.Icon?.Small, Pill: true));
         if (media?.State is { } playing)
-            island = new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true);
+            island.Add(new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true));
         foreach (BarWindow bar in bars) bar.Show(app, island, right);
     }
 
@@ -459,7 +501,7 @@ sealed class MenuBar : IDisposable
                 if (keyboards.ToList().FindIndex(k => k.Handle == keyboard) is >= 0 and var used) yield return new(KeyboardKey, Words.Of("bar.keyboard", keyboards[used].FullName), keyboardCodes[used]);
                 break;
             case BarItem.System:
-                yield return new(SystemKey, Words.Of("bar.system", load.Processor, load.MemoryPart, SystemDrive, load.DrivePart), SystemText(load.Processor, load.MemoryPart, load.DrivePart), Numbers: true);
+                yield return new(SystemKey, Words.Of("bar.system", load.Processor, load.MemoryPart, SystemDrive, load.DrivePart), SystemText(preferences.SystemParts, load), Numbers: true);
                 break;
             case BarItem.Bluetooth when bluetooth?.State is { Available: true } radio:
                 yield return new(BluetoothKey, Words.Of(radio.On ? "bar.bluetooth.on" : "bar.bluetooth.off"), Symbol: "\uE702", Faint: !radio.On);
@@ -491,8 +533,8 @@ sealed class MenuBar : IDisposable
     static string SystemDrive => SystemInfo.Drive.TrimEnd('\\');
 
     /// <summary>With a wide space before a single digit, so that the text doesn't move at each change.</summary>
-    static string SystemText(int processor, int memory, int drive) => string.Join("   ", new[] { (Words.Of("bar.system.processor"), processor), (Words.Of("bar.system.memory"), memory), (SystemDrive, drive) }
-        .Select(p => $"{p.Item1} {Words.Of("settings.unit.percent", p.Item2.ToString().PadLeft(2, '\u2007'))}"));
+    static string SystemText(SystemParts shown, SystemLoad load) => string.Join("  ", new[] { (SystemParts.Processor, '\uEEA1', load.Processor), (SystemParts.Memory, '\uEEA0', load.MemoryPart), (SystemParts.Drive, '\uEDA2', load.DrivePart) }
+        .Where(p => shown.HasFlag(p.Item1)).Select(p => p.Item2 + Words.Of("settings.unit.percent", p.Item3.ToString().PadLeft(2, '\u2007'))));
 
     IEnumerable<TrayPicture> ShownIcons => trayIcons.Where(i => i.Shown).Take(MostTrayIcons);
     List<TrayPicture> HiddenIcons => trayIcons.Except(ShownIcons).ToList();
@@ -530,6 +572,10 @@ sealed class MenuBar : IDisposable
             panel!.Closed += () => its.Watch(false);
             its.Watch(true);
         }
+        else if (key == TimerKey) OpenTimer(bar, keys);
+        else if (key == NoticeKey && notices?.Current is { } notice)
+            Open(bar, key, keys, NoticePanel.Create(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, notice, notices.Icon?.Large,
+                notice.Target == null ? null : () => OpenNotice(notice), () => notices?.Remove(notice), () => Open(Words.Of("bar.notifications"), Notifications)));
         else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player));
         else if (key == SystemKey)
         {
@@ -537,7 +583,7 @@ sealed class MenuBar : IDisposable
             panel!.Closed += () => Pace(MeterPace);
             Pace(OpenMeterPace);
         }
-        else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications)));
+        else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications), IsOn(BarItem.Island) ? () => OpenTimer(bar, keys) : null));
         else if (key == ArrowKey) Open(bar, key, keys, TrayPanel.Create(docks.Theme, bar.Scale, HiddenIcons, bar.OnScreen(key), bar.Screen.Area, bar.Before, (icon, other, at) => TrayHost.Click(icon, other, false, at)));
     }
 
@@ -652,6 +698,30 @@ sealed class MenuBar : IDisposable
             new(Words.Of(state.Playing ? "panel.media.pause" : "panel.media.play"), state.Playing ? "\uE769" : "\uE768", () => media?.Toggle(), Off: !state.CanToggle),
             new(Words.Of("panel.media.next"), "\uE893", () => media?.Next(), Off: !state.CanNext),
             new(Words.Of("panel.media.previous"), "\uE892", () => media?.Previous(), Off: !state.CanPrevious),
+            Line,
+            TimerChoice(bar),
+        ],
+        TimerKey when timer?.Current is { } its =>
+        [
+            .. timer.IsOver ? new Choice[] { new(Words.Of("panel.timer.done"), "\uE73E", timer.Cancel) } :
+            [
+                new(Words.Of(its.Paused ? "panel.timer.resume" : "panel.media.pause"), its.Paused ? "\uE768" : "\uE769", timer.Toggle),
+                new(Words.Of("panel.timer.more"), "\uE710", timer.AddMinute),
+                Line,
+                new(Words.Of("panel.timer.cancel"), "\uE711", timer.Cancel),
+            ],
+        ],
+        NoticeKey when notices?.Current is { } notice =>
+        [
+            new(Words.Of("panel.notice.open"), "\uE8A7", () => OpenNotice(notice), Off: notice.Target == null),
+            new(Words.Of("panel.notice.dismiss"), "\uE711", () => notices?.Remove(notice)),
+            Line,
+            Page(Words.Of("bar.notifications"), Bell, Notifications),
+            new(Words.Of("bar.menu.notices.off"), "\uED1A", () =>
+            {
+                preferences.SetBarNotices(false);
+                queue.TryEnqueue(() => Log.Guard(Follow));
+            }),
         ],
         NetworkKey =>
         [
@@ -678,10 +748,11 @@ sealed class MenuBar : IDisposable
         ],
         ClockKey =>
         [
+            .. IsOn(BarItem.Island) ? new[] { TimerChoice(bar) } : [],
             Page(Words.Of("bar.notifications"), "\uEA8F", Notifications),
             Page(Words.Of("bar.menu.date"), "\uE713", "ms-settings:dateandtime"),
         ],
-        _ => [Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager)],
+        _ => [.. IsOn(BarItem.Island) ? new[] { TimerChoice(bar) } : [], Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager)],
     };
 
     static BarItem? ItemOf(string? key) => key switch
@@ -727,6 +798,8 @@ sealed class MenuBar : IDisposable
         brightness?.Dispose();
         bluetooth?.Dispose();
         media?.Dispose();
+        timer?.Dispose();
+        notices?.Dispose();
         tray?.Dispose();
         if (sound) worker?.Run(StopSound);
         worker?.Dispose();

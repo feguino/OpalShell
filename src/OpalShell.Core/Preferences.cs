@@ -41,6 +41,10 @@ public sealed class Preferences
     public string BarScreen { get; private set; } = "";
     /// <summary>Every item, from left to right.</summary>
     public IReadOnlyList<(BarItem Item, bool On)> BarItems { get; private set; } = [];
+    /// <summary>What the system information shows. Never none.</summary>
+    public SystemParts SystemParts { get; private set; } = SystemParts.All;
+    /// <summary>The status island shows new notifications.</summary>
+    public bool BarNotices { get; private set; }
     /// <summary>Moves the keyboard to the menu bar. Null for none.</summary>
     public Shortcut? BarShortcut { get; private set; }
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
@@ -81,6 +85,8 @@ public sealed class Preferences
         (Language, Screen, Font) = (settings.Language, settings.Screen, AppFont.Find(settings.Font));
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
+        SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0);
+        (SystemParts, BarNotices) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices);
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
         LauncherLook = new LauncherLook(settings.LauncherColumns, settings.LauncherRowSpace, settings.LauncherNames).Limited();
         Shortcut? Read(string text)
@@ -258,6 +264,21 @@ public sealed class Preferences
     {
         BarItems = items;
         Save(s => s with { BarItems = Core.BarItems.Write(items) });
+    }
+
+    /// <summary>Turning off the last part turns off the whole item. That part is there again when the item is.</summary>
+    public void SetSystemPart(SystemParts part, bool on)
+    {
+        SystemParts parts = on ? SystemParts | part : SystemParts & ~part;
+        if (parts == SystemParts.None) { SetBarItems(Core.BarItems.Set(BarItems, BarItem.System, false)); return; }
+        SystemParts = parts;
+        Save(s => s with { BarProcessor = parts.HasFlag(SystemParts.Processor), BarMemory = parts.HasFlag(SystemParts.Memory), BarDrive = parts.HasFlag(SystemParts.Drive) });
+    }
+
+    public void SetBarNotices(bool on)
+    {
+        BarNotices = on;
+        Save(s => s with { BarNotices = on });
     }
 
     public void SetBarShortcut(Shortcut? shortcut)

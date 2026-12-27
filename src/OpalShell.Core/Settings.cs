@@ -64,6 +64,12 @@ public sealed record Settings
     public string BarScreen { get; set; } = "main";
     /// <summary>What the menu bar shows, from left to right. Read it with BarItems.From.</summary>
     public IReadOnlyList<BarChoice?>? BarItems { get; init; }
+    /// <summary>What the bar's system information shows. If none of them is on, it shows them all.</summary>
+    public bool BarProcessor { get; set; } = true;
+    public bool BarMemory { get; set; } = true;
+    public bool BarDrive { get; set; } = true;
+    /// <summary>Show new notifications in the status island.</summary>
+    public bool BarNotices { get; set; } = true;
     /// <summary>Moves the keyboard to the menu bar while there is one. Empty for none.</summary>
     public string BarShortcut { get; set; } = "Ctrl+Alt+B";
     /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>
