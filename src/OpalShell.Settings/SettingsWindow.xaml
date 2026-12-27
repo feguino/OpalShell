@@ -502,6 +502,23 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word update.title}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <Button x:Name="UpdateButton" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Click="UpdateClicked" />
+                                        <Button x:Name="UpdatePageButton" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Content="{local:Word update.page}" Click="UpdatePageClicked" />
+                                        <TextBlock x:Name="UpdateText" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="UpdateBox" AutomationProperties.Name="{local:Word update.daily}" AutomationProperties.HelpText="{Binding ElementName=UpdateNote, Path=Text}" Checked="UpdateBoxChanged" Unchecked="UpdateBoxChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word update.daily}" />
+                                            <TextBlock x:Name="UpdateNote" Style="{StaticResource Note}" Text="{local:Word update.daily.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
                             <TextBlock Style="{StaticResource Heading}" Text="{local:Word about.licences}" />
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>

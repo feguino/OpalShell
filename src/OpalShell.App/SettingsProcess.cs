@@ -15,18 +15,22 @@ static class SettingsProcess
     /// <summary>Goes with Argument, to start at the part about the menu bar.</summary>
     public const string MenuBarArgument = "--menu-bar";
 
-    public static void Open(string dataFolder, bool menuBar = false)
+    /// <summary>Goes with Argument, to start by looking for a new version.</summary>
+    public const string UpdateArgument = "--update";
+
+    public static void Open(string dataFolder, string? at = null)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!);
         foreach (string a in new[] { Argument, "--data", dataFolder }) start.ArgumentList.Add(a);
-        if (menuBar) start.ArgumentList.Add(MenuBarArgument);
+        if (at != null) start.ArgumentList.Add(at);
         Process.Start(start)?.Dispose();
     }
 
     /// <summary>Shows the window until it is closed.</summary>
+    /// <param name="args">Of the program.</param>
     [MethodImpl(MethodImplOptions.NoInlining)] // or WPF would be loaded into the Dock along with the caller
-    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar) =>
-        SettingsWindow.Run(preferences, languages, packs, menuBar, () => Tell(DockWindow.SettingsChanged, 0, 0),
+    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, string[] args) =>
+        SettingsWindow.Run(preferences, languages, packs, args.Contains(MenuBarArgument), args.Contains(UpdateArgument), () => Tell(DockWindow.SettingsChanged, 0, 0),
             (measure, value) => Tell(DockWindow.TryOut, (nint)measure, (nint)Math.Round(value * 1000)), () => Tell(WM_CLOSE, 0, 0), Log.Write);
 
     static void Tell(uint message, nint w, nint l)

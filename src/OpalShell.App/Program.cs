@@ -50,7 +50,7 @@ static class Program
 
             if (settings)
             {
-                SettingsProcess.Run(preferences, languages, packs, args.Contains(SettingsProcess.MenuBarArgument));
+                SettingsProcess.Run(preferences, languages, packs, args);
                 return 0;
             }
 

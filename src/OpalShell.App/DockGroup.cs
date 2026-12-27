@@ -21,6 +21,7 @@ sealed class DockGroup : IDisposable
     readonly Dictionary<int, (nint Hwnd, Shortcut? Shortcut)> shortcuts = []; // registered now
     MenuBar? menuBar; // only while it is turned on
     AppLauncher? launcher; // only while there is a way to open it
+    UpdateCheck? updates; // only while the user wants it
     nint listening; // the dock that hears of titles and attention, or 0
     readonly HashSet<nint> attention = []; // windows that asked for it
     bool refreshing, refreshAgain, updating, disposed;
@@ -95,6 +96,7 @@ sealed class DockGroup : IDisposable
         ListenForBadges();
         HideTaskbar();
         FollowLauncher();
+        FollowUpdates();
         if (menuBar == null && preferences.MenuBar) queue.TryEnqueue(DispatcherQueuePriority.Low, FollowMenuBar); // the Dock is drawn first
         else FollowMenuBar();
     }
@@ -118,8 +120,20 @@ sealed class DockGroup : IDisposable
     }
 
     /// <summary>Opens the Settings window.</summary>
-    /// <param name="menuBar">At the part about the menu bar.</param>
-    public void OpenSettings(bool menuBar = false) => SettingsProcess.Open(preferences.Folder, menuBar);
+    /// <param name="at">Where it starts: one of the arguments of SettingsProcess.</param>
+    public void OpenSettings(string? at = null) => SettingsProcess.Open(preferences.Folder, at);
+
+    // ---------- new versions ----------
+
+    /// <summary>A newer OpalShell than this one, or null.</summary>
+    public Version? NewVersion => updates?.Found;
+
+    void FollowUpdates()
+    {
+        if (preferences.LookForUpdates) { updates ??= new UpdateCheck(); return; }
+        updates?.Dispose();
+        updates = null;
+    }
 
     // ---------- Windows taskbar ----------
 
@@ -342,6 +356,7 @@ sealed class DockGroup : IDisposable
         watcher.Dispose();
         taskbar.Dispose();
         launcher?.Dispose();
+        updates?.Dispose();
         Log.Guard(() => menuBar?.Dispose());
         SettingsProcess.Close();
         foreach (DockWindow dock in docks) dock.Close();

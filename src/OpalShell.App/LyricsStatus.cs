@@ -30,7 +30,7 @@ sealed class LyricsStatus : IDisposable
     public LyricsStatus(Action changed)
     {
         this.changed = changed;
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("lyrics-client/1.0");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(Updates.Client); // the service asks for a name and an address
         ask = queue.CreateTimer();
         ask.Interval = TimeSpan.FromSeconds(2); // nothing is sent for tracks that are skipped
         ask.IsRepeating = false;

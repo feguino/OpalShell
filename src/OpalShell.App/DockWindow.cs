@@ -855,6 +855,7 @@ sealed class DockWindow : IDisposable, IReadable
         bool startup = Startup.Enabled;
         AppendMenuW(menu, startup ? 8u : 0, 3, Words.Of("menu.startup")); // 8: ticked
         AppendMenuW(menu, 0x800, 0, "");
+        if (docks.NewVersion is { } version) AppendMenuW(menu, 0, 24, Words.Of("menu.update", version));
         AppendMenuW(menu, 0, 11, Words.Of("menu.settings"));
         AppendMenuW(menu, 0, 1, Words.Of("menu.quit"));
         GetCursorPos(out POINT at);
@@ -896,6 +897,7 @@ sealed class DockWindow : IDisposable, IReadable
         if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, Words.Of("dialog.folder")));
         if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException(Words.Of("error.link")));
         if (chosen == 16) Add(() => PinTarget.RecycleBin);
+        if (chosen == 24) docks.OpenSettings(SettingsProcess.UpdateArgument);
         if (chosen == 20) Add(() => PinTarget.Launcher);
         bool packChosen = chosen == 8 || chosen is >= FirstPack and < FirstTheme;
         if (packChosen)

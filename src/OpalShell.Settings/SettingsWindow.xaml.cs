@@ -38,7 +38,7 @@ public sealed partial class SettingsWindow : Window
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
+    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
         (this.preferences, this.languages, this.packs, language, this.changed, this.tryOut, this.quit, this.log) = (preferences, languages, packs, preferences.Language, changed, tryOut, quit, log);
         InitializeComponent();
@@ -67,19 +67,21 @@ public sealed partial class SettingsWindow : Window
         SystemParameters.StaticPropertyChanged += (_, e) => { if (e.PropertyName == nameof(SystemParameters.HighContrast)) Look.Use(this.preferences.Theme); };
         Turn();
         ShowCurrent();
-        Pages.SelectedItem = menuBar ? BarTab : GeneralTab;
+        Pages.SelectedItem = menuBar ? BarTab : update ? AboutTab : GeneralTab;
+        if (update) Loaded += async (_, _) => await LookForUpdate();
         Activated += (_, _) => Try(Reload, tell: false); // the Dock's own menu may have changed something
     }
 
     /// <summary>Shows the window and returns when it is closed. Needs an STA thread.</summary>
     /// <param name="menuBar">Start at the part about the menu bar.</param>
+    /// <param name="update">Start by looking for a new version.</param>
     /// <param name="changed">Called after each change is saved.</param>
     /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
     /// <param name="quit">Closes the Dock, which then closes this window.</param>
-    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
+    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, changed, tryOut, quit, log));
+        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, update, changed, tryOut, quit, log));
     }
 
     /// <summary>Keeps the title in view on a screen that is lower than the main one.</summary>
@@ -122,6 +124,7 @@ public sealed partial class SettingsWindow : Window
         int chosen = Math.Max(LicenceBox.SelectedIndex, 0);
         LicenceBox.ItemsSource = Licences.List(Path.Combine(AppContext.BaseDirectory, "licences")); // again each time, as a name follows the language
         LicenceBox.SelectedIndex = chosen;
+        ShowUpdate();
     }
 
     void LicenceChosen(object sender, SelectionChangedEventArgs e)
@@ -300,6 +303,7 @@ public sealed partial class SettingsWindow : Window
             ShowFont();
             BlurBox.IsChecked = preferences.Theme.Blur;
             MatchBox.IsChecked = preferences.MatchWindows;
+            UpdateBox.IsChecked = preferences.LookForUpdates;
             string pack = packs.InUse(preferences.IconPack);
             List<IconPackEntry> iconChoices = [new("", Words.Of("menu.icons.own")), .. packs.List()];
             IconsBox.ItemsSource = iconChoices;

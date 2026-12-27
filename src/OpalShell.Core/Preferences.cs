@@ -37,6 +37,8 @@ public sealed class Preferences
     public Shortcut? Shortcut { get; private set; }
     public Shortcut? LauncherShortcut { get; private set; }
     public bool MenuBar { get; private set; }
+    /// <summary>OpalShell asks once a day whether there is a newer one.</summary>
+    public bool LookForUpdates { get; private set; }
     /// <summary>For Screen.Pick.</summary>
     public string BarScreen { get; private set; } = "";
     /// <summary>Every item, from left to right.</summary>
@@ -90,6 +92,7 @@ public sealed class Preferences
         (Language, Screen, Font) = (settings.Language, settings.Screen, AppFont.Find(settings.Font));
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
+        LookForUpdates = settings.LookForUpdates;
         SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0);
         (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -278,6 +281,12 @@ public sealed class Preferences
         if (parts == SystemParts.None) { SetBarItems(Core.BarItems.Set(BarItems, BarItem.System, false)); return; }
         SystemParts = parts;
         Save(s => s with { BarProcessor = parts.HasFlag(SystemParts.Processor), BarMemory = parts.HasFlag(SystemParts.Memory), BarDrive = parts.HasFlag(SystemParts.Drive) });
+    }
+
+    public void SetLookForUpdates(bool on)
+    {
+        LookForUpdates = on;
+        Save(s => s with { LookForUpdates = on });
     }
 
     public void SetBarNotices(bool on)

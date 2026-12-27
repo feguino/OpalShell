@@ -911,7 +911,8 @@ sealed class MenuBar : IDisposable
             preferences.SetBarItems(BarItems.Set(preferences.BarItems, item, false));
             queue.TryEnqueue(() => Log.Guard(Follow));
         }));
-        all.Add(new(Words.Of("bar.menu.settings"), "\uE713", () => docks.OpenSettings(menuBar: true)));
+        all.Add(new(Words.Of("bar.menu.settings"), "\uE713", () => docks.OpenSettings(SettingsProcess.MenuBarArgument)));
+        if (key == null && docks.NewVersion is { } version) all.Add(new(Words.Of("menu.update", version), "\uE896", () => docks.OpenSettings(SettingsProcess.UpdateArgument)));
         if (key == null) all.Add(new(Words.Of("bar.menu.off"), "\uE7E8", () =>
         {
             preferences.SetMenuBar(false);

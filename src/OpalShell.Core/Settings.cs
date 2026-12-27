@@ -14,6 +14,7 @@ namespace OpalShell.Core;
 [JsonSerializable(typeof(Profile))]
 [JsonSerializable(typeof(IconPack))]
 [JsonSerializable(typeof(LyricsAnswer))]
+[JsonSerializable(typeof(ReleaseAnswer))]
 [JsonSerializable(typeof(Dictionary<string, AppUse.Use?>), TypeInfoPropertyName = "Uses")]
 [JsonSerializable(typeof(Dictionary<string, string[]?>), TypeInfoPropertyName = "IconMap")]
 [JsonSerializable(typeof(Dictionary<string, string>), TypeInfoPropertyName = "Texts")]
@@ -59,6 +60,8 @@ public sealed record Settings
     public int LauncherRowSpace { get; set; } = new LauncherLook().RowSpace;
     /// <summary>Show the names of pinned apps in the launcher.</summary>
     public bool LauncherNames { get; set; } = true;
+    /// <summary>Ask GitHub once a day whether there is a newer OpalShell.</summary>
+    public bool LookForUpdates { get; set; } = true;
     /// <summary>Show a menu bar at the top of the screen.</summary>
     public bool MenuBar { get; set; }
     /// <summary>"main", "all" or the ID of one screen.</summary>
