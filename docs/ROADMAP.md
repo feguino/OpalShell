@@ -70,7 +70,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original. OpalShell keeps its own copy of the image.
 - [x] **Build the Settings window.** Theme, Match Windows, icons, previews and startup in one place. The Dock shows each change at once.
 - [x] **Add sizes and motion to Settings.** Sliders for icon size, spacing, magnification and animation time, showing changes while you drag. They apply on top of any theme.
-- [x] **Choose the font and the background.** Inter, DM Sans or Windows' own font. Sliders for the transparency of the Dock and the menu bar, and a switch for the blur.
+- [x] **Choose the font and the background.** Inter, DM Sans, Windows' own font or any other on the PC. Sliders for the transparency of the Dock and the menu bar, and a switch for the blur.
 - [x] **Sharpen apps' own icons.** Smooth edges, centred and equal in size, on the Dock and in the launcher.
 - [x] **Arrange Settings in pages.** A sidebar with General, Appearance, Dock, Menu bar and App launcher, and pictures of the themes. Everything in the right-click menu can also be done there, so an app's own menu is short.
 - [x] **Add the Onyx theme.** Dark glass for the Dock and the menu bar, after MacDock's main theme.

@@ -189,13 +189,16 @@ public sealed partial class SettingsWindow : Window
     static readonly FontFamily windowsFont = new("Segoe UI Variable Text, Segoe UI");
 
     static FontFamily Family(AppFont font) => font.Family == null ? windowsFont
+        : font.IsInstalled ? new($"{font.Family.Replace(",", ",,")}, {windowsFont.Source}")
         : new(new Uri(Path.Combine(AppContext.BaseDirectory, "fonts") + Path.DirectorySeparatorChar), $"./#{font.Family}, {windowsFont.Source}"); // the second one is for letters it doesn't have
 
     void ShowFont()
     {
-        List<FontEntry> fonts = AppFont.All.Select(f => new FontEntry(f, Family(f))).ToList();
+        AppFont font = preferences.Font;
+        if (font.IsInstalled && !TextFont.Exists(font.Family!)) font = AppFont.Find(AppFont.Default); // as the Dock does
+        List<FontEntry> fonts = AppFont.All.Concat(font.IsInstalled ? [font] : []).Select(f => new FontEntry(f, Family(f))).ToList();
         FontBox.ItemsSource = fonts;
-        FontBox.SelectedIndex = fonts.FindIndex(f => f.Font == preferences.Font);
+        FontBox.SelectedIndex = fonts.FindIndex(f => f.Font == font);
         FontFamily = fonts[FontBox.SelectedIndex].Family;
     }
 
@@ -203,6 +206,11 @@ public sealed partial class SettingsWindow : Window
     {
         if (FontBox.SelectedItem is FontEntry chosen) Change(() => preferences.SetFont(chosen.Font));
     }
+
+    void OtherFontClicked(object sender, RoutedEventArgs e) => Try(() =>
+    {
+        if (FontWindow.Choose(this, preferences.Font.Family) is { } family) Change(() => preferences.SetFont(AppFont.Installed(family)));
+    });
 
     // ---------- everything else ----------
 

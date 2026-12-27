@@ -90,6 +90,17 @@ public sealed class LookTests : IDisposable
         Assert.Equal("DM Sans", Open().Font.Name);
         Assert.Null(AppFont.Find("system").Family);
         Assert.Equal(AppFont.Default, AppFont.Find("gone").Id);
+        Assert.Equal(AppFont.Default, AppFont.Find("installed: ").Id);
+        Assert.DoesNotContain(AppFont.All, f => f.IsInstalled);
+    }
+
+    [Fact]
+    public void One_of_the_PCs_own_fonts_is_kept_by_name()
+    {
+        Open().SetFont(AppFont.Installed("Comic Sans MS"));
+        AppFont font = Open().Font;
+        Assert.Equal(("Comic Sans MS", true), (font.Name, font.IsInstalled));
+        Assert.Equal(AppFont.Installed("Comic Sans MS"), font);
     }
 
     [Fact]

@@ -302,6 +302,7 @@
                             <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                                 <StackPanel>
                                     <DockPanel Style="{StaticResource Row}">
+                                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{local:Word settings.font.other}" Click="OtherFontClicked" />
                                         <ComboBox x:Name="FontBox" DockPanel.Dock="Right" MinWidth="180" AutomationProperties.LabeledBy="{Binding ElementName=FontLabel}" SelectionChanged="FontChosen">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>

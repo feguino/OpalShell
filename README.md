@@ -38,7 +38,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, with dark versions for dark themes. **Icons** in the right-click menu or in Settings switches to another icon pack, or to apps' own icons
 - Make your own icon pack with **Icons > New icon pack...**: a folder of images, no code. The [guide](docs/ICON-PACKS.md) explains how
 - **Settings...** in either menu opens a window with all these options in pages, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
-- Choose the font: Inter, DM Sans or Windows' own. Make the background of the Dock and the menu bar more or less transparent, with or without blur. Both are under **Appearance** in Settings
+- Choose the font: Inter, DM Sans, Windows' own, or any other on your PC with **Other font...**. Make the background of the Dock and the menu bar more or less transparent, with or without blur. Both are under **Appearance** in Settings
 - Export your pinned apps and theme as a profile, and import one
 
 ## The menu bar

@@ -293,7 +293,7 @@ sealed class DockGroup : IDisposable
     /// <summary>For everything drawn from now on.</summary>
     public static void UseFont(AppFont font)
     {
-        if (!TextFont.Use(font, Path.Combine(AppContext.BaseDirectory, "fonts"))) Log.Write($"the font {font.Id} can't be used");
+        if (!TextFont.Use(font, Path.Combine(AppContext.BaseDirectory, "fonts"))) Log.Write($"the font {font.Id} isn't there");
     }
 
     /// <summary>Uses the chosen language. Its file is read again even if it is the current one, for those who are writing it.</summary>
