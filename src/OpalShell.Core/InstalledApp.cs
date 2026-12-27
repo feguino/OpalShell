@@ -2,7 +2,9 @@ namespace OpalShell.Core;
 
 /// <summary>An app the user can open. Target is written like a pin.</summary>
 /// <param name="Program">The program it starts, if that is certain. See StartLink.</param>
-public sealed record InstalledApp(string Target, string Name, string? Program = null)
+/// <param name="File">Where it is on the disk, or null for a Store app.</param>
+/// <param name="Elevates">Whether Windows can run it as administrator.</param>
+public sealed record InstalledApp(string Target, string Name, string? Program = null, string? File = null, bool Elevates = false)
 {
     // What installers also put in the Start menu.
     static readonly string[] documents = [".chm", ".doc", ".docx", ".hlp", ".htm", ".html", ".ini", ".log", ".md", ".mht", ".pdf", ".rtf", ".txt", ".url", ".xml", ".xps"];

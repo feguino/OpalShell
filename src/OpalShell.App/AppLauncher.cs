@@ -53,6 +53,17 @@ sealed class AppLauncher : IDisposable
             docks.Open(app);
             worker.Run(use.Add(app.Target, Today));
         };
+        window.AdministratorChosen += app =>
+        {
+            window?.Close(false);
+            docks.OpenAsAdministrator(app);
+            worker.Run(use.Add(app.Target, Today));
+        };
+        window.FolderChosen += app =>
+        {
+            window?.Close(false);
+            docks.ShowInFolder(app);
+        };
         window.PinChosen += docks.SetPin;
         window.PinsChanged += preferences.SetLauncherPins;
         window.Pushed += button =>

@@ -48,6 +48,9 @@ sealed class LauncherWindow : IReadable
     bool closed;
 
     public event Action<InstalledApp>? Chosen;
+    public event Action<InstalledApp>? AdministratorChosen;
+    /// <summary>To be shown where it is on the disk.</summary>
+    public event Action<InstalledApp>? FolderChosen;
     /// <summary>To be pinned, or unpinned.</summary>
     public event Action<InstalledApp, bool>? PinChosen;
     public event Action<LauncherPins>? PinsChanged;
@@ -468,13 +471,13 @@ sealed class LauncherWindow : IReadable
     {
         if (index < 0 || index >= items.Count || pressed != null || moving) return;
         EndNaming(true);
-        const int open = 1, pin = 2, rename = 3, ungroup = 4, newFolder = 5, takeOut = 6, keep = 7, firstFolder = 100;
+        const int open = 1, pin = 2, rename = 3, ungroup = 4, newFolder = 5, takeOut = 6, keep = 7, administrator = 8, location = 9, firstFolder = 100;
         LauncherItem item = items[index]; // the list can change while the menu is open
         Select(index, false);
         GetCursorPos(out POINT at);
         if (keys && Bounds(index) is var b) at = new POINT { X = b.X + b.Width / 2, Y = b.Y + b.Height / 2 };
         nint menu = CreatePopupMenu();
-        AppendMenuW(menu, 0, open, Words.Of("launcher.menu.open"));
+        AppendMenuW(menu, 0, open, Words.Of(item.App == null ? "launcher.menu.open" : "launcher.menu.run"));
         bool pinned = item.App != null && isPinned(item.App);
         bool kept = pins.Has(item.Target);
         List<LauncherPin> others = [];
@@ -485,6 +488,9 @@ sealed class LauncherWindow : IReadable
         }
         else
         {
+            if (item.App.Elevates) AppendMenuW(menu, 0, administrator, Words.Of("launcher.menu.administrator"));
+            if (item.App.File != null) AppendMenuW(menu, 0, location, Words.Of("launcher.menu.location"));
+            AppendMenuW(menu, 0x800, 0, ""); // separator
             AppendMenuW(menu, 0, pin, Words.Of(pinned ? "menu.unpin" : "menu.pin"));
             AppendMenuW(menu, 0, keep, Words.Of(kept ? "launcher.menu.unpin" : "launcher.menu.pin"));
             if (pins.FolderOf(item.Target) != null) AppendMenuW(menu, 0, takeOut, Words.Of("launcher.menu.takeOut"));
@@ -506,6 +512,8 @@ sealed class LauncherWindow : IReadable
         {
             case open when item.Folder != null: OpenFolder(item.Folder); break;
             case open: Chosen?.Invoke(item.App!); break;
+            case administrator: AdministratorChosen?.Invoke(item.App!); break;
+            case location: FolderChosen?.Invoke(item.App!); break;
             case pin:
                 PinChosen?.Invoke(item.App!, !pinned);
                 Say(Words.Of(pinned ? "launcher.said.unpinnedDock" : "launcher.said.pinnedDock"));

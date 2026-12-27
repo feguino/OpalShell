@@ -210,6 +210,10 @@ sealed class DockGroup : IDisposable
 
     public void Open(InstalledApp app) => Run(app.Name, () => Platform.Launcher.Open(app.Target));
 
+    public void OpenAsAdministrator(InstalledApp app) => Run(app.Name, () => Platform.Launcher.RunAsAdministrator(app.Target));
+
+    public void ShowInFolder(InstalledApp app) => Run(app.Name, () => Platform.Launcher.ShowInFolder(app.File!));
+
     /// <summary>Does something slow in the background, and tells the user if it fails.</summary>
     public void Run(string what, Action action)
     {

@@ -44,6 +44,12 @@ public sealed record Theme
     public double AnimationMs { get; set; } = 180;
     public IReadOnlyList<Argb> Tint { get; set; } = [Argb.Parse("#A61B2036")];
     public IReadOnlyList<Argb> Border { get; set; } = [Argb.Parse("#B08FD8FF")];
+    /// <summary>The tint and border change colour from top to bottom instead of from left to right.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Vertical { get; set; }
+    /// <summary>The menu bar's own colours, from top to bottom. Without them it has the label's background.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarTint { get; set; }
+    /// <summary>The line below the menu bar. Without it, that is like the Dock's border.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarBorder { get; set; }
     public Argb Indicator { get; set; } = Argb.Parse("#C0FFFFFF");
     public Argb ActiveIndicator { get; set; } = Argb.Parse("#FFA8E6FF");
     public Argb Separator { get; set; } = Argb.Parse("#40FFFFFF");
@@ -59,7 +65,7 @@ public sealed record Theme
     /// <summary>The same sizes in the colours of a Windows contrast theme, with nothing see-through.</summary>
     public Theme WithContrast(Argb back, Argb text, Argb highlight) => this with
     {
-        Tint = [back], Border = [text], Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
+        Tint = [back], Border = [text], BarTint = null, BarBorder = null, Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
         Badge = text, BadgeText = back,
     };
 
@@ -97,5 +103,7 @@ public sealed record Theme
         AnimationMs = Limit(AnimationMs, Adjustable.AnimationMs),
         Tint = Tint is { Count: > 0 and <= 16 } ? Tint : new Theme().Tint,
         Border = Border is { Count: > 0 and <= 16 } ? Border : new Theme().Border,
+        BarTint = BarTint is { Count: > 0 and <= 16 } ? BarTint : null,
+        BarBorder = BarBorder is { Count: > 0 and <= 16 } ? BarBorder : null,
     };
 }

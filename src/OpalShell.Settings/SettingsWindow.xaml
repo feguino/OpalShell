@@ -2,20 +2,59 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:OpalShell.SettingsUI"
-        Title="{local:Word settings.title}" Width="480" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen">
+        Title="{local:Word settings.title}" Width="800" Height="640" MinWidth="600" MinHeight="400" WindowStartupLocation="CenterScreen">
     <Window.Resources>
-        <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="18" />
+        <Style x:Key="Focus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="2" RadiusX="7" RadiusY="7" StrokeThickness="2" Stroke="{DynamicResource TextFillColorPrimaryBrush}" SnapsToDevicePixels="True" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PageHeading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,20,0,8" />
+            <Setter Property="Margin" Value="26,18,24,8" />
             <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,22,0,8" />
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
         </Style>
         <Style x:Key="Note" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
+        <Style x:Key="Below" TargetType="TextBlock" BasedOn="{StaticResource Note}">
+            <Setter Property="Margin" Value="2,8,2,0" />
+        </Style>
+
+        <!-- A group of rows, with a line between them. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        </Style>
+        <Style x:Key="Line" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="14,0" />
+            <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+        </Style>
+        <Style x:Key="Row" TargetType="FrameworkElement">
+            <Setter Property="Margin" Value="14,10" />
+        </Style>
+
         <Style TargetType="Label">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="ContentTemplate">
                 <Setter.Value>
                     <DataTemplate>
@@ -24,110 +63,379 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- A switch at the end of its row. Still a check box, also for screen readers. -->
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Padding" Value="14,11" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <DockPanel>
+                                <Border x:Name="Track" DockPanel.Dock="Right" Width="38" Height="22" Margin="16,0,0,0" CornerRadius="11" BorderThickness="1" VerticalAlignment="Center"
+                                        Background="{DynamicResource ControlAltFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+                                    <Ellipse x:Name="Knob" Width="14" Height="14" Margin="3,0" HorizontalAlignment="Left" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Border>
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource ControlAltFillColorTertiaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The sidebar. -->
+        <Style x:Key="Page" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Back" Background="Transparent" CornerRadius="8" Padding="8,7">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Tile" TargetType="Border">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+        <Style x:Key="Symbol" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Text" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style x:Key="PageName" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+        </Style>
+
+        <!-- One theme: a small Dock and menu bar in its colours. -->
+        <Style x:Key="ThemeTile" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <StackPanel Margin="4">
+                            <Border x:Name="Ring" CornerRadius="11" BorderThickness="2" BorderBrush="Transparent" Padding="2">
+                                <ContentPresenter />
+                            </Border>
+                            <TextBlock x:Name="Named" Text="{Binding Name}" Margin="0,4,0,0" MaxWidth="132" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="Named" Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="ThemePicture">
+            <Border Width="128" Height="76" CornerRadius="8">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#4B3F8F" Offset="0" />
+                        <GradientStop Color="#B0628F" Offset="0.5" />
+                        <GradientStop Color="#2E8C96" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <Border Height="9" VerticalAlignment="Top" CornerRadius="8,8,0,0" Background="{Binding Bar}" />
+                    <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,6" Padding="5" CornerRadius="6" BorderThickness="1" Background="{Binding Dock}" BorderBrush="{Binding Edge}">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="12" Height="12" CornerRadius="3" Margin="1.5,0" Background="#4C9BE8" />
+                            <Border Width="12" Height="12" CornerRadius="3" Margin="1.5,0" Background="#F2B544" />
+                            <Border Width="12" Height="12" CornerRadius="3" Margin="1.5,0" Background="#E8707E" />
+                            <Border Width="12" Height="12" CornerRadius="3" Margin="1.5,0" Background="#5DBB7B" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="SideBySide">
+            <WrapPanel />
+        </ItemsPanelTemplate>
     </Window.Resources>
-    <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="24,0,24,24">
-        <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.appearance}" />
-        <DockPanel Margin="0,0,0,8">
-            <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}" SelectionChanged="LanguageChosen" />
-            <Label x:Name="LanguageLabel" Content="{local:Word settings.language}" Target="{Binding ElementName=LanguageBox}" Padding="0" VerticalAlignment="Center" />
-        </DockPanel>
-        <DockPanel Margin="0,0,0,8">
-            <ComboBox x:Name="ThemeBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}" SelectionChanged="ThemeChosen" />
-            <Label x:Name="ThemeLabel" Content="{local:Word settings.theme}" Target="{Binding ElementName=ThemeBox}" Padding="0" VerticalAlignment="Center" />
-        </DockPanel>
-        <CheckBox x:Name="MatchBox" AutomationProperties.Name="{local:Word settings.match}" Checked="MatchChanged" Unchecked="MatchChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.match}" />
-                <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.match.note}" />
-            </StackPanel>
-        </CheckBox>
-        <DockPanel Margin="0,8,0,4">
-            <ComboBox x:Name="IconsBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=IconsLabel}" SelectionChanged="IconsChosen" />
-            <Label x:Name="IconsLabel" Content="{local:Word settings.icons}" Target="{Binding ElementName=IconsBox}" Padding="0" VerticalAlignment="Center" />
-        </DockPanel>
-        <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.icons.note}" />
-        <WrapPanel Margin="0,8,0,0">
-            <Button Content="{local:Word menu.icons.new}" Margin="0,0,8,0" Click="NewPackClicked" />
-            <Button Content="{local:Word menu.icons.folder}" Click="IconFolderClicked" />
-        </WrapPanel>
 
-        <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.size}" />
-        <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.size.note}" Margin="0,0,0,8" />
-        <StackPanel x:Name="Sliders" Grid.IsSharedSizeScope="True" />
-        <Button x:Name="ResetButton" Content="{local:Word settings.size.reset}" Margin="0,8,0,0" Click="ResetClicked" />
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="212" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.behaviour}" />
-        <DockPanel Margin="0,0,0,8">
-            <ComboBox x:Name="PositionBox" DockPanel.Dock="Right" MinWidth="180" AutomationProperties.LabeledBy="{Binding ElementName=PositionLabel}" SelectionChanged="PositionChosen" />
-            <Label x:Name="PositionLabel" Content="{local:Word settings.position}" Target="{Binding ElementName=PositionBox}" Padding="0" VerticalAlignment="Center" />
-        </DockPanel>
-        <DockPanel x:Name="ScreenRow" Margin="0,0,0,8">
-            <ComboBox x:Name="ScreenBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=ScreenLabel}" SelectionChanged="ScreenChosen" />
-            <Label x:Name="ScreenLabel" Content="{local:Word settings.screen}" Target="{Binding ElementName=ScreenBox}" Padding="0" VerticalAlignment="Center" />
-        </DockPanel>
-        <CheckBox x:Name="HideBox" AutomationProperties.Name="{local:Word settings.hide}" Checked="HideChanged" Unchecked="HideChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.hide}" />
-                <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.hide.note}" />
-            </StackPanel>
-        </CheckBox>
-        <CheckBox x:Name="TaskbarBox" AutomationProperties.Name="{local:Word settings.taskbar}" AutomationProperties.HelpText="{Binding ElementName=TaskbarNote, Path=Text}" Checked="TaskbarChanged" Unchecked="TaskbarChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.taskbar}" />
-                <TextBlock x:Name="TaskbarNote" Style="{StaticResource Note}" Text="{local:Word settings.taskbar.note}" />
-            </StackPanel>
-        </CheckBox>
-        <DockPanel Margin="0,8,0,0">
-            <TextBox x:Name="ShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=ShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
-            <Label x:Name="ShortcutLabel" Content="{local:Word settings.shortcut}" Target="{Binding ElementName=ShortcutBox}" Padding="0" VerticalAlignment="Center" />
-        </DockPanel>
-        <TextBlock x:Name="ShortcutNote" Style="{StaticResource Note}" Margin="0,4,0,8" AutomationProperties.LiveSetting="Polite" />
-        <DockPanel>
-            <TextBox x:Name="LauncherBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=LauncherLabel}" AutomationProperties.HelpText="{Binding ElementName=LauncherNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
-            <Label x:Name="LauncherLabel" Content="{local:Word settings.launcher}" Target="{Binding ElementName=LauncherBox}" Padding="0" VerticalAlignment="Center" />
-        </DockPanel>
-        <TextBlock x:Name="LauncherNote" Style="{StaticResource Note}" Margin="0,4,0,8" AutomationProperties.LiveSetting="Polite" />
-        <CheckBox x:Name="PreviewsBox" AutomationProperties.Name="{local:Word settings.previews}" Checked="PreviewsChanged" Unchecked="PreviewsChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.previews}" />
-                <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.previews.note}" />
-            </StackPanel>
-        </CheckBox>
-        <CheckBox x:Name="BadgesBox" AutomationProperties.Name="{local:Word settings.badges}" Checked="BadgesChanged" Unchecked="BadgesChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.badges}" />
-                <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.badges.note}" />
-            </StackPanel>
-        </CheckBox>
-        <CheckBox x:Name="StartupBox" AutomationProperties.Name="{local:Word settings.startup}" Checked="StartupChanged" Unchecked="StartupChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.startup}" />
-                <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.startup.note}" />
-            </StackPanel>
-        </CheckBox>
+        <ListBox x:Name="Pages" Margin="12,14" Padding="0" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource Page}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 AutomationProperties.Name="{local:Word settings.title}" SelectionChanged="PageChosen">
+            <ListBoxItem x:Name="GeneralTab" AutomationProperties.Name="{local:Word settings.general}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#6B7280"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE713;" /></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word settings.general}" />
+                </DockPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="AppearanceTab" AutomationProperties.Name="{local:Word settings.appearance}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#B8488F"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE790;" /></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word settings.appearance}" />
+                </DockPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="DockTab" AutomationProperties.Name="{local:Word settings.dock}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#2F6FDE"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE90E;" /></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word settings.dock}" />
+                </DockPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="BarTab" AutomationProperties.Name="{local:Word settings.bar}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#17807F"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE90E;" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><ScaleTransform ScaleY="-1" /></TextBlock.RenderTransform></TextBlock></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word settings.bar}" />
+                </DockPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="LauncherTab" AutomationProperties.Name="{local:Word menu.add.launcher}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#7A55C8"><TextBlock Style="{StaticResource Symbol}" Tag="&#xECA5;" /></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word menu.add.launcher}" />
+                </DockPanel>
+            </ListBoxItem>
+        </ListBox>
 
-        <TextBlock x:Name="BarHeading" Style="{StaticResource Heading}" Text="{local:Word settings.bar}" />
-        <CheckBox x:Name="BarBox" AutomationProperties.Name="{local:Word settings.bar.show}" AutomationProperties.HelpText="{Binding ElementName=BarNote, Path=Text}" Checked="BarChanged" Unchecked="BarChanged">
-            <StackPanel>
-                <TextBlock TextWrapping="Wrap" Text="{local:Word settings.bar.show}" />
-                <TextBlock x:Name="BarNote" Style="{StaticResource Note}" Text="{local:Word settings.bar.show.note}" />
-            </StackPanel>
-        </CheckBox>
-        <StackPanel x:Name="BarOptions">
-            <DockPanel x:Name="BarScreenRow" Margin="0,8,0,0">
-                <ComboBox x:Name="BarScreenBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=BarScreenLabel}" SelectionChanged="BarScreenChosen" />
-                <Label x:Name="BarScreenLabel" Content="{local:Word settings.bar.screen}" Target="{Binding ElementName=BarScreenBox}" Padding="0" VerticalAlignment="Center" />
-            </DockPanel>
-            <TextBlock Text="{local:Word settings.bar.items}" Margin="0,16,0,4" />
-            <StackPanel x:Name="BarItemList" />
-            <TextBlock x:Name="BarItemsNote" Style="{StaticResource Note}" Margin="0,4,0,12" Text="{local:Word settings.bar.items.note}" />
+        <Border Grid.Column="1" BorderThickness="1,0,0,0" Background="{DynamicResource LayerFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <DockPanel>
-                <TextBox x:Name="BarShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=BarShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=BarShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
-                <Label x:Name="BarShortcutLabel" Content="{local:Word settings.bar.shortcut}" Target="{Binding ElementName=BarShortcutBox}" Padding="0" VerticalAlignment="Center" />
+                <TextBlock x:Name="PageTitle" DockPanel.Dock="Top" Style="{StaticResource PageHeading}" />
+                <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <Grid Margin="24,0,24,24" MaxWidth="680">
+
+                        <StackPanel x:Name="GeneralPage">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}" SelectionChanged="LanguageChosen" />
+                                        <Label x:Name="LanguageLabel" Content="{local:Word settings.language}" Target="{Binding ElementName=LanguageBox}" />
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="StartupBox" AutomationProperties.Name="{local:Word settings.startup}" Checked="StartupChanged" Unchecked="StartupChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.startup}" />
+                                            <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.startup.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word menu.profile}" />
+                            <Border Style="{StaticResource Card}">
+                                <WrapPanel Style="{StaticResource Row}">
+                                    <Button Content="{local:Word menu.profile.export}" Margin="0,0,8,0" Click="ExportClicked" />
+                                    <Button Content="{local:Word menu.profile.import}" Click="ImportClicked" />
+                                </WrapPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Below}" Text="{local:Word settings.profile.note}" />
+                            <Button Content="{local:Word menu.quit}" Margin="0,24,0,0" Click="QuitClicked" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="AppearancePage">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <StackPanel Margin="14,12,14,10">
+                                        <Label x:Name="ThemeLabel" Content="{local:Word settings.theme}" Target="{Binding ElementName=ThemeBox}" Margin="0,0,0,8" />
+                                        <ListBox x:Name="ThemeBox" Margin="-6,0,0,0" Padding="0" BorderThickness="0" Background="Transparent" ItemsPanel="{StaticResource SideBySide}" ItemTemplate="{StaticResource ThemePicture}" ItemContainerStyle="{StaticResource ThemeTile}"
+                                                 AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}" SelectionChanged="ThemeChosen">
+                                            <ListBox.Template>
+                                                <ControlTemplate TargetType="ListBox">
+                                                    <ItemsPresenter /> <!-- no scrolling of its own, which would swallow the wheel -->
+                                                </ControlTemplate>
+                                            </ListBox.Template>
+                                        </ListBox>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="MatchBox" AutomationProperties.Name="{local:Word settings.match}" Checked="MatchChanged" Unchecked="MatchChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.match}" />
+                                            <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.match.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <ComboBox x:Name="IconsBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=IconsLabel}" SelectionChanged="IconsChosen" />
+                                        <Label x:Name="IconsLabel" Content="{local:Word settings.icons}" Target="{Binding ElementName=IconsBox}" />
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <WrapPanel Style="{StaticResource Row}">
+                                        <Button Content="{local:Word menu.icons.new}" Margin="0,0,8,0" Click="NewPackClicked" />
+                                        <Button Content="{local:Word menu.icons.folder}" Click="IconFolderClicked" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Below}" Text="{local:Word settings.icons.note}" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="DockPage">
+                            <TextBlock Style="{StaticResource Heading}" Margin="2,4,0,8" Text="{local:Word settings.size}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <StackPanel x:Name="Sliders" Margin="14,8" Grid.IsSharedSizeScope="True" />
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="{local:Word settings.size.reset}" Margin="12,0,0,0" Click="ResetClicked" />
+                                        <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="{local:Word settings.size.note}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.behaviour}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <ComboBox x:Name="PositionBox" DockPanel.Dock="Right" MinWidth="180" AutomationProperties.LabeledBy="{Binding ElementName=PositionLabel}" SelectionChanged="PositionChosen" />
+                                        <Label x:Name="PositionLabel" Content="{local:Word settings.position}" Target="{Binding ElementName=PositionBox}" />
+                                    </DockPanel>
+                                    <StackPanel x:Name="ScreenRow">
+                                        <Border Style="{StaticResource Line}" />
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <ComboBox x:Name="ScreenBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=ScreenLabel}" SelectionChanged="ScreenChosen" />
+                                            <Label x:Name="ScreenLabel" Content="{local:Word settings.screen}" Target="{Binding ElementName=ScreenBox}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="HideBox" AutomationProperties.Name="{local:Word settings.hide}" Checked="HideChanged" Unchecked="HideChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.hide}" />
+                                            <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.hide.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="PreviewsBox" AutomationProperties.Name="{local:Word settings.previews}" Checked="PreviewsChanged" Unchecked="PreviewsChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.previews}" />
+                                            <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.previews.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="BadgesBox" AutomationProperties.Name="{local:Word settings.badges}" Checked="BadgesChanged" Unchecked="BadgesChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.badges}" />
+                                            <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.badges.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="TaskbarBox" AutomationProperties.Name="{local:Word settings.taskbar}" AutomationProperties.HelpText="{Binding ElementName=TaskbarNote, Path=Text}" Checked="TaskbarChanged" Unchecked="TaskbarChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.taskbar}" />
+                                            <TextBlock x:Name="TaskbarNote" Style="{StaticResource Note}" Text="{local:Word settings.taskbar.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word menu.add}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <CheckBox x:Name="BinBox" Content="{local:Word menu.add.bin}" Checked="BinChanged" Unchecked="BinChanged" />
+                                    <Border Style="{StaticResource Line}" />
+                                    <WrapPanel Style="{StaticResource Row}">
+                                        <Button Content="{local:Word menu.add.file}" Margin="0,0,8,0" Click="AddFileClicked" />
+                                        <Button Content="{local:Word menu.add.folder}" Margin="0,0,8,0" Click="AddFolderClicked" />
+                                        <Button Content="{local:Word menu.add.link}" Click="AddLinkClicked" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                                <DockPanel Style="{StaticResource Row}">
+                                    <TextBox x:Name="ShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=ShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                                    <Label x:Name="ShortcutLabel" Content="{local:Word settings.shortcut}" Target="{Binding ElementName=ShortcutBox}" />
+                                </DockPanel>
+                            </Border>
+                            <TextBlock x:Name="ShortcutNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="BarPage">
+                            <Border Style="{StaticResource Card}">
+                                <CheckBox x:Name="BarBox" AutomationProperties.Name="{local:Word settings.bar.show}" AutomationProperties.HelpText="{Binding ElementName=BarNote, Path=Text}" Checked="BarChanged" Unchecked="BarChanged">
+                                    <StackPanel>
+                                        <TextBlock TextWrapping="Wrap" Text="{local:Word settings.bar.show}" />
+                                        <TextBlock x:Name="BarNote" Style="{StaticResource Note}" Text="{local:Word settings.bar.show.note}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+                            <StackPanel x:Name="BarOptions">
+                                <Border x:Name="BarScreenRow" Style="{StaticResource Card}" Margin="0,16,0,0">
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <ComboBox x:Name="BarScreenBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=BarScreenLabel}" SelectionChanged="BarScreenChosen" />
+                                        <Label x:Name="BarScreenLabel" Content="{local:Word settings.bar.screen}" Target="{Binding ElementName=BarScreenBox}" />
+                                    </DockPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.bar.items}" />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel x:Name="BarItemList" />
+                                </Border>
+                                <TextBlock x:Name="BarItemsNote" Style="{StaticResource Below}" Text="{local:Word settings.bar.items.note}" />
+                                <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <TextBox x:Name="BarShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=BarShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=BarShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                                        <Label x:Name="BarShortcutLabel" Content="{local:Word settings.bar.shortcut}" Target="{Binding ElementName=BarShortcutBox}" />
+                                    </DockPanel>
+                                </Border>
+                                <TextBlock x:Name="BarShortcutNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="LauncherPage">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <CheckBox x:Name="LauncherButtonBox" Content="{local:Word settings.launcher.button}" Checked="LauncherButtonChanged" Unchecked="LauncherButtonChanged" />
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <TextBox x:Name="LauncherBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=LauncherLabel}" AutomationProperties.HelpText="{Binding ElementName=LauncherNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                                        <Label x:Name="LauncherLabel" Content="{local:Word settings.launcher}" Target="{Binding ElementName=LauncherBox}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="LauncherNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
             </DockPanel>
-            <TextBlock x:Name="BarShortcutNote" Style="{StaticResource Note}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
-    </StackPanel>
-    </ScrollViewer>
+        </Border>
+    </Grid>
 </Window>

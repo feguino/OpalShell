@@ -4,10 +4,10 @@ An icon pack is a folder of images that OpalShell shows instead of apps' own ico
 
 ## Quick start
 
-1. Right-click the Dock and choose **Icons > New icon pack...**. The same button is in Settings. A new folder opens, with a `pack.json` and a list of names for the apps on your Dock.
+1. Open Settings and choose **New icon pack...** under **Appearance**. A new folder opens, with a `pack.json` and a list of names for the apps on your Dock.
 2. Put your images in that folder, named after their apps: `chrome.png`, `calculator.png`.
 3. Open `pack.json` in Notepad and give the pack a name.
-4. Right-click the Dock, choose **Icons**, then your pack.
+4. Open Settings and choose your pack under **Appearance**.
 
 After changing an image, choose the pack again to see it. An app without an image keeps its own icon.
 

@@ -70,7 +70,7 @@ abstract class PanelWindow : IReadable
         root.Clip = Compositor.Rounded(root.Size, radius);
         target.Root = root;
         Compositor.Backdrop(root, theme.LabelBackground);
-        root.Children.InsertAtTop(Compositor.Ring(root.Size, radius, MathF.Max(1, (float)scale), Compositor.Gradient(theme.Border)));
+        root.Children.InsertAtTop(Compositor.Ring(root.Size, radius, MathF.Max(1, (float)scale), Compositor.Gradient(theme.Border, theme.Vertical)));
         root.Children.InsertAtTop(marks = Compositor.CreateContainerVisual());
         root.Children.InsertAtTop(content = Compositor.CreateContainerVisual());
         hint = new HintWindow(hwnd);

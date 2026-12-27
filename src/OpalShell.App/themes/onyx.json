@@ -1,0 +1,21 @@
+{
+  "name": "Onyx",
+  "iconSize": 48,
+  "spacing": 8,
+  "padding": 8,
+  "bottomMargin": 8,
+  "cornerRadius": 16,
+  "magnification": 1.75,
+  "magnificationRange": 2.6,
+  "animationMs": 180,
+  "vertical": true,
+  "tint": [ "#627C8189", "#4C3F4652" ],
+  "border": [ "#60FFFFFF", "#1CFFFFFF" ],
+  "barTint": [ "#B828303E", "#B028303E" ],
+  "barBorder": [ "#18FFFFFF" ],
+  "indicator": "#DCFFFFFF",
+  "activeIndicator": "#FFFFFFFF",
+  "separator": "#5AFFFFFF",
+  "label": "#F0FFFFFF",
+  "labelBackground": "#D01C1C20"
+}

@@ -46,7 +46,7 @@ sealed class LauncherRenderer : IDisposable
         target.Root = root;
         compositor.Backdrop(root, theme.LabelBackground);
         float stroke = MathF.Max(1, scale);
-        root.Children.InsertAtTop(compositor.Ring(root.Size, radius, stroke, compositor.Gradient(theme.Border)));
+        root.Children.InsertAtTop(compositor.Ring(root.Size, radius, stroke, compositor.Gradient(theme.Border, theme.Vertical)));
 
         Box view = layout.View;
         var window = compositor.CreateContainerVisual(); // shows only the lines in view

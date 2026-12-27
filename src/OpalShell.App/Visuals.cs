@@ -105,9 +105,11 @@ static class Visuals
     }
 
     /// <summary>What is behind the window, blurred, under the theme's colour.</summary>
-    public static void Backdrop(this Compositor compositor, ContainerVisual root, Argb colour)
+    public static void Backdrop(this Compositor compositor, ContainerVisual root, Argb colour) => compositor.Backdrop(root, compositor.Paint(colour));
+
+    public static void Backdrop(this Compositor compositor, ContainerVisual root, CompositionBrush tint)
     {
-        foreach (CompositionBrush brush in new CompositionBrush[] { compositor.CreateHostBackdropBrush(), compositor.Paint(colour) })
+        foreach (CompositionBrush brush in new[] { compositor.CreateHostBackdropBrush(), tint })
         {
             var layer = compositor.CreateSpriteVisual();
             layer.Brush = brush;

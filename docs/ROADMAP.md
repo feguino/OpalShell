@@ -70,6 +70,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Choose an icon for one app.** Use any image for a single Dock item, and be able to go back to the original. OpalShell keeps its own copy of the image.
 - [x] **Build the Settings window.** Theme, Match Windows, icons, previews and startup in one place. The Dock shows each change at once.
 - [x] **Add sizes and motion to Settings.** Sliders for icon size, spacing, magnification and animation time, showing changes while you drag. They apply on top of any theme.
+- [x] **Arrange Settings in pages.** A sidebar with General, Appearance, Dock, Menu bar and App launcher, and pictures of the themes. Everything in the right-click menu can also be done there, so an app's own menu is short.
+- [x] **Add the Onyx theme.** Dark glass for the Dock and the menu bar, after MacDock's main theme.
 - [x] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. The damaged file is kept aside.
 
 ## Phase 4: Languages
@@ -111,6 +113,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Search as you type.** Forgives small typing mistakes and puts frequently used apps first. Also finds apps by initials ("vsc") and program name ("regedit"). Searches stay on the PC.
 - [x] **Show a grid of apps.** Scroll with the wheel, move with the arrow keys, using the current theme. Screen readers can use it too.
 - [x] **Pin from the launcher.** Drag an app to the Dock, or right-click it to pin or unpin it. An app that was pinned another way, such as from its program file, is recognised.
+- [x] **Run as administrator and open the file location.** In an app's right-click menu, when Windows offers them for that app.
+- [ ] **Try Run as administrator.** Accept and refuse Windows' question, for a desktop app and a Store app such as Terminal.
 - [x] **Group apps in folders.** Drag one app onto another to make a folder, then name it, or use **Add to folder** in the right-click menu. Search still finds the apps in them.
 - [x] **Pin apps in the launcher.** It opens with the user's own apps and folders, in any order, and a button at the top right shows all apps. These pins are separate from the Dock's.
 - [x] **Add account and power shortcuts.** The user's picture and name, OpalShell's settings, the user folder, and a power menu that offers only what the PC supports.
@@ -127,6 +131,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly. A click opens Windows' quick settings.
 - [ ] **Try the battery and Wi-Fi icons.** On a laptop: the PC used so far has no battery and a cable.
 - [x] **Show tray icons.** The icons other programs put beside the Windows clock, with the ones Windows hides behind an arrow. This depends on undocumented Windows behaviour, so it has a thread of its own and can fail without affecting the rest.
+- [x] **Switch the keyboard language.** Shows the one in use and changes it with a click. Windows has no event for a change, so the bar looks again when the windows it already watches change, and once a minute.
 - [x] **Choose what appears.** Turn each item on or off and change the order.
 - [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness met their targets, and startup did after the next task. The results are in the [plan](PLAN.md#menu-bar).
 - [x] **Start faster.** The published Dock shows after 0.32 s, 37% before MacDock's, with the launcher and menu bar on. The target was 30%. What slowed it is in the [plan](PLAN.md#startup).

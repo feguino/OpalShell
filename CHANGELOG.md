@@ -30,6 +30,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Hide the Windows taskbar, off by default. It comes back when OpalShell closes, crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` brings it back by hand.
 - App launcher: all your installed apps in one panel, opened from a Dock button (**Add to Dock > App launcher**) or a shortcut chosen in Settings. Off until you add one of them. Its icons are loaded by a second `OpalShell.exe` that runs for a few seconds, which saves about 36 MB of memory.
 - Search in the launcher as you type. It forgives small typing mistakes and puts the apps you open often first.
+- Right-click an app in the launcher to run it, run it as administrator, or open its file location.
 - Pin from the launcher: drag an app to the Dock, or right-click it to pin or unpin it.
 - Pinned apps in the launcher, in your own order. It opens with them, and **All apps** shows the rest. Folders are among the pinned apps.
 - Your picture and name, settings, user folder and a power menu at the bottom of the launcher.
@@ -37,11 +38,13 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.
 - Menu bar, off by default: a thin bar at the top that other windows keep clear of. It shows the active app with its window commands, tray icons, network, sound, battery, and the date and time.
 - Each menu bar item can be turned off or moved, and the bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
+- Keyboard language in the menu bar: shows the one in use, and a click changes it. It appears when you have more than one.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.
 - Click the network, sound or battery for Windows' quick settings. Turn the wheel over the sound to change the volume.
 - What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.
-- Two themes, Opal and Pearl, that switch at once, and support for your own themes.
+- Three themes, Opal, Pearl and Onyx, that switch at once, and support for your own themes. Onyx is dark glass, after MacDock's main theme.
+- Themes can give the menu bar its own colours, and run their colours from top to bottom.
 - Match Windows: the theme can follow Windows' light and dark mode.
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, drawn for OpalShell. With dark themes, nine of them have a dark version.
 - Icon packs: choose one under **Icons** in the right-click menu or in Settings, or use apps' own icons. **New icon pack...** makes a folder with instructions for a pack of your own.
@@ -49,7 +52,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - The settings file has a backup, used by itself if the file is damaged.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
 - Live window previews, with switching and closing. They can be turned off.
-- Settings window, opened from the right-click menu or by starting OpalShell again.
+- Settings window with a sidebar: General, Appearance, Dock, Menu bar and App launcher. Open it from the right-click menu or by starting OpalShell again.
+- An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the menu of the Dock's empty parts.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
 - Spanish and French, besides English. OpalShell follows Windows' language, and **Language** in the right-click menu or in Settings changes it at once.
 - Your own translations: a language is one text file, and anything missing from it appears in English.

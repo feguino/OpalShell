@@ -7,6 +7,9 @@ Parts of OpalShell are adapted from [MacDock](https://github.com/gadgetcue/MacDo
 | OpalShell file | Adapted from |
 |---|---|
 | `src/OpalShell.Platform/AppWindows.cs` (which windows count as apps) | `mac-dock/MacDock.cs`, `EnumerateRunningWindows` |
+| `src/OpalShell.App/themes/onyx.json` (colours and sizes) | `mac-dock/MacDock.cs`, `DrawDock`, and `mac-dock/TopBar.cs`, `DrawBar` |
+
+The Settings window's arrangement, a sidebar beside groups of rows, follows MacDock's. Its code is OpalShell's own.
 
 MacDock's licence:
 

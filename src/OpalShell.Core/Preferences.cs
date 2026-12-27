@@ -52,6 +52,8 @@ public sealed class Preferences
     /// <summary>Full paths, without variables.</summary>
     public IReadOnlyList<string> Pins { get; private set; } = [];
     public IReadOnlyList<ThemeEntry> Themes => themes.List();
+    /// <summary>One of them, without using it. Null if it can't be read.</summary>
+    public Theme? LoadTheme(string id) => themes.TryLoad(id);
     /// <summary>Where the settings, themes and icons are kept.</summary>
     public string Folder { get; }
     string IconFolder => Path.Combine(Folder, "chosen-icons");

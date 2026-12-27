@@ -17,7 +17,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
 - **Hide the Windows taskbar**, in the right-click menu, leaves the Dock on its own (off by default). See [below](#the-windows-taskbar)
 - Drag to reorder. Drag a running app across the separator to pin it
-- Right-click an app to pin or unpin it, or to go to one of its windows
+- Right-click an app to pin or unpin it, choose its icon, or go to one of its windows. For the options of the Dock itself, right-click a gap between icons or the line beside them, or open **Settings...**. Below, "the right-click menu" means that one
 - Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
 - Works with screen readers and with Windows' contrast themes
 - In English, Spanish and French. It follows Windows' language, or choose one under **Language** in the right-click menu. The translations have not been checked by a fluent speaker yet
@@ -27,17 +27,17 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied
 - **Add to Dock > Recycle Bin** shows whether the bin is empty. Click to open it, drop files on it to move them there, or right-click to empty it (Windows asks before emptying)
 - Drop files on the middle of an app's icon to open them with it. Drop apps, files, folders or web links between icons to pin them there
-- **Add to Dock > App launcher** adds a button that opens the launcher, with the apps you have pinned there and **All apps** at the top right. Or set a shortcut for it in Settings. Type to search: small typing mistakes are forgiven, initials work ("vsc" for Visual Studio Code), and apps you open often come first. Arrow keys and Enter, or a click, open one. Drag an app to the Dock to pin it, or right-click it to pin or unpin it
+- **Add to Dock > App launcher** adds a button that opens the launcher, with the apps you have pinned there and **All apps** at the top right. Or set a shortcut for it in Settings. Type to search: small typing mistakes are forgiven, initials work ("vsc" for Visual Studio Code), and apps you open often come first. Arrow keys and Enter, or a click, open one. Drag an app to the Dock to pin it, or right-click it to pin or unpin it, run it as administrator, or open its file location
 - The launcher has its own pins: right-click an app and choose **Pin to launcher**. Drag them into any order, or use Ctrl+Left and Ctrl+Right. Until something is pinned, it opens with all apps
 - At the bottom of the launcher: your account, OpalShell's settings, your user folder, and a menu to lock, sign out, sleep, hibernate, restart or shut down. Tab goes there from the apps
 - Group pinned apps in folders in the launcher: drag one app onto the middle of another, or right-click it and choose **Add to folder**, then type a name. Click the name of an open folder, or press F2, to change it. Right-click an app to take it out, or a folder to ungroup it
 - Pins keep working when an update moves an app to a new version folder
 - App names above the icon under the pointer
-- Two themes, Opal (dark) and Pearl (light). Right-click and choose **Theme** to switch at once
+- Three themes: Opal (dark), Pearl (light) and Onyx (dark glass, after MacDock's main theme). Choose one in Settings, or with **Theme** in the right-click menu, to switch at once
 - **Theme > Match Windows** follows Windows' light and dark mode, using the last light and last dark theme you chose
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, with dark versions for dark themes. **Icons** in the right-click menu or in Settings switches to another icon pack, or to apps' own icons
 - Make your own icon pack with **Icons > New icon pack...**: a folder of images, no code. The [guide](docs/ICON-PACKS.md) explains how
-- **Settings...** in the right-click menu opens a window with these options, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
+- **Settings...** in either menu opens a window with all these options in five pages, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
 - Export your pinned apps and theme as a profile, and import one
 
 ## The menu bar
@@ -46,6 +46,7 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 
 - **Active app:** click its name to maximise, minimise or close its window, or move it to the next screen
 - **Tray icons:** the icons other programs put beside the Windows clock. The ones Windows hides are behind the arrow. Windows' own settings decide which are which: right-click the arrow to choose
+- **Keyboard language:** shows the one you are typing in, such as EN. Click to change it. It appears when you have added more than one to Windows, and can't change it for a program that runs as administrator
 - **Network, sound and battery:** click one for Windows' quick settings. Turn the wheel over the sound to change the volume. The battery shows only on PCs that have one
 - **Date and time:** written as in your region. Click for a calendar, with a button for notifications
 - In Settings, turn items off, change their order, and choose the main screen, another one, or all of them
@@ -77,8 +78,8 @@ To close it, right-click the dock and choose **Quit OpalShell**, or run `OpalShe
 Restart OpalShell after changing `settings.json` by hand. If the file can't be read, for example after a typing mistake, OpalShell goes back to the last good version, `settings.backup.json`, and keeps yours as `settings.json.bad`. To start over with the defaults, quit OpalShell and delete `settings.json`.
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use the path of a program, file or folder, a web address, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
-- **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell.
-- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. It appears in the **Theme** menu. After an edit, choose it again to see the change.
+- **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. Turn it off before deleting OpalShell. It is also in Settings.
+- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. `barTint` and `barBorder` are optional colours for the menu bar, and `vertical` runs colours from top to bottom, as in `onyx.json`. It appears in the **Theme** menu. After an edit, choose it again to see the change.
 - **Languages:** add or change one with a text file in `%APPDATA%\OpalShell\languages`. The [translation guide](docs/TRANSLATING.md) explains how.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
 - **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `zoom.png` for `Zoom.exe`. It is used with every icon pack. For a whole set that you can switch to, make an [icon pack](docs/ICON-PACKS.md).

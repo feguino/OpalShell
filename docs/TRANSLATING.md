@@ -49,7 +49,7 @@ If you speak one of these, please read it through and tell us what sounds wrong.
 - Use the words Windows uses in your language, for example for "pin", "window" and "minimise".
 - Keep menu items short, and say what happens when you choose them.
 - Write naturally instead of word for word.
-- Don't translate names: OpalShell, Dock, Opal, Pearl and Windows.
+- Don't translate names: OpalShell, Dock, Opal, Pearl, Onyx and Windows.
 - Choose a formal or informal tone and keep it throughout. Spanish uses "tú" and French uses "vous".
 - Where a text comes in two forms, for one and for several, the second one has to suit every other number. "Open windows: {1}" always works.
 - If you use machine translation, have a fluent speaker check every line.

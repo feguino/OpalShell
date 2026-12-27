@@ -8,6 +8,8 @@ public static class ShellProgram
     static readonly PropertyKey LinkTarget = new() { Format = new("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), Id = 2 };      // System.Link.TargetParsingPath
     static readonly PropertyKey LinkArguments = new() { Format = new("436F2667-14E2-4FEB-B30A-146C53B5B674"), Id = 100 }; // System.Link.Arguments
 
+    static readonly PropertyKey AppHost = new() { Format = new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 14 };      // System.AppUserModel.HostEnvironment: 1 for a Store app without a desktop program
+
     /// <summary>The program a desktop app's Start menu entry or shortcut file starts, or null for any other target. Slow: call it from ShellWorker.</summary>
     public static string? Of(string target)
     {
@@ -29,6 +31,10 @@ public static class ShellProgram
     internal static (string? Opens, string? Arguments) Link(object item) =>
         item is IShellItem2 link ? (Text(link, LinkTarget), Text(link, LinkArguments)) : default;
 
+    /// <summary>Whether Windows offers "Run as administrator" for a Start menu entry: not for apps made only for the Store, nor for parts of Explorer.</summary>
+    internal static bool Elevates(object item, string? opens) =>
+        opens?.StartsWith("::", StringComparison.Ordinal) != true && !(item is IShellItem2 link && link.GetUInt32(AppHost, out uint host) == 0 && host == 1);
+
     static string? Text(IShellItem2 item, in PropertyKey key)
     {
         nint text = 0;
@@ -38,7 +44,7 @@ public static class ShellProgram
 
     [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PropertyKey { public Guid Format; public uint Id; }
 
-    // Only GetString is used; the others hold its place in the interface.
+    // Only the last two are used; the others hold their place in the interface.
     [ComImport, Guid("7E9FB0D3-919F-4307-AB2E-9B1860310C93"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IShellItem2
     {
@@ -57,6 +63,7 @@ public static class ShellProgram
         void GetFileTime();
         void GetInt32();
         [PreserveSig] int GetString(in PropertyKey key, out nint text);
+        [PreserveSig] int GetUInt32(in PropertyKey key, out uint value);
     }
 
     [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHCreateItemFromParsingName(string path, nint context, in Guid iid, out IShellItem2? item);

@@ -1,9 +1,11 @@
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using OpalShell.Core;
 using OpalShell.Platform;
@@ -26,18 +28,22 @@ public sealed partial class SettingsWindow : Window
     string language; // the choice that is in use
     readonly Action changed;
     readonly Action<Adjustable, double> tryOut;
+    readonly Action quit;
     readonly Action<string> log;
     readonly List<(Adjustable Adjustable, Slider Slider, Action Show)> sliders = [];
     readonly Dictionary<Adjustable, double> unsaved = [];
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
-        (this.preferences, this.languages, this.packs, language, this.changed, this.tryOut, this.log) = (preferences, languages, packs, preferences.Language, changed, tryOut, log);
+        (this.preferences, this.languages, this.packs, language, this.changed, this.tryOut, this.quit, this.log) = (preferences, languages, packs, preferences.Language, changed, tryOut, quit, log);
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height; // scrolls if the screen is too small
-        Loaded += (_, _) => FitScreen();
+        Loaded += (_, _) =>
+        {
+            FitScreen();
+            (Pages.SelectedItem as UIElement)?.Focus();
+        };
         AddSlider(Adjustable.IconSize, "settings.size.icon", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
         AddSlider(Adjustable.Spacing, "settings.size.spacing", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
         AddSlider(Adjustable.Magnification, "settings.size.magnification", 0.05, v => v == 1 ? Words.Of("off") : Words.Of("settings.unit.percent", $"{v * 100:0}"));
@@ -47,11 +53,7 @@ public sealed partial class SettingsWindow : Window
         SourceInitialized += (_, _) => WindowMark.Set(new WindowInteropHelper(this).Handle, Mark);
         Turn();
         ShowCurrent();
-        if (menuBar) Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
-        {
-            BarBox.Focus();
-            Page.ScrollToVerticalOffset(Page.VerticalOffset + BarHeading.TranslatePoint(default, Page).Y - 8);
-        });
+        Pages.SelectedItem = menuBar ? BarTab : GeneralTab;
         Activated += (_, _) => Try(Reload, tell: false); // the Dock's own menu may have changed something
     }
 
@@ -59,10 +61,11 @@ public sealed partial class SettingsWindow : Window
     /// <param name="menuBar">Start at the part about the menu bar.</param>
     /// <param name="changed">Called after each change is saved.</param>
     /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
-    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action<string> log)
+    /// <param name="quit">Closes the Dock, which then closes this window.</param>
+    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, changed, tryOut, log));
+        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, changed, tryOut, quit, log));
     }
 
     /// <summary>Keeps the title in view on a screen that is lower than the main one.</summary>
@@ -70,10 +73,21 @@ public sealed partial class SettingsWindow : Window
     {
         Native.GetWindowRect(new WindowInteropHelper(this).Handle, out RECT at);
         if (Screens.List().FirstOrDefault(s => s.Area.Contains((at.Left + at.Right) / 2, (at.Top + at.Bottom) / 2)) is not { } screen) return;
-        double scale = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY, room = screen.Work.Height / scale;
-        MaxHeight = room;
-        UpdateLayout();
-        Top = screen.Work.Y / scale + Math.Max(0, (room - ActualHeight) / 2);
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleY, room = screen.Work.Height / scale;
+        Height = Math.Min(Height, room);
+        Top = screen.Work.Y / scale + (room - Height) / 2;
+    }
+
+    // ---------- pages ----------
+
+    void PageChosen(object sender, SelectionChangedEventArgs e)
+    {
+        foreach (var (tab, page) in new[] { (GeneralTab, GeneralPage), (AppearanceTab, AppearancePage), (DockTab, DockPage), (BarTab, BarPage), (LauncherTab, LauncherPage) })
+        {
+            page.Visibility = tab.IsSelected ? Visibility.Visible : Visibility.Collapsed;
+            if (tab.IsSelected) PageTitle.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding { Source = tab, Path = new(AutomationProperties.NameProperty) });
+        }
+        Scroller.ScrollToTop();
     }
 
     // ---------- sliders ----------
@@ -169,9 +183,7 @@ public sealed partial class SettingsWindow : Window
             List<LanguageEntry> choices = [new("", Words.Of("language.windows")), .. languages.List()];
             LanguageBox.ItemsSource = choices;
             LanguageBox.SelectedIndex = choices.FindIndex(l => l.Id.Equals(preferences.Language, StringComparison.OrdinalIgnoreCase));
-            IReadOnlyList<ThemeEntry> themes = preferences.Themes;
-            ThemeBox.ItemsSource = themes;
-            ThemeBox.SelectedIndex = themes.ToList().FindIndex(t => t.Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase));
+            ShowThemes();
             MatchBox.IsChecked = preferences.MatchWindows;
             string pack = packs.InUse(preferences.IconPack);
             List<IconPackEntry> iconChoices = [new("", Words.Of("menu.icons.own")), .. packs.List()];
@@ -189,12 +201,52 @@ public sealed partial class SettingsWindow : Window
             TaskbarBox.IsChecked = preferences.HideTaskbar;
             PreviewsBox.IsChecked = preferences.Previews;
             BadgesBox.IsChecked = preferences.Badges;
+            BinBox.IsChecked = preferences.Pins.Any(PinTarget.IsBin);
+            LauncherButtonBox.IsChecked = preferences.Pins.Any(PinTarget.IsLauncher);
             StartupBox.IsChecked = Startup.Enabled;
             foreach (var (measure, slider, _) in sliders) slider.Value = preferences.Theme.Get(measure);
             ResetButton.IsEnabled = preferences.Adjustments.Any;
         }
         finally { showing = false; }
     }
+
+    // ---------- themes ----------
+
+    /// <summary>A theme in the list, with the colours for its picture.</summary>
+    sealed record ThemeTile(string Id, string Name, string Look)
+    {
+        public Brush? Dock { get; init; }
+        public Brush? Edge { get; init; }
+        public Brush? Bar { get; init; }
+        public override string ToString() => Name; // what a screen reader says
+        public bool Equals(ThemeTile? other) => other != null && (Id, Name, Look) == (other.Id, other.Name, other.Look);
+        public override int GetHashCode() => Id.GetHashCode();
+    }
+
+    void ShowThemes()
+    {
+        List<ThemeTile> tiles = preferences.Themes.Select(t => preferences.LoadTheme(t.Id) is { } theme ? new ThemeTile(t.Id, t.Name, theme.ToJson())
+        {
+            Dock = Colours(theme.Tint, theme.Vertical), Edge = Colours(theme.Border, theme.Vertical), Bar = Colours(theme.BarTint ?? [theme.LabelBackground], true),
+        } : null).OfType<ThemeTile>().ToList();
+        if (ThemeBox.ItemsSource is not List<ThemeTile> shown || !shown.SequenceEqual(tiles)) ThemeBox.ItemsSource = tiles; // only then: a new list loses the keyboard's place
+        ThemeBox.SelectedIndex = tiles.FindIndex(t => t.Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    static LinearGradientBrush Colours(IReadOnlyList<Argb> colours, bool down)
+    {
+        var brush = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = down ? new(0, 1) : new(1, 0) };
+        for (int i = 0; i < colours.Count; i++) brush.GradientStops.Add(new(Color.FromArgb(colours[i].A, colours[i].R, colours[i].G, colours[i].B), colours.Count == 1 ? 0 : i / (colours.Count - 1.0)));
+        brush.Freeze();
+        return brush;
+    }
+
+    void ThemeChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (ThemeBox.SelectedItem is ThemeTile theme) Change(() => preferences.UseTheme(theme.Id));
+    }
+
+    // ---------- screens ----------
 
     sealed record ScreenEntry(string Id, string Name) { public override string ToString() => Name; } // read out by screen readers
 
@@ -229,7 +281,11 @@ public sealed partial class SettingsWindow : Window
         BarShortcutNote.Text = Words.Of("settings.bar.shortcut.note");
         var had = (Keyboard.FocusedElement as FrameworkElement)?.Tag; // the list is made again, so the keyboard has to find its place
         BarItemList.Children.Clear();
-        for (int i = 0; i < preferences.BarItems.Count; i++) BarItemList.Children.Add(ItemRow(i));
+        for (int i = 0; i < preferences.BarItems.Count; i++)
+        {
+            if (i > 0) BarItemList.Children.Add(new Border { Style = (Style)FindResource("Line") });
+            BarItemList.Children.Add(ItemRow(i));
+        }
         if (had is not (BarItem or (BarItem, int))) return;
         List<Control> controls = BarItemList.Children.OfType<DockPanel>().SelectMany(r => r.Children.OfType<Control>()).ToList();
         Control? same = controls.Find(c => had.Equals(c.Tag));
@@ -243,10 +299,11 @@ public sealed partial class SettingsWindow : Window
         var (item, on) = items[index];
         string name = item switch
         {
-            BarItem.App => Words.Of("settings.bar.app"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.Network => Words.Of("settings.bar.network"),
+            BarItem.App => Words.Of("settings.bar.app"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"), BarItem.Network => Words.Of("settings.bar.network"),
             BarItem.Sound => Words.Of("settings.bar.sound"), BarItem.Battery => Words.Of("settings.bar.battery"), _ => Words.Of("settings.bar.clock"),
         };
-        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+        string shown = item == BarItem.Battery && Battery.Read() == null ? Words.Of("settings.bar.battery.none") : item == BarItem.Keyboard && Keyboards.Handles().Length < 2 ? Words.Of("settings.bar.keyboard.none") : name;
+        var row = new DockPanel { Margin = new Thickness(14, 5, 14, 5) };
         foreach (int by in new[] { 1, -1 }) // the last one is at the right edge
         {
             bool left = by < 0 != Words.RightToLeft; // the first item is at the right in those languages
@@ -260,7 +317,8 @@ public sealed partial class SettingsWindow : Window
             DockPanel.SetDock(move, Dock.Right);
             row.Children.Add(move);
         }
-        var box = new CheckBox { Content = item == BarItem.Battery && Battery.Read() == null ? Words.Of("settings.bar.battery.none") : name, IsChecked = on, Tag = item, VerticalAlignment = VerticalAlignment.Center };
+        var box = new CheckBox { Content = new TextBlock { Text = shown, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Tag = item, Padding = new(0, 5, 8, 5), VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(box, shown);
         box.Checked += Changed; // not Click, which a screen reader does not raise
         box.Unchecked += Changed;
         void Changed(object _, RoutedEventArgs e)
@@ -299,16 +357,11 @@ public sealed partial class SettingsWindow : Window
     void Try(Action action, bool tell = true)
     {
         try { action(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             log($"settings window: {ex.Message}");
             if (tell) MessageBox.Show(this, ex.Message, "OpalShell", MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Words.RightToLeft ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0);
         }
-    }
-
-    void ThemeChosen(object sender, SelectionChangedEventArgs e)
-    {
-        if (ThemeBox.SelectedItem is ThemeEntry theme) Change(() => preferences.UseTheme(theme.Id));
     }
 
     void IconsChosen(object sender, SelectionChangedEventArgs e)
@@ -323,6 +376,57 @@ public sealed partial class SettingsWindow : Window
     }
 
     void IconFolderClicked(object sender, RoutedEventArgs e) => Try(() => Launcher.Open(Directory.CreateDirectory(packs.UserFolder).FullName));
+
+    // ---------- pins, profiles and quitting ----------
+
+    nint Handle => new WindowInteropHelper(this).Handle;
+
+    void Pin(Func<string?> choose)
+    {
+        string? target = null;
+        Try(() => target = choose());
+        if (target != null) Change(() => { if (!preferences.Pins.Contains(target, StringComparer.OrdinalIgnoreCase)) preferences.SavePins([.. preferences.Pins, target]); });
+    }
+
+    void AddFileClicked(object sender, RoutedEventArgs e) => Pin(() => Dialogs.OpenFile(Handle, Words.Of("dialog.file")));
+    void AddFolderClicked(object sender, RoutedEventArgs e) => Pin(() => Dialogs.OpenFolder(Handle, Words.Of("dialog.folder")));
+    void AddLinkClicked(object sender, RoutedEventArgs e) => Pin(() => PinTarget.FindLink(OpalShell.Platform.Clipboard.Text(Handle)) ?? throw new IOException(Words.Of("error.link")));
+
+    void BinChanged(object sender, RoutedEventArgs e) => Set(BinBox, on => SetPinned(PinTarget.RecycleBin, PinTarget.IsBin, on));
+    void LauncherButtonChanged(object sender, RoutedEventArgs e) => Set(LauncherButtonBox, on => SetPinned(PinTarget.Launcher, PinTarget.IsLauncher, on));
+
+    void SetPinned(string target, Func<string, bool> same, bool on)
+    {
+        List<string> others = preferences.Pins.Where(p => !same(p)).ToList();
+        if (on != preferences.Pins.Any(same)) preferences.SavePins(on ? [.. others, target] : others);
+    }
+
+    void ExportClicked(object sender, RoutedEventArgs e) => Try(() =>
+    {
+        SaveSliders();
+        preferences.Reload();
+        ProfileFiles.Export(Handle, preferences);
+    });
+
+    void ImportClicked(object sender, RoutedEventArgs e)
+    {
+        Try(() =>
+        {
+            SaveSliders();
+            preferences.Reload();
+            if (ProfileFiles.Import(Handle, preferences, log)) changed();
+        });
+        Try(ShowCurrent);
+    }
+
+    void QuitClicked(object sender, RoutedEventArgs e)
+    {
+        Try(SaveSliders);
+        quit();
+        Close();
+    }
+
+    // ---------- the others ----------
 
     void PositionChosen(object sender, SelectionChangedEventArgs e)
     {

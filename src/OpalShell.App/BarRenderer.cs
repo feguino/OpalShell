@@ -28,10 +28,10 @@ sealed class BarRenderer : IDisposable
         root = compositor.CreateContainerVisual();
         root.Size = new(width, height);
         target.Root = root;
-        compositor.Backdrop(root, theme.LabelBackground);
+        compositor.Backdrop(root, compositor.Gradient(theme.BarTint ?? [theme.LabelBackground], down: true));
         var edge = compositor.CreateSpriteVisual();
         float line = MathF.Max(1, MathF.Round((float)scale));
-        edge.Brush = compositor.Gradient(theme.Border);
+        edge.Brush = compositor.Gradient(theme.BarBorder ?? theme.Border);
         edge.Size = new(width, line);
         edge.Offset = new(0, height - line, 0);
         root.Children.InsertAtTop(edge);

@@ -11,6 +11,19 @@ public static class Launcher
     /// <exception cref="System.ComponentModel.Win32Exception">Windows could not open it.</exception>
     public static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
 
+    /// <summary>Windows asks the user first.</summary>
+    /// <exception cref="System.ComponentModel.Win32Exception">Windows could not start it, or the user said no.</exception>
+    public static void RunAsAdministrator(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, Verb = "runas" })?.Dispose();
+
+    /// <summary>Opens the folder a file is in, with the file selected.</summary>
+    /// <exception cref="IOException">It isn't there any more.</exception>
+    public static void ShowInFolder(string file)
+    {
+        if (!Path.Exists(file)) throw new FileNotFoundException(Words.Of("error.gone", file)); // Explorer would open another folder
+        string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        Process.Start(new ProcessStartInfo(explorer, $"/select,\"{file}\""))?.Dispose(); // a file's name can't contain quotes
+    }
+
     /// <summary>Whether files can be handed to this app: it is a known program, or a Store app.</summary>
     public static bool CanOpenFiles(string app, string? program) => program != null || !InAppsFolder(app) || app.Contains('!');
 

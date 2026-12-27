@@ -31,7 +31,7 @@ public sealed class MenuBarTests
     public void Order_and_choices_survive_the_file()
     {
         var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, -1), BarItem.Network, false);
-        Assert.Equal([BarItem.App, BarItem.Tray, BarItem.Network, BarItem.Sound, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
+        Assert.Equal([BarItem.App, BarItem.Tray, BarItem.Keyboard, BarItem.Network, BarItem.Sound, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
         Assert.Equal(items, BarItems.From(BarItems.Write(items)));
     }
 
@@ -64,6 +64,29 @@ public sealed class MenuBarTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void Settings_from_before_the_keyboard_item_get_it_beside_the_tray() =>
+        Assert.Equal([BarItem.App, BarItem.Clock, BarItem.Tray, BarItem.Keyboard, BarItem.Network, BarItem.Sound, BarItem.Battery],
+            BarItems.From([new("app"), new("clock"), new("tray"), new("network"), new("sound"), new("battery")]).Select(i => i.Item));
+
+    // ---------- keyboard ----------
+
+    [Theory]
+    [InlineData("en-US|es-MX", "EN|ES")]
+    [InlineData("en-US|en-GB|fr-FR", "EN-US|EN-GB|FR")]
+    [InlineData("en-US|en-US", "EN|EN")]
+    [InlineData("zh-Hans-CN|zh-Hant-TW", "ZH-CN|ZH-TW")]
+    [InlineData("haw-US|", "HAW|MY ")]
+    public void A_keyboard_has_a_short_code(string languages, string codes) =>
+        Assert.Equal(codes.Split('|'), KeyboardLayout.Codes(languages.Split('|').Select((l, i) => new KeyboardLayout(i + 1, l, "My keys")).ToList()));
+
+    [Theory]
+    [InlineData("es-MX", "Latin American", "Español (México), Latin American")]
+    [InlineData("fr-FR", "", "Français (France)")]
+    [InlineData("", "My keys", "My keys")]
+    [InlineData("not a language", "My keys", "My keys")]
+    public void A_keyboard_is_named_in_its_own_language(string language, string keys, string name) => Assert.Equal(name, new KeyboardLayout(1, language, keys).FullName);
 
     // ---------- layout ----------
 

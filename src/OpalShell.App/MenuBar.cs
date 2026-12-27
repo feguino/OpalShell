@@ -12,8 +12,9 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", ArrowKey = "arrow", NetworkKey = "network", SoundKey = "sound", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", ArrowKey = "arrow", KeyboardKey = "keyboard", NetworkKey = "network", SoundKey = "sound", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
+    const string KeyboardSettings = "ms-settings:regionlanguage";
     const int MostTrayIcons = 12; // on the bar itself
 
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -46,6 +47,9 @@ sealed class MenuBar : IDisposable
     BatteryState? batteryState;
     TrayHost? tray;
     int traySize;
+    IReadOnlyList<KeyboardLayout> keyboards = []; // the user's
+    IReadOnlyList<string> keyboardCodes = [];
+    nint keyboard; // the one in use
     IReadOnlyList<TrayPicture> trayIcons = [];
 
     public MenuBar(DockGroup docks, Preferences preferences, AppIcons icons) => (this.docks, this.preferences, this.icons) = (docks, preferences, icons);
@@ -147,6 +151,8 @@ sealed class MenuBar : IDisposable
             worker = null;
         }
 
+        ReadKeyboard();
+
         int size = (int)Math.Round(16 * bars.Max(b => b.Scale));
         if (tray != null && (!IsOn(BarItem.Tray) || size != traySize))
         {
@@ -166,6 +172,31 @@ sealed class MenuBar : IDisposable
                 Draw();
             })), Log.Error);
         }
+    }
+
+    /// <summary>
+    /// Finds the keyboard in use. Windows has no event for a change of it, but each change closes and opens a hidden window
+    /// of the app that is typed in, and <see cref="ShowWindows"/> hears of that.
+    /// </summary>
+    /// <returns>Whether there is something new to show.</returns>
+    bool ReadKeyboard()
+    {
+        if (!IsOn(BarItem.Keyboard))
+        {
+            keyboards = [];
+            return false;
+        }
+        nint[] all = Keyboards.Handles();
+        bool others = !all.SequenceEqual(keyboards.Select(k => k.Handle));
+        if (others)
+        {
+            keyboards = all.Select(Keyboards.Describe).ToList();
+            keyboardCodes = KeyboardLayout.Codes(keyboards);
+        }
+        nint now = Keyboards.InUse(GetForegroundWindow());
+        if (now == 0 || now == keyboard) return others; // consoles don't say: the last one stays
+        keyboard = now;
+        return true;
     }
 
     nint batteryWindow; // that Windows tells of the battery
@@ -224,6 +255,7 @@ sealed class MenuBar : IDisposable
         clock.Start();
         if (shownDay != DateTime.Today && panel is CalendarPanel calendar) calendar.Update();
         shownDay = DateTime.Today;
+        ReadKeyboard(); // in case a change went by unheard
         DrawSoon();
     }
 
@@ -248,7 +280,9 @@ sealed class MenuBar : IDisposable
         this.windows = windows;
         leaving?.Rest();
         leaving = null;
-        if (disposed || !IsOn(BarItem.App)) return;
+        if (disposed) return;
+        if (ReadKeyboard()) DrawSoon();
+        if (!IsOn(BarItem.App)) return;
         nint front = GetForegroundWindow();
         var name = new char[64];
         string kind = new(name, 0, GetClassNameW(front, name, name.Length));
@@ -318,6 +352,9 @@ sealed class MenuBar : IDisposable
                 if (HiddenIcons.Count > 0) yield return new(ArrowKey, Words.Of("bar.hiddenIcons"), Symbol: "\uE70D");
                 foreach (TrayPicture icon in ShownIcons) yield return new(TrayPrefix + icon.Icon.Key, icon.Name, Image: icon.Image);
                 break;
+            case BarItem.Keyboard when keyboards.Count > 1: // nothing to choose otherwise
+                if (keyboards.ToList().FindIndex(k => k.Handle == keyboard) is >= 0 and var used) yield return new(KeyboardKey, Words.Of("bar.keyboard", keyboards[used].FullName), keyboardCodes[used]);
+                break;
             case BarItem.Network:
                 NetworkState n = networkState;
                 yield return new(NetworkKey, n.Kind == NetworkKind.None ? Words.Of("bar.network.none") : n.Internet ? Words.Of("bar.network", n.Name) : Words.Of("bar.network.noInternet", n.Name),
@@ -361,6 +398,7 @@ sealed class MenuBar : IDisposable
         else if (right) ShowMenu(bar, key, keys);
         else if (twice || same) return;
         else if (key == AppKey) ShowAppMenu(bar);
+        else if (key == KeyboardKey) ShowKeyboardMenu(bar);
         else if (OpensQuickSettings(key)) docks.Run(Words.Of("bar.quickSettings"), QuickSettings.Open);
         else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications)));
         else if (key == ArrowKey) Open(bar, key, keys, TrayPanel.Create(docks.Theme, bar.Scale, HiddenIcons, bar.OnScreen(key), bar.Screen.Area, bar.Before, (icon, other, at) => TrayHost.Click(icon, other, false, at)));
@@ -418,12 +456,28 @@ sealed class MenuBar : IDisposable
         if (chosen == close) WindowCommands.Close(window);
     }
 
+    void ShowKeyboardMenu(BarWindow bar)
+    {
+        const int settings = 1, first = 10;
+        IReadOnlyList<KeyboardLayout> all = keyboards; // the list can change while the menu is open
+        nint menu = CreatePopupMenu();
+        for (int i = 0; i < all.Count; i++) AppendMenuW(menu, all[i].Handle == keyboard ? 8u : 0, first + i, all[i].FullName.Replace("&", "&&")); // 8: ticked
+        AppendMenuW(menu, 0x800, 0, "");
+        AppendMenuW(menu, 0, settings, Words.Of("bar.menu.keyboard"));
+        int chosen = bar.Menu(menu, KeyboardKey);
+        if (chosen == settings) Open(Words.Of("bar.menu.keyboard"), KeyboardSettings);
+        if (chosen < first) return;
+        nint window = bar.Before != 0 ? bar.Before : Active; // the one that is typed in
+        if (!Keyboards.Use(window, all[chosen - first].Handle)) Log.Write("the window in use belongs to an administrator's program, so its keyboard can't be changed");
+    }
+
     void ShowMenu(BarWindow bar, string? key, bool keys)
     {
         const int settings = 1, tasks = 2, off = 3, more = 4;
         var (name, page) = key switch
         {
             ArrowKey => (Words.Of("bar.menu.icons"), "ms-settings:taskbar"),
+            KeyboardKey => (Words.Of("bar.menu.keyboard"), KeyboardSettings),
             NetworkKey => (Words.Of("bar.menu.network"), "ms-settings:network"),
             SoundKey => (Words.Of("bar.menu.sound"), "ms-settings:sound"),
             BatteryKey => (Words.Of("bar.menu.power"), "ms-settings:powersleep"),

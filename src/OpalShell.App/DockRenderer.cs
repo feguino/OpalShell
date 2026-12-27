@@ -446,7 +446,7 @@ sealed partial class DockRenderer : IDisposable
     static string Number(float v) => v.ToString("0.0###", System.Globalization.CultureInfo.InvariantCulture);
 
     RectangleClip Rounded(Vector2 size, float radius) => compositor.Rounded(size, radius);
-    CompositionLinearGradientBrush Gradient(IReadOnlyList<Argb> colours) => compositor.Gradient(colours, down: geometry!.Upright); // runs along the dock
+    CompositionLinearGradientBrush Gradient(IReadOnlyList<Argb> colours) => compositor.Gradient(colours, down: geometry!.Upright || theme.Vertical); // runs along the dock, unless the theme says otherwise
 
     public void Dispose() { target.Dispose(); surfaces.Dispose(); compositor.Dispose(); }
 }

@@ -736,25 +736,64 @@ sealed class DockWindow : IDisposable, IReadable
 
     const int FirstWindow = 30, MaxWindows = 15; // menu ids for an app's windows
 
+    /// <summary>An item's menu is only about that item. What is about the whole Dock is in the menu of its empty parts, and in Settings.</summary>
     /// <param name="keys">Opened from the keyboard, so it goes beside the item instead of the pointer.</param>
     void ShowMenu(string? target, bool keys = false)
     {
+        if (target != null) ShowItemMenu(target, keys); else ShowDockMenu();
+    }
+
+    void ShowItemMenu(string target, bool keys)
+    {
         ClosePreview();
         Reveal();
-        bool pinned = target != null && model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
+        bool pinned = model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<nint> windows = model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Order().Take(MaxWindows).ToList() ?? [];
         nint menu = CreatePopupMenu();
-        if (target != null)
+        for (int i = 0; i < windows.Count; i++)
+            if (PreviewWindow.Title(windows[i]) is { Length: > 0 } title) AppendMenuW(menu, 0, FirstWindow + i, (title.Length > 60 ? title[..60] + "..." : title).Replace("&", "&&"));
+        if (windows.Count > 0) AppendMenuW(menu, 0x800, 0, ""); // separator
+        AppendMenuW(menu, 0, 2, Words.Of(pinned ? "menu.unpin" : "menu.pin"));
+        if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, Words.Of("menu.emptyBin")); // 1: greyed
+        AppendMenuW(menu, 0, 9, Words.Of("menu.chooseIcon"));
+        if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, Words.Of("menu.originalIcon"));
+        AppendMenuW(menu, 0x800, 0, "");
+        AppendMenuW(menu, 0, 11, Words.Of("menu.settings"));
+        GetCursorPos(out POINT at);
+        if (keys && model.Items.ToList().FindIndex(i => i.Target == target) is >= 0 and var index)
         {
-            for (int i = 0; i < windows.Count; i++)
-                if (PreviewWindow.Title(windows[i]) is { Length: > 0 } title) AppendMenuW(menu, 0, FirstWindow + i, (title.Length > 60 ? title[..60] + "..." : title).Replace("&", "&&"));
-            if (windows.Count > 0) AppendMenuW(menu, 0x800, 0, "");
-            AppendMenuW(menu, 0, 2, Words.Of(pinned ? "menu.unpin" : "menu.pin"));
-            if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, Words.Of("menu.emptyBin")); // 1: greyed
-            AppendMenuW(menu, 0, 9, Words.Of("menu.chooseIcon"));
-            if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, Words.Of("menu.originalIcon"));
-            AppendMenuW(menu, 0x800, 0, ""); // separator
+            Box b = Bounds(index);
+            at = new POINT { X = preferences.Position == DockPosition.Left || geometry.Mirrored ? b.Right : b.X, Y = preferences.Position == DockPosition.Bottom ? b.Y : b.Bottom };
         }
+        int chosen = Choose(menu, at);
+        if (disposed) return;
+        if (chosen >= FirstWindow && chosen < FirstWindow + windows.Count) Activate(windows[chosen - FirstWindow]);
+        if (chosen == 15) RecycleBin.Empty(hwnd);
+        if (chosen == 9) ChooseIcon(target);
+        if (chosen == 10) UseIcon(target, null);
+        if (chosen == 11) docks.OpenSettings();
+        if (chosen != 2) return;
+        if (pinned) model.Unpin(target); else model.Pin(target);
+        Arrange();
+        SavePins();
+    }
+
+    /// <returns>The choice, or 0.</returns>
+    int Choose(nint menu, POINT at)
+    {
+        SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
+        menuOpen = true;
+        int chosen = ShowPopupMenu(menu, 0x20, at.X, at.Y, hwnd); // open upwards
+        menuOpen = false;
+        DestroyMenu(menu);
+        return chosen;
+    }
+
+    void ShowDockMenu()
+    {
+        ClosePreview();
+        Reveal();
+        nint menu = CreatePopupMenu();
         nint addMenu = CreatePopupMenu(); // destroyed with the main menu, like the others below
         AppendMenuW(addMenu, 0, 12, Words.Of("menu.add.file"));
         AppendMenuW(addMenu, 0, 13, Words.Of("menu.add.folder"));
@@ -821,21 +860,11 @@ sealed class DockWindow : IDisposable, IReadable
         AppendMenuW(menu, 0, 11, Words.Of("menu.settings"));
         AppendMenuW(menu, 0, 1, Words.Of("menu.quit"));
         GetCursorPos(out POINT at);
-        if (keys && model.Items.ToList().FindIndex(i => i.Target == target) is >= 0 and var index)
-        {
-            Box b = Bounds(index);
-            at = new POINT { X = preferences.Position == DockPosition.Left || geometry.Mirrored ? b.Right : b.X, Y = preferences.Position == DockPosition.Bottom ? b.Y : b.Bottom };
-        }
-        SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
-        menuOpen = true;
-        int chosen = ShowPopupMenu(menu, 0x20, at.X, at.Y, hwnd); // open upwards
-        menuOpen = false;
-        DestroyMenu(menu);
+        int chosen = Choose(menu, at);
         if (chosen == 1) DestroyWindow(hwnd);
         if (chosen == 3) { Startup.Set(!startup); Log.Write($"start with Windows: {!startup}"); }
         if (disposed) return;
-        if (chosen >= FirstWindow && chosen < FirstWindow + windows.Count) Activate(windows[chosen - FirstWindow]);
-        if (chosen == 4) ExportProfile();
+        if (chosen == 4) WithFile(() => ProfileFiles.Export(hwnd, preferences));
         if (chosen == 5) ImportProfile();
         if (chosen == 6) preferences.SetPreviews(!preferences.Previews);
         if (chosen is >= FirstPosition and < FirstScreen)
@@ -868,11 +897,8 @@ sealed class DockWindow : IDisposable, IReadable
         if (chosen == 12) Add(() => Dialogs.OpenFile(hwnd, Words.Of("dialog.file")));
         if (chosen == 13) Add(() => Dialogs.OpenFolder(hwnd, Words.Of("dialog.folder")));
         if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException(Words.Of("error.link")));
-        if (chosen == 15) RecycleBin.Empty(hwnd);
         if (chosen == 16) Add(() => PinTarget.RecycleBin);
         if (chosen == 20) Add(() => PinTarget.Launcher);
-        if (chosen == 9) ChooseIcon(target!);
-        if (chosen == 10) UseIcon(target!, null);
         bool packChosen = chosen == 8 || chosen is >= FirstPack and < FirstTheme;
         if (packChosen)
         {
@@ -894,10 +920,6 @@ sealed class DockWindow : IDisposable, IReadable
         }
         if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) docks.ForEach(d => d.UsePreferences());
         if (chosen == 7 || packChosen || chosen >= FirstTheme) docks.FollowMenuBar();
-        if (chosen != 2) return;
-        if (pinned) model.Unpin(target!); else model.Pin(target!);
-        Arrange();
-        SavePins();
     }
 
     static string PositionName(DockPosition position) => position switch
@@ -1003,31 +1025,12 @@ sealed class DockWindow : IDisposable, IReadable
         if (!disposed) DestroyWindow(hwnd);
     }
 
-    void ExportProfile() => WithFile(() =>
-    {
-        if (Dialogs.Save(hwnd, Words.Of("profile.export"), Words.Of("profile.kind") + ".json") is { } path) preferences.Export(path);
-    });
-
     void ImportProfile() => WithFile(() =>
     {
-        if (Dialogs.Open(hwnd, Words.Of("profile.import")) is not { } path) return;
-        if (new FileInfo(path).Length > 1 << 20) throw new JsonException(Words.Of("profile.error.large"));
-        Profile profile = Profile.Parse(File.ReadAllText(path));
-        bool own = preferences.IsBackup(path);
-        var (usable, skipped) = Preferences.Check(profile, own);
-        List<string> links = usable.Where(PinTarget.IsLink).Select(PinTarget.LinkName).ToList();
-        List<string> parts = [Words.Of("profile.replace", usable.Count, profile.Theme!.Name)];
-        if (links.Count > 0) parts.Add($"{Words.Of("profile.links")}\n{Some(links)}");
-        if (skipped.Count > 0) parts.Add($"{Words.Of("profile.skipped")}\n{Some(skipped)}");
-        parts.Add(Words.Of("profile.backup", preferences.BackupFile));
-        if (!Dialogs.Confirm(hwnd, string.Join("\n\n", parts)) || disposed) return;
-        preferences.Import(profile, own);
+        if (!ProfileFiles.Import(hwnd, preferences, Log.Write) || disposed) return;
         docks.ForEach(d => d.UsePreferences());
         docks.FollowLauncher();
         docks.FollowMenuBar();
-        Log.Write($"imported a profile: {usable.Count} pins, {skipped.Count} left out, theme {preferences.ThemeId}");
-
-        static string Some(IReadOnlyList<string> all) => string.Join("\n", all.Take(8)) + (all.Count > 8 ? "\n" + Words.Of("profile.more", all.Count - 8) : "");
     });
 
     void WithFile(Action action)

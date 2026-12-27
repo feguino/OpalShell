@@ -27,7 +27,7 @@ static class SettingsProcess
     [MethodImpl(MethodImplOptions.NoInlining)] // or WPF would be loaded into the Dock along with the caller
     public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar) =>
         SettingsWindow.Run(preferences, languages, packs, menuBar, () => Tell(DockWindow.SettingsChanged, 0, 0),
-            (measure, value) => Tell(DockWindow.TryOut, (nint)measure, (nint)Math.Round(value * 1000)), Log.Write);
+            (measure, value) => Tell(DockWindow.TryOut, (nint)measure, (nint)Math.Round(value * 1000)), () => Tell(WM_CLOSE, 0, 0), Log.Write);
 
     static void Tell(uint message, nint w, nint l)
     {
