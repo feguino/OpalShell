@@ -36,6 +36,8 @@ sealed class BarWindow : IReadable
     bool closed, inMenu;
     bool dismissed; // quick settings, by the click that is under way
 
+    public static bool IsBar(nint window) => open.ContainsKey(window);
+
     public Screen Screen { get; private set; }
     public nint Handle => hwnd;
     public double Scale => GetDpiForWindow(hwnd) / 96.0;
@@ -75,7 +77,7 @@ sealed class BarWindow : IReadable
         SetWindowPos(hwnd, -1, place.X, place.Y, place.Width, place.Height, SWP_NOACTIVATE);
         var wanted = (theme, font, place, scale, Words.RightToLeft);
         if (drawnFor == wanted) return;
-        bool first = renderer == null, colourOnly = drawnFor.Theme is { } old && (old with { Tint = theme.Tint, BarTint = theme.BarTint, Blur = theme.Blur }, font, place, scale, Words.RightToLeft) == wanted;
+        bool first = renderer == null, colourOnly = drawnFor.Theme is { } old && (old with { Tint = theme.Tint, BarTint = theme.BarTint, Blur = theme.Blur, Vertical = theme.Vertical, Surface = theme.Surface }, font, place, scale, Words.RightToLeft) == wanted;
         drawnFor = wanted;
         if (colourOnly) { renderer!.SetBackground(theme); return; } // follows a slider without flickering
         renderer?.Dispose();
@@ -139,7 +141,7 @@ sealed class BarWindow : IReadable
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         Light(key);
         inMenu = true;
-        int chosen = ShowPopupMenu(menu, 0, at.X, at.Y, hwnd);
+        int chosen = Menus.Show(menu, 0, at.X, at.Y, hwnd);
         inMenu = false;
         Activatable(false); // the choice may close or minimize the window in use
         DestroyMenu(menu);
@@ -279,7 +281,7 @@ sealed class BarWindow : IReadable
                 var at = new POINT { X = x, Y = y };
                 ScreenToClient(hwnd, ref at);
                 wheel += (short)((w >> 16) & 0xFFFF);
-                if (layout.At(at.X, at.Y) is { } turned && wheel / 60 != 0) owner.Turned(turned, wheel / 60); // a notch, 120, is two steps
+                if (layout.At(at.X, at.Y) is { } turned && wheel / 60 != 0) owner.Turned(this, turned, wheel / 60); // a notch, 120, is two steps
                 wheel %= 60;
                 return 0;
             case WM_KEYDOWN when KeyPressed((int)w): return 0;

@@ -35,6 +35,7 @@ sealed class DockGroup : IDisposable
     public DockGroup(Preferences preferences, AppIcons icons, LanguageStore languages)
     {
         (this.preferences, this.icons, Languages, language, font) = (preferences, icons, languages, preferences.Language, preferences.Font);
+        Menus.Look = () => Theme;
         taskbar = new TaskbarHider(queue);
         soon = queue.CreateTimer();
         soon.Interval = TimeSpan.FromMilliseconds(100);

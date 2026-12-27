@@ -1,7 +1,7 @@
 namespace OpalShell.Core;
 
 /// <summary>What the menu bar can show, in its original order.</summary>
-public enum BarItem { App, Tray, Keyboard, Network, Sound, Battery, Clock }
+public enum BarItem { App, Tray, System, Keyboard, Bluetooth, Network, Sound, Brightness, Battery, Clock }
 
 /// <summary>An item as it is written in the settings file. The name is text, so an unknown one doesn't spoil the rest of the file.</summary>
 public sealed record BarChoice(string? Item, bool On = true);

@@ -22,15 +22,41 @@ abstract class PanelWindow : IReadable
     static bool registered;
 
     /// <param name="Click">Told whether it was the right button.</param>
-    protected sealed record PanelButton(string Key, string Name, Box Box, Action<bool> Click);
+    protected sealed record PanelButton(string Key, string Name, Box Box, Action<bool> Click)
+    {
+        public PanelSlider? Slider { get; init; }
+        /// <summary>What else a screen reader says, as it is now.</summary>
+        public Func<string>? Detail { get; init; }
+    }
+
+    /// <summary>A text at the end of a line that changes often. Only a new text is drawn.</summary>
+    protected sealed class TextSpot(PanelWindow panel, int pixels, Box box)
+    {
+        readonly ContainerVisual place = panel.AddPlace();
+        string? shown;
+
+        public void Set(string text)
+        {
+            if (text == shown) return;
+            shown = text;
+            Visuals.Clear(place);
+            SpriteVisual visual = panel.Compositor.Text(panel.Surfaces, text, pixels, box.Width, panel.Theme.Label);
+            visual.Centre(box with { X = Words.RightToLeft ? box.X : box.Right - (int)visual.Size.X, Width = (int)visual.Size.X });
+            place.Children.InsertAtTop(visual);
+        }
+    }
 
     readonly nint hwnd, cameFrom;
     readonly DesktopWindowTarget target;
     readonly HintWindow hint;
-    readonly ContainerVisual root, content, marks;
+    readonly ContainerVisual root, back, content, marks;
     readonly List<PanelButton> buttons = [];
-    readonly Vector2 size;
+    readonly int centre; // of the button it belongs to
+    readonly Box screen;
+    Vector2 size;
     string? hovered, focused, pressed;
+    PanelSlider? held; // by the pointer
+    OutsideWatch? outside; // while another program shows its menu
     POINT pointer;
     object? access;
     bool closed;
@@ -47,7 +73,7 @@ abstract class PanelWindow : IReadable
     /// <param name="cameFrom">The window to go back to.</param>
     protected PanelWindow(Theme theme, double scale, (int Width, int Height) size, Box below, Box screen, nint cameFrom)
     {
-        (Theme, Scale, this.cameFrom) = (theme, scale, cameFrom);
+        (Theme, Scale, this.cameFrom, this.screen, centre) = (theme, scale, cameFrom, screen, below.X + below.Width / 2);
         nint instance = GetModuleHandleW(null);
         if (!registered)
         {
@@ -55,26 +81,45 @@ abstract class PanelWindow : IReadable
             if (RegisterClassExW(cls) == 0) throw new Win32Exception();
             registered = true;
         }
-        int width = Px(size.Width), height = Px(size.Height), gap = Px(6);
-        int x = Math.Clamp(below.X + (below.Width - width) / 2, screen.X + gap, Math.Max(screen.X + gap, screen.Right - gap - width));
+        int width = Px(size.Width), height = Px(size.Height), gap = Px(6), x = Left(width);
         hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, "OpalShell", WS_POPUP, x, below.Bottom + gap, width, height, 0, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         open[hwnd] = this;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
         target = Compositor.CreateTarget(hwnd);
         Surfaces = new SurfaceFactory(Compositor);
-        this.size = new(width, height);
         root = Compositor.CreateContainerVisual();
-        root.Size = this.size;
-        float radius = Math.Min((float)theme.CornerRadius, 14) * (float)scale;
-        root.Clip = Compositor.Rounded(root.Size, radius);
         target.Root = root;
-        Compositor.Backdrop(root, theme.LabelBackground, theme.Blur);
-        root.Children.InsertAtTop(Compositor.Ring(root.Size, radius, MathF.Max(1, (float)scale), Compositor.Gradient(theme.Border, theme.Vertical)));
+        root.Children.InsertAtTop(back = Compositor.CreateContainerVisual());
+        Frame(width, height);
         root.Children.InsertAtTop(marks = Compositor.CreateContainerVisual());
         root.Children.InsertAtTop(content = Compositor.CreateContainerVisual());
         hint = new HintWindow(hwnd);
         GetCursorPos(out pointer);
+    }
+
+    /// <summary>Its left side, below the middle of its button but always on the screen.</summary>
+    int Left(int width) => Math.Clamp(centre - width / 2, screen.X + Px(6), Math.Max(screen.X + Px(6), screen.Right - Px(6) - width));
+
+    void Frame(int width, int height)
+    {
+        size = new(width, height);
+        root.Size = back.Size = size;
+        float radius = Math.Min((float)Theme.CornerRadius, 14) * (float)Scale;
+        root.Clip = Compositor.Rounded(size, radius);
+        Visuals.Clear(back);
+        Compositor.Backdrop(back, Compositor.Gradient(Theme.Panel, Theme.Vertical), Theme.Blur);
+        back.Children.InsertAtTop(Compositor.Ring(size, radius, MathF.Max(1, (float)Scale), Compositor.Gradient(Theme.Border, Theme.Vertical)));
+    }
+
+    /// <summary>Gives the panel another size, in device-independent pixels, and draws it again.</summary>
+    protected void Resize(int width, int height)
+    {
+        if (closed) return;
+        GetWindowRect(hwnd, out RECT at);
+        SetWindowPos(hwnd, 0, Left(Px(width)), at.Top, Px(width), Px(height), SWP_NOACTIVATE | 4); // SWP_NOZORDER
+        Frame(Px(width), Px(height));
+        Refill();
     }
 
     /// <summary>Draws the panel with Add and AddButton.</summary>
@@ -100,6 +145,7 @@ abstract class PanelWindow : IReadable
         if (closed) return;
         Visuals.Clear(content);
         buttons.Clear();
+        held = null;
         Fill();
         if (focused != null && Find(focused) == null) focused = null;
         Mark();
@@ -120,7 +166,70 @@ abstract class PanelWindow : IReadable
         return visual;
     }
 
+    ContainerVisual AddPlace()
+    {
+        ContainerVisual place = Compositor.CreateContainerVisual();
+        Add(place);
+        return place;
+    }
+
     protected void AddButton(PanelButton button) => buttons.Add(button);
+
+    // ---------- sliders ----------
+
+    /// <param name="number">Where its value is written.</param>
+    protected void AddSlider(string key, string name, Box box, int value, Action<int> set, Box number)
+    {
+        var text = new TextSpot(this, Px(13), number);
+        var slider = new PanelSlider(Compositor, Theme, Scale, box, value, set, v => text.Set(Words.Of("settings.unit.percent", v)));
+        Add(slider.Visual);
+        AddButton(new(key, name, box, _ => { }) { Slider = slider });
+    }
+
+    protected bool SliderHeld => held != null;
+
+    /// <summary>Shows a value that comes from elsewhere, unless the user is just choosing one.</summary>
+    protected void ShowSlider(string key, int value)
+    {
+        if (!closed && Find(key)?.Slider is { } slider && slider != held && slider.Value != value) slider.Show(value);
+    }
+
+    protected void StepSlider(string key, int by) { if (Find(key)?.Slider is { } slider) slider.Choose(slider.Value + by); }
+
+    void LetGo()
+    {
+        if (held is not { } slider) return;
+        held = null;
+        ReleaseCapture();
+        slider.Use(hovered != null && Find(hovered)?.Slider == slider);
+    }
+
+    /// <summary>The keys that move the slider the keyboard is on.</summary>
+    bool SliderKey(int key)
+    {
+        if (Find(focused)?.Slider is not { } slider) return false;
+        int forward = Words.RightToLeft ? 0x25 : 0x27;
+        int? to = key switch { 0x25 or 0x27 => slider.Value + (key == forward ? 2 : -2), 0x21 => slider.Value + 10, 0x22 => slider.Value - 10, 0x24 => 0, 0x23 => 100, _ => null }; // Left, Right, Page Up, Page Down, Home, End
+        if (to is not { } value) return false;
+        slider.Choose(value);
+        return true;
+    }
+
+    // ---------- another program's menu ----------
+
+    /// <summary>Stays open while this program shows a menu, until the user turns to something else.</summary>
+    protected void StayFor(nint window)
+    {
+        GetWindowThreadProcessId(window, out uint program);
+        outside?.Dispose();
+        outside = new OutsideWatch(hwnd, program, BarWindow.IsBar, () => { if (!closed) DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (outside != null) Close(false); })); });
+    }
+
+    void StopStaying()
+    {
+        outside?.Dispose();
+        outside = null;
+    }
 
     protected void Say(string text) { if (access != null) ScreenReader.Say(access, text); }
 
@@ -131,6 +240,7 @@ abstract class PanelWindow : IReadable
     {
         if (closed) return;
         closed = true;
+        StopStaying();
         back &= GetForegroundWindow() == hwnd;
         open.Remove(hwnd);
         hint.Dispose();
@@ -149,7 +259,7 @@ abstract class PanelWindow : IReadable
     void Mark()
     {
         Visuals.Clear(marks);
-        if (Find(hovered) is { } h) marks.Children.InsertAtTop(Compositor.Plate(h.Box, Px(8), Theme.Label with { A = 0x24 }));
+        if (Find(hovered) is { Slider: null } h) marks.Children.InsertAtTop(Compositor.Plate(h.Box, Px(8), Theme.Label with { A = 0x24 }));
         if (Find(focused) is not { } f) return;
         ShapeVisual ring = Compositor.Ring(new(f.Box.Width, f.Box.Height), Px(8), MathF.Max(1, MathF.Round(1.5f * (float)Scale)), Compositor.Paint(Theme.ActiveIndicator));
         ring.Offset = new(f.Box.X, f.Box.Y, 0);
@@ -159,7 +269,9 @@ abstract class PanelWindow : IReadable
     void Focus(string? key)
     {
         if (key == focused) return;
+        Find(focused)?.Slider?.Use(false);
         focused = key;
+        Find(focused)?.Slider?.Use(true);
         Mark();
         if (key != null && access != null) ScreenReader.Focused(access, key);
     }
@@ -167,8 +279,10 @@ abstract class PanelWindow : IReadable
     void Hover(PanelButton? button)
     {
         if (button?.Key == hovered) return;
+        if (Find(hovered)?.Slider is { } left && left != held) left.Use(false);
         hovered = button?.Key;
-        hint.Set(button?.Name ?? "", button?.Box ?? default);
+        button?.Slider?.Use(true);
+        hint.Set(button is { Slider: null, Detail: null } ? button.Name : "", button?.Box ?? default);
         Mark();
     }
 
@@ -179,7 +293,7 @@ abstract class PanelWindow : IReadable
 
     bool Key(int key)
     {
-        if (KeyPressed(key)) return true;
+        if (KeyPressed(key) || SliderKey(key)) return true;
         int at = buttons.FindIndex(b => b.Key == focused), columns = Columns == int.MaxValue ? 1 : Columns;
         int by = key switch { 9 => GetKeyState(0x10) < 0 ? -1 : 1, 0x25 => Words.RightToLeft ? 1 : -1, 0x27 => Words.RightToLeft ? -1 : 1, 0x26 => -columns, 0x28 => columns, _ => 0 }; // Tab, Left, Right, Up, Down
         if (by != 0 && buttons.Count > 0)
@@ -207,7 +321,8 @@ abstract class PanelWindow : IReadable
     nint IReadable.Handle => hwnd;
     public IReadOnlyList<string> Targets => buttons.Select(b => b.Key).ToList();
     public string? Focused => focused;
-    public string Describe(string target) => Find(target)?.Name ?? "";
+    public string Describe(string target) => Find(target) is { } b ? b.Detail != null ? $"{b.Name}: {b.Detail()}" : b.Name : "";
+    public (int Value, Action<int> Set)? Range(string target) => Find(target)?.Slider is { } slider ? (slider.Value, value => DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (!closed) slider.Choose(value); }))) : null;
     public Box Bounds(int index) => OnScreen(buttons[index].Box);
     public void UseKeys(string? target = null)
     {
@@ -224,6 +339,7 @@ abstract class PanelWindow : IReadable
         PanelButton? At() => buttons.Find(b => b.Box.Contains(x, y));
         switch (message)
         {
+            case WM_MOUSEMOVE when held != null: held.Point(x); return 0;
             case WM_MOUSEMOVE:
                 GetCursorPos(out POINT now);
                 if ((now.X, now.Y) != (pointer.X, pointer.Y)) Focus(null);
@@ -233,7 +349,16 @@ abstract class PanelWindow : IReadable
                 TrackMouseEvent(ref track);
                 return 0;
             case WM_MOUSELEAVE: Hover(null); return 0;
-            case WM_LBUTTONDOWN: pressed = At()?.Key; return 0;
+            case WM_LBUTTONDOWN:
+                pressed = At()?.Key;
+                if (Find(pressed)?.Slider is not { } slider) return 0;
+                held = slider;
+                SetCapture(hwnd);
+                slider.Use(true);
+                slider.Point(x);
+                return 0;
+            case WM_CAPTURECHANGED: LetGo(); return 0;
+            case WM_LBUTTONUP when held != null: LetGo(); return 0;
             case WM_LBUTTONUP:
                 string? was = pressed;
                 pressed = null;
@@ -241,9 +366,14 @@ abstract class PanelWindow : IReadable
                 return 0;
             case WM_RBUTTONUP: Click(At()?.Key, true); return 0;
             case WM_CONTEXTMENU: Click(focused, true); return 0;
-            case WM_MOUSEWHEEL: Turned((short)((w >> 16) & 0xFFFF) / 120); return 0;
+            case WM_MOUSEWHEEL:
+                int notches = (short)((w >> 16) & 0xFFFF) / 120;
+                if (Find(hovered)?.Slider is { } over) over.Choose(over.Value + 2 * notches); else Turned(notches);
+                return 0;
+            case OutsideWatch.Message: outside?.Receive(l); break; // DefWindowProc cleans up
             case WM_KEYDOWN when Key((int)w): return 0;
-            case WM_ACTIVATE when (w & 0xFFFF) == 0: Close(false); return 0; // another window is in use
+            case WM_ACTIVATE when (w & 0xFFFF) == 0: if (outside == null) Close(false); return 0; // another window is in use
+            case WM_ACTIVATE: StopStaying(); return 0; // the user is back
             case WM_CLOSE: Close(true); return 0;
             case WM_DISPLAYCHANGE or WM_DPICHANGED: Close(true); return 0;
             case WM_GETOBJECT when (int)l == -25: return ScreenReader.Answer(this, ref access, w, l); // UiaRootObjectId

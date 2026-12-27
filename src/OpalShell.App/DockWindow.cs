@@ -784,7 +784,7 @@ sealed class DockWindow : IDisposable, IReadable
     {
         SetForegroundWindow(hwnd); // or the menu would stay open when clicking elsewhere
         menuOpen = true;
-        int chosen = ShowPopupMenu(menu, 0x20, at.X, at.Y, hwnd); // open upwards
+        int chosen = Menus.Show(menu, 0x20, at.X, at.Y, hwnd); // open upwards
         menuOpen = false;
         DestroyMenu(menu);
         return chosen;
@@ -1071,7 +1071,7 @@ sealed class DockWindow : IDisposable, IReadable
                 case WM_LBUTTONDOWN: Press(x, y); break;
                 case WM_LBUTTONUP: Release(x, y); break;
                 case WM_CAPTURECHANGED: pressed = dragging ? pressed : null; EndDrag(false); break; // something else took the pointer
-                case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y)); break;
+                case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y, icon: true)); break;
                 case WM_TIMER when w == RestTimer: Rested(); break;
                 case WM_TIMER when w == HideTimer: TryHide(); break;
                 case WM_TIMER when w == RevealTimer: Reveal(); FindPointer(); break;
@@ -1120,7 +1120,8 @@ sealed class DockWindow : IDisposable, IReadable
         return handled ? result : DefWindowProcW(h, message, w, l);
     }
 
-    string? ItemAt(int x, int y) => !tucked && InDock(x, y) && geometry.Layout.HitTest(x - geometry.BarLeft) is >= 0 and var i ? model.Items[i].Target : null;
+    /// <param name="icon">Not beside it: the space between icons is the Dock's own.</param>
+    string? ItemAt(int x, int y, bool icon = false) => !tucked && InDock(x, y) && (icon ? geometry.Layout.IconAt(x - geometry.BarLeft) : geometry.Layout.HitTest(x - geometry.BarLeft)) is >= 0 and var i ? model.Items[i].Target : null;
 
     static void Guard(Action action) => Log.Guard(action);
 

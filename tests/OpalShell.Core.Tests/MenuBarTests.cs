@@ -31,7 +31,7 @@ public sealed class MenuBarTests
     public void Order_and_choices_survive_the_file()
     {
         var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, -1), BarItem.Network, false);
-        Assert.Equal([BarItem.App, BarItem.Tray, BarItem.Keyboard, BarItem.Network, BarItem.Sound, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
+        Assert.Equal([BarItem.App, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
         Assert.Equal(items, BarItems.From(BarItems.Write(items)));
     }
 
@@ -66,9 +66,29 @@ public sealed class MenuBarTests
     }
 
     [Fact]
-    public void Settings_from_before_the_keyboard_item_get_it_beside_the_tray() =>
-        Assert.Equal([BarItem.App, BarItem.Clock, BarItem.Tray, BarItem.Keyboard, BarItem.Network, BarItem.Sound, BarItem.Battery],
+    public void Settings_from_before_an_item_get_it_where_it_belongs() =>
+        Assert.Equal([BarItem.App, BarItem.Clock, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
             BarItems.From([new("app"), new("clock"), new("tray"), new("network"), new("sound"), new("battery")]).Select(i => i.Item));
+
+    // ---------- system information ----------
+
+    [Theory]
+    [InlineData(100, 200, 150, 300, 50)] // half of the time idle
+    [InlineData(100, 200, 200, 300, 0)]
+    [InlineData(100, 200, 100, 300, 100)]
+    [InlineData(100, 200, 100, 200, 0)] // no time has passed
+    [InlineData(100, 200, 50, 300, 0)] // the counter went back
+    [InlineData(100, 200, 400, 300, 0)]
+    public void The_processor_is_as_busy_as_it_was_not_idle(int idle, int all, int idleNow, int allNow, int expected) =>
+        Assert.Equal(expected, SystemLoad.Busy(new((ulong)idle, (ulong)all), new((ulong)idleNow, (ulong)allNow)));
+
+    [Fact]
+    public void Memory_and_drive_are_parts_of_what_there_is()
+    {
+        var load = new SystemLoad(5, 4UL << 30, 16UL << 30, 999, 0);
+        Assert.Equal((25, 0), (load.MemoryPart, load.DrivePart)); // a drive that can't be read
+        Assert.Equal(16, SystemLoad.Gigabytes(load.Memory));
+    }
 
     // ---------- keyboard ----------
 

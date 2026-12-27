@@ -49,7 +49,7 @@ A dot under an icon means that the app is open. A wider mark shows the one you a
 
 ### The Dock's own menu
 
-Right-click the left or right end of the Dock, or the thin line before the open apps. Right-clicking an icon, or the space around it, opens that app's menu instead.
+Right-click between two icons, or at either end of the Dock. Right-clicking an icon opens that app's menu instead.
 
 ![The Dock's menu](images/menu.png)
 
@@ -87,8 +87,15 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 | Active app | Click to maximise, minimise or close its window, or move it to the next screen |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |
-| Network, sound, battery | Click for Windows' quick settings. Turn the mouse wheel over the sound to change the volume |
+| System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details |
+| Bluetooth | Click to turn it on or off, and to see what is connected |
+| Sound, brightness | Click for a slider, or turn the mouse wheel over the icon |
+| Network, battery | Click for Windows' quick settings |
 | Date and time | Click for a calendar, and for your notifications |
+
+Right-click an item for more, such as **Mute** or **Task Manager**, or to hide it from the bar.
+
+![The sound slider, below its icon in the menu bar](images/sound.png)
 
 In Settings you can turn items off, change their order, and choose the screens that have the bar.
 
@@ -103,7 +110,7 @@ Right-click any icon and choose **Settings...**. Changes show at once.
 ![The Appearance page in Settings](images/settings.png)
 
 **Appearance**
-- **Theme:** Opal is dark, Pearl is light and Onyx is dark glass. **Match Windows** switches between your last light and dark themes when Windows does.
+- **Theme:** Opal is dark, Pearl is light and Onyx is dark glass. Everything in OpalShell follows it, also Settings. **Match Windows** switches between your last light and dark themes when Windows does.
 - **Font:** choose one from the list, or any font on your PC with **Other font...**.
 - **Icons:** use OpalShell's icons, apps' own icons, or a pack of your own. See [how to make an icon pack](ICON-PACKS.md).
 - **Background:** make the Dock and the menu bar more or less transparent, with or without blur.
@@ -151,13 +158,15 @@ If you use the zip, write the path of your own `OpalShell.exe` instead.
 
 **I can't see the Dock.** It hides while an app fills the whole screen. If you chose **Hide automatically**, rest the pointer at the edge of the screen, or just beside the taskbar if that is on the same edge. Otherwise, open OpalShell from the Start menu: that starts it, or opens its Settings if it is already running.
 
-**I can't find the Dock's menu.** It opens only from the two ends of the Dock and the thin line. Settings has the same options, and is in the menu of every icon.
+**I can't find the Dock's menu.** Right-click between two icons, or at either end of the Dock. Settings has the same options, and is in the menu of every icon.
 
 **A keyboard shortcut does nothing.** Another program may be using it. Choose a different one in Settings, which tells you if a shortcut is taken.
 
 **An app has no badge.** Windows doesn't let OpalShell see the badges on the taskbar. It can show a number only when the app puts one in its window title, such as "(3) Discord".
 
 **Tray icons are missing from the menu bar.** Look behind the arrow first. Right-click the arrow to choose in Windows which icons stay visible. A Windows update can also stop them from working, because Microsoft doesn't document how they work. If that happens, turn off **Hide the Windows taskbar** to use the taskbar's own, and [tell us](https://github.com/feguino/OpalShell/issues).
+
+**The brightness icon, or one of the screens, is missing.** OpalShell can change a separate screen only if that has DDC/CI. Look for it in the screen's own menu, and turn it on. Some screens, cables and docks don't have it.
 
 **The keyboard language doesn't change.** The menu bar can't change it for a program that runs as administrator. Press Windows+Space instead.
 

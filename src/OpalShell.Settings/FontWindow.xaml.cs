@@ -19,6 +19,7 @@ sealed partial class FontWindow : Window
     {
         InitializeComponent();
         (Owner, FontFamily, FlowDirection) = (owner, owner.FontFamily, owner.FlowDirection);
+        SourceInitialized += (_, _) => Look.Dress(this);
         Loaded += async (_, _) =>
         {
             SearchBox.Focus();

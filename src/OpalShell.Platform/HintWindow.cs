@@ -9,6 +9,7 @@ public sealed class HintWindow : IDisposable
 {
     readonly nint owner, tip;
     string shown = "";
+    bool? dark; // like the theme
 
     public HintWindow(nint owner)
     {
@@ -25,6 +26,7 @@ public sealed class HintWindow : IDisposable
     {
         if (text == shown) return;
         shown = text;
+        if (text != "" && dark != (dark = Menus.Look().IsDark)) SetWindowTheme(tip, dark == true ? "DarkMode_Explorer" : "Explorer", null);
         SendMessageW(tip, 0x41C, 0, 0); // TTM_POP
         Send(0x439, text, area); // TTM_UPDATETIPTEXTW
         Send(0x434, text, area); // TTM_NEWTOOLRECTW
@@ -44,6 +46,7 @@ public sealed class HintWindow : IDisposable
     [StructLayout(LayoutKind.Sequential)] struct Classes { public int Size, Which; }
     [StructLayout(LayoutKind.Sequential)] struct Tool { public int Size; public uint Flags; public nint Owner, Id; public RECT Area; public nint Instance, Text, Data; } // as Windows XP knew it, which every version accepts
 
+    [DllImport("uxtheme", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(nint h, string name, string? parts);
     [DllImport("comctl32")] static extern bool InitCommonControlsEx(in Classes classes);
     [DllImport("user32")] static extern nint SendMessageW(nint h, uint m, nint w, nint l);
 }

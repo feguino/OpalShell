@@ -54,7 +54,12 @@ public sealed partial class SettingsWindow : Window
         AddSlider(Adjustable.AnimationMs, "settings.size.animation", 10, v => Words.Of("settings.unit.ms", $"{v:0}"));
         saving.Tick += (_, _) => Try(SaveSliders);
         Closing += (_, _) => Try(SaveSliders);
-        SourceInitialized += (_, _) => WindowMark.Set(new WindowInteropHelper(this).Handle, Mark);
+        SourceInitialized += (_, _) =>
+        {
+            WindowMark.Set(new WindowInteropHelper(this).Handle, Mark);
+            Look.Dress(this);
+        };
+        SystemParameters.StaticPropertyChanged += (_, e) => { if (e.PropertyName == nameof(SystemParameters.HighContrast)) Look.Use(this.preferences.Theme); };
         Turn();
         ShowCurrent();
         Pages.SelectedItem = menuBar ? BarTab : GeneralTab;
@@ -93,6 +98,9 @@ public sealed partial class SettingsWindow : Window
         }
         Scroller.ScrollToTop();
         if (AboutTab.IsSelected) Try(ShowAbout);
+        if (!BarTab.IsSelected || looked) return;
+        looked = true;
+        LookForHardware();
     }
 
     void ShowAbout()
@@ -252,6 +260,7 @@ public sealed partial class SettingsWindow : Window
             List<LanguageEntry> choices = [new("", Words.Of("language.windows")), .. languages.List()];
             LanguageBox.ItemsSource = choices;
             LanguageBox.SelectedIndex = choices.FindIndex(l => l.Id.Equals(preferences.Language, StringComparison.OrdinalIgnoreCase));
+            Look.Use(preferences.Theme);
             ShowThemes();
             ShowFont();
             BlurBox.IsChecked = preferences.Theme.Blur;
@@ -299,7 +308,7 @@ public sealed partial class SettingsWindow : Window
     {
         List<ThemeTile> tiles = preferences.Themes.Select(t => preferences.LoadTheme(t.Id) is { } theme ? new ThemeTile(t.Id, t.Name, theme.ToJson())
         {
-            Dock = Colours(theme.Tint, theme.Vertical), Edge = Colours(theme.Border, theme.Vertical), Bar = Colours(theme.BarTint ?? [theme.LabelBackground], true),
+            Dock = Colours(theme.Tint, theme.Vertical), Edge = Colours(theme.Border, theme.Vertical), Bar = Colours(theme.Bar, true),
         } : null).OfType<ThemeTile>().ToList();
         if (ThemeBox.ItemsSource is not List<ThemeTile> shown || !shown.SequenceEqual(tiles)) ThemeBox.ItemsSource = tiles; // only then: a new list loses the keyboard's place
         ThemeBox.SelectedIndex = tiles.FindIndex(t => t.Id.Equals(preferences.ThemeId, StringComparison.OrdinalIgnoreCase));
@@ -344,6 +353,25 @@ public sealed partial class SettingsWindow : Window
 
     // ---------- menu bar ----------
 
+    sealed record Hardware(bool Bluetooth, bool Brightness);
+    Hardware? found; // null until it is known
+    bool looked;
+
+    /// <summary>Finds out what the bar has no use for on this PC. That is slow, so only once, and the list is there before it.</summary>
+    async void LookForHardware()
+    {
+        try
+        {
+            found = await Task.Run(() =>
+            {
+                using var bluetooth = new Bluetooth();
+                return new Hardware(bluetooth.Read().Available, Screens.List().Any(s => Brightness.Read(s, own: true) != null));
+            });
+            ShowBarItems();
+        }
+        catch (Exception ex) { log($"settings window: {ex.Message}"); } // the list stays as it is
+    }
+
     void ShowBar()
     {
         BarBox.IsChecked = preferences.MenuBar;
@@ -351,6 +379,11 @@ public sealed partial class SettingsWindow : Window
         ShowScreens(BarScreenBox, BarScreenRow, preferences.BarScreen);
         BarShortcutBox.Text = preferences.BarShortcut?.Text ?? Words.Of("off");
         BarShortcutNote.Text = Words.Of("settings.bar.shortcut.note");
+        ShowBarItems();
+    }
+
+    void ShowBarItems()
+    {
         var had = (Keyboard.FocusedElement as FrameworkElement)?.Tag; // the list is made again, so the keyboard has to find its place
         BarItemList.Children.Clear();
         for (int i = 0; i < preferences.BarItems.Count; i++)
@@ -371,10 +404,18 @@ public sealed partial class SettingsWindow : Window
         var (item, on) = items[index];
         string name = item switch
         {
-            BarItem.App => Words.Of("settings.bar.app"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"), BarItem.Network => Words.Of("settings.bar.network"),
-            BarItem.Sound => Words.Of("settings.bar.sound"), BarItem.Battery => Words.Of("settings.bar.battery"), _ => Words.Of("settings.bar.clock"),
+            BarItem.App => Words.Of("settings.bar.app"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.System => Words.Of("settings.bar.system"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
+            BarItem.Bluetooth => Words.Of("settings.bar.bluetooth"), BarItem.Network => Words.Of("settings.bar.network"), BarItem.Sound => Words.Of("settings.bar.sound"), BarItem.Brightness => Words.Of("settings.bar.brightness"),
+            BarItem.Battery => Words.Of("settings.bar.battery"), _ => Words.Of("settings.bar.clock"),
         };
-        string shown = item == BarItem.Battery && Battery.Read() == null ? Words.Of("settings.bar.battery.none") : item == BarItem.Keyboard && Keyboards.Handles().Length < 2 ? Words.Of("settings.bar.keyboard.none") : name;
+        string shown = item switch
+        {
+            BarItem.Battery when Battery.Read() == null => Words.Of("settings.bar.battery.none"),
+            BarItem.Keyboard when Keyboards.Handles().Length < 2 => Words.Of("settings.bar.keyboard.none"),
+            BarItem.Bluetooth when found is { Bluetooth: false } => Words.Of("settings.bar.bluetooth.none"),
+            BarItem.Brightness when found is { Brightness: false } => Words.Of("settings.bar.brightness.none"),
+            _ => name,
+        };
         var row = new DockPanel { Margin = new Thickness(14, 5, 14, 5) };
         foreach (int by in new[] { 1, -1 }) // the last one is at the right edge
         {

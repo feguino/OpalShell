@@ -46,7 +46,9 @@ public sealed record Theme
     public IReadOnlyList<Argb> Border { get; set; } = [Argb.Parse("#B08FD8FF")];
     /// <summary>The tint and border change colour from top to bottom instead of from left to right.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Vertical { get; set; }
-    /// <summary>The menu bar's own colours, from top to bottom. Without them it has the label's background.</summary>
+    /// <summary>The colours of everything that opens: the launcher, panels and Settings. Also of the menu bar, unless that has its own. Without them, the label's background.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? Surface { get; set; }
+    /// <summary>The menu bar's own colours, from top to bottom.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarTint { get; set; }
     /// <summary>The line below the menu bar. Without it, that is like the Dock's border.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarBorder { get; set; }
@@ -61,20 +63,27 @@ public sealed record Theme
     public Argb Badge { get; set; } = Argb.Parse("#FFD92D3A");
     public Argb BadgeText { get; set; } = Argb.Parse("#FFFFFFFF");
 
+    /// <summary>What Surface comes down to.</summary>
+    [JsonIgnore] public IReadOnlyList<Argb> Panel => Surface ?? [LabelBackground];
+    /// <summary>What BarTint comes down to.</summary>
+    [JsonIgnore] public IReadOnlyList<Argb> Bar => BarTint ?? Panel;
+    /// <summary>For text and symbols on the ActiveIndicator's colour.</summary>
+    [JsonIgnore] public Argb OnAccent => Brightness(ActiveIndicator) > 140 ? new(255, 0, 0, 0) : new(255, 255, 255, 255);
+
     /// <summary>A theme with light text is a dark theme.</summary>
     [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
 
     /// <summary>The same sizes in the colours of a Windows contrast theme, with nothing see-through.</summary>
     public Theme WithContrast(Argb back, Argb text, Argb highlight) => this with
     {
-        Tint = [back], Border = [text], BarTint = null, BarBorder = null, Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
+        Tint = [back], Border = [text], Surface = null, BarTint = null, BarBorder = null, Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
         Badge = text, BadgeText = back,
     };
 
     public double Get(Adjustable measure) => measure switch
     {
         Adjustable.IconSize => IconSize, Adjustable.Spacing => Spacing, Adjustable.Magnification => Magnification,
-        Adjustable.Transparency => Transparency(Tint), Adjustable.BarTransparency => Transparency(BarTint ?? [LabelBackground]), _ => AnimationMs,
+        Adjustable.Transparency => Transparency(Tint), Adjustable.BarTransparency => Transparency(Bar), _ => AnimationMs,
     };
 
     /// <summary>How see-through the most solid of these colours is, from 0 to 100.</summary>
@@ -90,7 +99,7 @@ public sealed record Theme
     /// <param name="dock">From 0 to 100, or null to leave it.</param>
     internal Theme WithTransparency(double? dock, double? bar) => this with
     {
-        Tint = dock is { } d ? See(Tint, d) : Tint, BarTint = bar is { } b ? See(BarTint ?? [LabelBackground], b) : BarTint,
+        Tint = dock is { } d ? See(Tint, d) : Tint, BarTint = bar is { } b ? See(Bar, b) : BarTint,
     };
 
     /// <summary>The values the dock can use.</summary>
@@ -123,6 +132,7 @@ public sealed record Theme
         AnimationMs = Limit(AnimationMs, Adjustable.AnimationMs),
         Tint = Tint is { Count: > 0 and <= 16 } ? Tint : new Theme().Tint,
         Border = Border is { Count: > 0 and <= 16 } ? Border : new Theme().Border,
+        Surface = Surface is { Count: > 0 and <= 16 } ? Surface : null,
         BarTint = BarTint is { Count: > 0 and <= 16 } ? BarTint : null,
         BarBorder = BarBorder is { Count: > 0 and <= 16 } ? BarBorder : null,
     };

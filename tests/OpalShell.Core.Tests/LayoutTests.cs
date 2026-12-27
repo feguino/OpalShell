@@ -48,6 +48,20 @@ public class LayoutTests
         Assert.Equal(-1, layout.HitTest(layout.Width - 2));
     }
 
+    [Theory]
+    [InlineData(46, 10)]
+    [InlineData(46, 0)]
+    [InlineData(24, 40)]
+    public void There_is_always_room_between_two_icons(double size, double spacing)
+    {
+        var layout = new DockLayout(3, 0, size, spacing, 10);
+        for (int i = 0; i < 3; i++) Assert.Equal(i, layout.IconAt(layout.Slots[i].Center + size * 0.4));
+        double between = (layout.Slots[0].Center + layout.Slots[1].Center) / 2;
+        Assert.Equal(-1, layout.IconAt(between - 2));
+        Assert.Equal(-1, layout.IconAt(between + 2));
+        Assert.Equal(-1, layout.IconAt(2));
+    }
+
     [Fact]
     public void Empty_dock_is_only_padding() => Assert.Equal(20, new DockLayout(0, 0, 46, 10, 10).Width);
 }

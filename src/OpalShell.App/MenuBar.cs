@@ -12,9 +12,10 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", ArrowKey = "arrow", KeyboardKey = "keyboard", NetworkKey = "network", SoundKey = "sound", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
-    const string KeyboardSettings = "ms-settings:regionlanguage";
+    const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth";
+    const string Storage = "ms-settings:storagesense", TaskManager = "taskmgr.exe";
     const int MostTrayIcons = 12; // on the bar itself
 
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -43,6 +44,12 @@ sealed class MenuBar : IDisposable
     bool sound, soundPending, networkPending;
     Volume? volume; // belongs to the worker
     VolumeState volumeState;
+    int wantedVolume = -1; // still to be set
+    ScreenBrightness? brightness;
+    BluetoothStatus? bluetooth;
+    DispatcherQueueTimer? meter;
+    SystemInfo? system;
+    SystemLoad load;
     Battery? battery;
     BatteryState? batteryState;
     TrayHost? tray;
@@ -151,6 +158,32 @@ sealed class MenuBar : IDisposable
             worker = null;
         }
 
+        if (IsOn(BarItem.Brightness) != (brightness != null))
+        {
+            brightness?.Dispose();
+            brightness = IsOn(BarItem.Brightness) ? new ScreenBrightness(BrightnessChanged) : null;
+        }
+        brightness?.Follow(Screens.List());
+        if (IsOn(BarItem.Bluetooth) != (bluetooth != null))
+        {
+            bluetooth?.Dispose();
+            bluetooth = IsOn(BarItem.Bluetooth) ? new BluetoothStatus(BluetoothChanged) : null;
+        }
+        if (IsOn(BarItem.System) != (meter != null))
+        {
+            meter?.Stop();
+            (meter, system) = (null, null);
+            if (IsOn(BarItem.System))
+            {
+                system = new SystemInfo();
+                meter = queue.CreateTimer(); // Windows has no event for how busy it is
+                meter.Interval = MeterPace;
+                meter.Tick += (_, _) => Log.Guard(ReadSystem);
+                meter.Start();
+                ReadSystem();
+            }
+        }
+
         ReadKeyboard();
 
         int size = (int)Math.Round(16 * bars.Max(b => b.Scale));
@@ -244,7 +277,56 @@ sealed class MenuBar : IDisposable
     {
         soundPending = false;
         VolumeState now = volume?.Read() ?? default;
-        queue.TryEnqueue(() => { volumeState = now; DrawSoon(); });
+        queue.TryEnqueue(() => Log.Guard(() =>
+        {
+            volumeState = now;
+            (panel as SoundPanel)?.Update(now);
+            DrawSoon();
+        }));
+    }
+
+    /// <summary>Only the latest of several values is set.</summary>
+    void SetVolume(int level)
+    {
+        if (Interlocked.Exchange(ref wantedVolume, level) < 0) worker?.Run(() =>
+        {
+            int latest = Interlocked.Exchange(ref wantedVolume, -1);
+            if (latest >= 0) volume?.Set(latest);
+        });
+    }
+
+    void Mute(bool on) => worker?.Run(() => volume?.Mute(on));
+
+    IReadOnlyList<(string Id, string Name, int Level)> Lights => brightness!.All.Select(l => (l.Screen.Id, l.Screen.Name, l.Level)).ToList();
+
+    void BrightnessChanged()
+    {
+        if (brightness?.All.Count > 0) (panel as BrightnessPanel)?.Update(Lights);
+        DrawSoon();
+    }
+
+    void BluetoothChanged()
+    {
+        (panel as BluetoothPanel)?.Update(bluetooth!.State, bluetooth.Devices);
+        DrawSoon();
+    }
+
+    static readonly TimeSpan MeterPace = TimeSpan.FromSeconds(5), OpenMeterPace = TimeSpan.FromSeconds(1); // while its panel is open
+
+    void Pace(TimeSpan pace)
+    {
+        if (meter == null) return;
+        meter.Stop();
+        meter.Interval = pace;
+        meter.Start();
+    }
+
+    void ReadSystem()
+    {
+        if (system == null || disposed) return;
+        load = system.Read();
+        (panel as SystemPanel)?.Update(load);
+        DrawSoon();
     }
 
     public void TimeChanged()
@@ -355,6 +437,15 @@ sealed class MenuBar : IDisposable
             case BarItem.Keyboard when keyboards.Count > 1: // nothing to choose otherwise
                 if (keyboards.ToList().FindIndex(k => k.Handle == keyboard) is >= 0 and var used) yield return new(KeyboardKey, Words.Of("bar.keyboard", keyboards[used].FullName), keyboardCodes[used]);
                 break;
+            case BarItem.System:
+                yield return new(SystemKey, Words.Of("bar.system", load.Processor, load.MemoryPart, SystemDrive, load.DrivePart), SystemText(load.Processor, load.MemoryPart, load.DrivePart), Numbers: true);
+                break;
+            case BarItem.Bluetooth when bluetooth?.State is { Available: true } radio:
+                yield return new(BluetoothKey, Words.Of(radio.On ? "bar.bluetooth.on" : "bar.bluetooth.off"), Symbol: "\uE702", Faint: !radio.On);
+                break;
+            case BarItem.Brightness when brightness?.All is { Count: > 0 } lights:
+                yield return new(BrightnessKey, lights.Count == 1 ? Words.Of("bar.brightness", lights[0].Level) : Words.Of("settings.bar.brightness"), Symbol: "\uE706");
+                break;
             case BarItem.Network:
                 NetworkState n = networkState;
                 yield return new(NetworkKey, n.Kind == NetworkKind.None ? Words.Of("bar.network.none") : n.Internet ? Words.Of("bar.network", n.Name) : Words.Of("bar.network.noInternet", n.Name),
@@ -363,7 +454,7 @@ sealed class MenuBar : IDisposable
             case BarItem.Sound:
                 VolumeState v = volumeState;
                 yield return new(SoundKey, !v.Available ? Words.Of("bar.sound.none") : v.Muted ? Words.Of("bar.sound.muted") : Words.Of("bar.sound", v.Level),
-                    Symbol: !v.Available || v.Muted ? "\uE74F" : v.Level == 0 ? "\uE992" : v.Level < 34 ? "\uE993" : v.Level < 67 ? "\uE994" : "\uE995");
+                    Symbol: SoundPanel.Symbol(v));
                 break;
             case BarItem.Battery when batteryState is { } b:
                 int tenth = (int)Math.Round(b.Level / 10.0);
@@ -375,6 +466,12 @@ sealed class MenuBar : IDisposable
                 break;
         }
     }
+
+    static string SystemDrive => SystemInfo.Drive.TrimEnd('\\');
+
+    /// <summary>With a wide space before a single digit, so that the text doesn't move at each change.</summary>
+    static string SystemText(int processor, int memory, int drive) => string.Join("   ", new[] { (Words.Of("bar.system.processor"), processor), (Words.Of("bar.system.memory"), memory), (SystemDrive, drive) }
+        .Select(p => $"{p.Item1} {Words.Of("settings.unit.percent", p.Item2.ToString().PadLeft(2, '\u2007'))}"));
 
     IEnumerable<TrayPicture> ShownIcons => trayIcons.Where(i => i.Shown).Take(MostTrayIcons);
     List<TrayPicture> HiddenIcons => trayIcons.Except(ShownIcons).ToList();
@@ -400,11 +497,29 @@ sealed class MenuBar : IDisposable
         else if (key == AppKey) ShowAppMenu(bar);
         else if (key == KeyboardKey) ShowKeyboardMenu(bar);
         else if (OpensQuickSettings(key)) docks.Run(Words.Of("bar.quickSettings"), QuickSettings.Open);
+        else if (key == SoundKey) Open(bar, key, keys, new SoundPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, volumeState, SetVolume, Mute, () => Open(Words.Of("bar.menu.sound"), SoundSettings)));
+        else if (key == BrightnessKey && brightness != null)
+        {
+            Open(bar, key, keys, new BrightnessPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, Lights, (id, level) => brightness?.Set(id, level), () => Open(Words.Of("bar.menu.display"), DisplaySettings)));
+            brightness.Read(); // the screen's own buttons may have been used
+        }
+        else if (key == BluetoothKey && bluetooth is { } its)
+        {
+            Open(bar, key, keys, new BluetoothPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, its.State, its.Turn, () => Open(Words.Of("bar.menu.bluetooth"), BluetoothSettings)));
+            panel!.Closed += () => its.Watch(false);
+            its.Watch(true);
+        }
+        else if (key == SystemKey)
+        {
+            Open(bar, key, keys, new SystemPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, load, () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage)));
+            panel!.Closed += () => Pace(MeterPace);
+            Pace(OpenMeterPace);
+        }
         else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications)));
         else if (key == ArrowKey) Open(bar, key, keys, TrayPanel.Create(docks.Theme, bar.Scale, HiddenIcons, bar.OnScreen(key), bar.Screen.Area, bar.Before, (icon, other, at) => TrayHost.Click(icon, other, false, at)));
     }
 
-    public static bool OpensQuickSettings(string? key) => key is NetworkKey or SoundKey or BatteryKey;
+    public static bool OpensQuickSettings(string? key) => key is NetworkKey or BatteryKey;
 
     /// <summary>The window of the active app, or the next one if that has gone, or the desktop.</summary>
     public nint Active => windows.Select(w => w.Handle).Prepend(active).FirstOrDefault(w => IsWindowVisible(w) && !IsIconic(w), FindWindowW("Progman", null));
@@ -428,79 +543,141 @@ sealed class MenuBar : IDisposable
     void Open(string name, string target) => docks.Run(name, () => Platform.Launcher.Open(target));
 
     /// <summary>The wheel has been turned over a button.</summary>
-    public void Turned(string key, int steps)
+    public void Turned(BarWindow bar, string key, int steps)
     {
         if (key == SoundKey && sound) worker?.Run(() => volume?.Step(steps));
+        if (key == BrightnessKey && brightness?.Of(bar.Screen) is { } light) brightness.Set(light.Screen.Id, light.Level + steps * 2);
     }
+
+    // ---------- menus ----------
+
+    /// <param name="Text">Empty for a line between the others.</param>
+    readonly record struct Choice(string Text, string Symbol = "", Action? Do = null, bool Ticked = false, bool Off = false);
+
+    static readonly Choice Line = new("");
+
+    /// <summary>Shows a menu, and does what is chosen.</summary>
+    static void ShowMenu(BarWindow bar, string? key, IReadOnlyList<Choice> choices)
+    {
+        nint menu = CreatePopupMenu();
+        for (int i = 0; i < choices.Count; i++)
+        {
+            Choice c = choices[i];
+            if (c.Text == "") { AppendMenuW(menu, 0x800, 0, ""); continue; } // separator
+            AppendMenuW(menu, (c.Off ? 1u : 0) | (c.Ticked ? 8u : 0), i + 1, c.Text.Replace("&", "&&")); // greyed, ticked
+            if (c.Symbol != "") Menus.Glyph(menu, i + 1, c.Symbol);
+        }
+        int chosen = bar.Menu(menu, key);
+        if (chosen > 0) choices[chosen - 1].Do?.Invoke();
+    }
+
+    Choice Page(string name, string symbol, string target) => new(name, symbol, () => Open(name, target));
 
     void ShowAppMenu(BarWindow bar)
     {
-        const int size = 1, minimize = 2, move = 3, close = 4;
-        nint window = active; // another app can come forward while the menu is open
-        if (!IsWindow(window)) return;
-        IReadOnlyList<Screen> screens = Screens.List();
-        bool large = WindowCommands.IsMaximized(window);
-        nint menu = CreatePopupMenu();
-        AppendMenuW(menu, large || WindowCommands.CanMaximize(window) ? 0u : 1, size, large ? Words.Of("bar.app.restore") : Words.Of("bar.app.maximise")); // 1: greyed
-        AppendMenuW(menu, WindowCommands.CanMinimize(window) ? 0u : 1, minimize, Words.Of("bar.app.minimise"));
-        if (screens.Count > 1) AppendMenuW(menu, 0, move, Words.Of("bar.app.move"));
-        AppendMenuW(menu, 0x800, 0, ""); // separator
-        AppendMenuW(menu, 0, close, Words.Of("bar.app.close"));
-        int chosen = bar.Menu(menu, AppKey);
-        if (!IsWindow(window)) return;
-        if (chosen == size && large) WindowCommands.Restore(window);
-        if (chosen == size && !large) WindowCommands.Maximize(window);
-        if (chosen is minimize or close) leaving = bar;
-        if (chosen == minimize) WindowCommands.Minimize(window);
-        if (chosen == move) WindowCommands.ToNextScreen(window, screens);
-        if (chosen == close) WindowCommands.Close(window);
+        if (AppChoices(bar) is { Count: > 0 } choices) ShowMenu(bar, AppKey, choices);
     }
 
-    void ShowKeyboardMenu(BarWindow bar)
+    IReadOnlyList<Choice> AppChoices(BarWindow bar)
     {
-        const int settings = 1, first = 10;
-        IReadOnlyList<KeyboardLayout> all = keyboards; // the list can change while the menu is open
-        nint menu = CreatePopupMenu();
-        for (int i = 0; i < all.Count; i++) AppendMenuW(menu, all[i].Handle == keyboard ? 8u : 0, first + i, all[i].FullName.Replace("&", "&&")); // 8: ticked
-        AppendMenuW(menu, 0x800, 0, "");
-        AppendMenuW(menu, 0, settings, Words.Of("bar.menu.keyboard"));
-        int chosen = bar.Menu(menu, KeyboardKey);
-        if (chosen == settings) Open(Words.Of("bar.menu.keyboard"), KeyboardSettings);
-        if (chosen < first) return;
-        nint window = bar.Before != 0 ? bar.Before : Active; // the one that is typed in
-        if (!Keyboards.Use(window, all[chosen - first].Handle)) Log.Write("the window in use belongs to an administrator's program, so its keyboard can't be changed");
+        nint window = active; // another app can come forward while the menu is open
+        if (!IsWindow(window)) return [];
+        IReadOnlyList<Screen> screens = Screens.List();
+        bool large = WindowCommands.IsMaximized(window);
+        List<Choice> all =
+        [
+            new(large ? Words.Of("bar.app.restore") : Words.Of("bar.app.maximise"), large ? "\uE923" : "\uE922", With(large ? WindowCommands.Restore : WindowCommands.Maximize), Off: !large && !WindowCommands.CanMaximize(window)),
+            new(Words.Of("bar.app.minimise"), "\uE921", With(w => { leaving = bar; WindowCommands.Minimize(w); }), Off: !WindowCommands.CanMinimize(window)),
+        ];
+        if (screens.Count > 1) all.Add(new(Words.Of("bar.app.move"), "\uE7F4", With(w => WindowCommands.ToNextScreen(w, screens))));
+        all.AddRange([Line, new(Words.Of("bar.app.close"), "\uE8BB", With(w => { leaving = bar; WindowCommands.Close(w); }))]);
+        return all;
+
+        Action With(Action<nint> command) => () => { if (IsWindow(window)) command(window); };
     }
+
+    void ShowKeyboardMenu(BarWindow bar) => ShowMenu(bar, KeyboardKey, KeyboardChoices(bar));
+
+    IReadOnlyList<Choice> KeyboardChoices(BarWindow bar) =>
+        [.. keyboards.Select(k => new Choice(k.FullName, "", () => UseKeyboard(bar, k), k.Handle == keyboard)), Line, Page(Words.Of("bar.menu.keyboard"), "\uE713", KeyboardSettings)];
+
+    void UseKeyboard(BarWindow bar, KeyboardLayout chosen)
+    {
+        nint window = bar.Before != 0 ? bar.Before : Active; // the one that is typed in
+        if (!Keyboards.Use(window, chosen.Handle)) Log.Write("the window in use belongs to an administrator's program, so its keyboard can't be changed");
+    }
+
+    /// <summary>What can be done with one button.</summary>
+    IReadOnlyList<Choice> Choices(BarWindow bar, string? key) => key switch
+    {
+        AppKey => AppChoices(bar),
+        ArrowKey => [Page(Words.Of("bar.menu.icons"), "\uE713", "ms-settings:taskbar")],
+        KeyboardKey => KeyboardChoices(bar),
+        SystemKey =>
+        [
+            Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager),
+            Page(Words.Of("bar.menu.storage"), "\uEDA2", Storage),
+            Page(Words.Of("bar.menu.about"), "\uE946", "ms-settings:about"),
+        ],
+        BluetoothKey =>
+        [
+            new(Words.Of(bluetooth?.State.On == true ? "bar.menu.bluetooth.off" : "bar.menu.bluetooth.on"), "\uE702", () => bluetooth?.Turn(!bluetooth.State.On)),
+            Line,
+            Page(Words.Of("bar.menu.bluetooth"), "\uE713", BluetoothSettings),
+        ],
+        NetworkKey =>
+        [
+            Page(Words.Of("bar.menu.networks"), "\uE701", "ms-availablenetworks:"),
+            Line,
+            Page(Words.Of("bar.menu.network"), "\uE713", "ms-settings:network"),
+        ],
+        SoundKey =>
+        [
+            new(Words.Of(volumeState.Muted ? "panel.unmute" : "panel.mute"), volumeState.Muted ? "\uE767" : "\uE74F", () => Mute(!volumeState.Muted), Off: !volumeState.Available),
+            Line,
+            Page(Words.Of("bar.menu.mixer"), "\uE9E9", "ms-settings:apps-volume"),
+            Page(Words.Of("bar.menu.sound"), "\uE713", SoundSettings),
+        ],
+        BrightnessKey =>
+        [
+            Page(Words.Of("bar.menu.nightLight"), "\uE708", "ms-settings:nightlight"),
+            Page(Words.Of("bar.menu.display"), "\uE713", DisplaySettings),
+        ],
+        BatteryKey =>
+        [
+            Page(Words.Of("bar.menu.saver"), "\uE863", "ms-settings:batterysaver"),
+            Page(Words.Of("bar.menu.power"), "\uE713", "ms-settings:powersleep"),
+        ],
+        ClockKey =>
+        [
+            Page(Words.Of("bar.notifications"), "\uEA8F", Notifications),
+            Page(Words.Of("bar.menu.date"), "\uE713", "ms-settings:dateandtime"),
+        ],
+        _ => [Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager)],
+    };
+
+    static BarItem? ItemOf(string? key) => key switch
+    {
+        AppKey => BarItem.App, ArrowKey => BarItem.Tray, SystemKey => BarItem.System, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
+        SoundKey => BarItem.Sound, BrightnessKey => BarItem.Brightness, BatteryKey => BarItem.Battery, ClockKey => BarItem.Clock, _ => null,
+    };
 
     void ShowMenu(BarWindow bar, string? key, bool keys)
     {
-        const int settings = 1, tasks = 2, off = 3, more = 4;
-        var (name, page) = key switch
+        List<Choice> all = [.. Choices(bar, key)];
+        if (all.Count > 0) all.Add(Line);
+        if (ItemOf(key) is { } item) all.Add(new(Words.Of("bar.menu.hide"), "\uED1A", () =>
         {
-            ArrowKey => (Words.Of("bar.menu.icons"), "ms-settings:taskbar"),
-            KeyboardKey => (Words.Of("bar.menu.keyboard"), KeyboardSettings),
-            NetworkKey => (Words.Of("bar.menu.network"), "ms-settings:network"),
-            SoundKey => (Words.Of("bar.menu.sound"), "ms-settings:sound"),
-            BatteryKey => (Words.Of("bar.menu.power"), "ms-settings:powersleep"),
-            ClockKey => (Words.Of("bar.menu.date"), "ms-settings:dateandtime"),
-            _ => ("", ""),
-        };
-        nint menu = CreatePopupMenu();
-        if (name != "")
+            preferences.SetBarItems(BarItems.Set(preferences.BarItems, item, false));
+            queue.TryEnqueue(() => Log.Guard(Follow));
+        }));
+        all.Add(new(Words.Of("bar.menu.settings"), "\uE713", () => docks.OpenSettings(menuBar: true)));
+        if (key == null) all.Add(new(Words.Of("bar.menu.off"), "\uE7E8", () =>
         {
-            AppendMenuW(menu, 0, more, name);
-            AppendMenuW(menu, 0x800, 0, "");
-        }
-        AppendMenuW(menu, 0, settings, Words.Of("bar.menu.settings"));
-        AppendMenuW(menu, 0, tasks, Words.Of("bar.menu.taskManager"));
-        AppendMenuW(menu, 0x800, 0, "");
-        AppendMenuW(menu, 0, off, Words.Of("bar.menu.off"));
-        int chosen = bar.Menu(menu, keys ? key : null);
-        if (chosen == more) Open(name, page);
-        if (chosen == settings) docks.OpenSettings(menuBar: true);
-        if (chosen == tasks) Open(Words.Of("bar.menu.taskManager"), "taskmgr.exe");
-        if (chosen != off) return;
-        preferences.SetMenuBar(false);
-        queue.TryEnqueue(docks.FollowMenuBar); // not in the middle of the bar's own message
+            preferences.SetMenuBar(false);
+            queue.TryEnqueue(docks.FollowMenuBar); // not in the middle of the bar's own message
+        }));
+        ShowMenu(bar, key, all);
     }
 
     /// <summary>Goes to the bar on the screen in use, or back if it is there already.</summary>
@@ -518,6 +695,9 @@ sealed class MenuBar : IDisposable
         clock?.Stop();
         network?.Dispose();
         battery?.Dispose();
+        meter?.Stop();
+        brightness?.Dispose();
+        bluetooth?.Dispose();
         tray?.Dispose();
         if (sound) worker?.Run(StopSound);
         worker?.Dispose();

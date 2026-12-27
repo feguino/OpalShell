@@ -26,7 +26,7 @@ A report showing that any of these is untrue is very welcome.
 
 - It runs with your normal rights and never asks for administrator rights for itself. **Run as administrator** in the launcher starts the app you chose that way, and Windows asks you first.
 - It makes no network connections of its own. On a company network, Windows may ask that network for your full name, which the launcher shows. Files and programs you pin from a network folder are read from there. If OpalShell crashes, Windows may send Microsoft an error report, as for any program; Windows' own privacy settings decide that.
-- It doesn't record what you type or watch the keyboard. What you search for in the launcher is not saved.
+- It doesn't record what you type or watch the keyboard. After you right-click an icon behind the menu bar's arrow, it notices the next click of the mouse, only to know when to close that panel. It stops when the panel closes. What you search for in the launcher is not saved.
 - The launcher remembers which apps you open from it, how often and on which day, to put those first. That stays in `app-use.json` in the settings folder. Delete the file to start again.
 - Themes, icon packs, languages and profiles are data. They can't contain code.
 - A translation can change what OpalShell's messages say, so use language files only from people you trust.
@@ -34,6 +34,7 @@ A report showing that any of these is untrue is very welcome.
 - It changes the Windows taskbar only if you turn on **Hide the Windows taskbar**, and puts it back when it closes.
 - It reads the clipboard only when you choose **Add to Dock > Copied web link**.
 - While the menu bar shows tray icons, OpalShell receives the messages that programs send to the Windows taskbar, uses only the ones about tray icons, and passes them all on. It doesn't save them. Clicks on an icon go to the program that owns it.
+- With Bluetooth in the menu bar, OpalShell asks Windows whether it is on and, while its panel is open, for the names of the connected devices. It saves neither.
 - Windows draws the window previews. OpalShell doesn't read, save or send what they show.
 - It writes only to its settings folder (`%APPDATA%\OpalShell`), its log and a note of your taskbar setting (`%LOCALAPPDATA%\OpalShell`), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
 - The installer writes only to `%LOCALAPPDATA%\Programs\OpalShell`, the Start menu, and your list of installed apps. The uninstaller removes those, the log and the startup entry, and deletes your settings only if you say so.

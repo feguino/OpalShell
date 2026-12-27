@@ -19,6 +19,8 @@ interface IReadable
     /// <summary>Where an item is on the screen.</summary>
     Box Bounds(int index);
     void UseKeys(string? target = null);
+    /// <summary>For a slider: its value, from 0 to 100, and what sets it. Null for a button.</summary>
+    (int Value, Action<int> Set)? Range(string target) => null;
     /// <summary>Opens an item without making the caller wait.</summary>
     void OpenSoon(string target);
 }
@@ -115,7 +117,7 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
 
     // ---------- a button ----------
 
-    sealed class Item(ItemsAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider
+    sealed class Item(ItemsAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider, IRangeValueProvider
     {
         IReadable View => root.view;
         /// <summary>Its place now, or -1 once it has gone.</summary>
@@ -123,9 +125,9 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
 
         public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider | ProviderOptions.UseComThreading;
         public IRawElementProviderSimple? HostRawElementProvider => null;
-        public object? GetPatternProvider(int pattern) => pattern == InvokePatternIdentifiers.Pattern.Id ? this : null;
+        public object? GetPatternProvider(int pattern) => pattern == (View.Range(target) == null ? InvokePatternIdentifiers.Pattern : RangeValuePatternIdentifiers.Pattern).Id ? this : null;
         public object? GetPropertyValue(int property) =>
-            property == AutomationElementIdentifiers.ControlTypeProperty.Id ? ControlType.Button.Id
+            property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (View.Range(target) == null ? ControlType.Button : ControlType.Slider).Id
             : property == AutomationElementIdentifiers.NameProperty.Id ? View.Describe(target)
             : property == AutomationElementIdentifiers.AutomationIdProperty.Id ? target
             : property == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id ? true
@@ -146,5 +148,14 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
         };
         public void SetFocus() => View.UseKeys(target);
         public void Invoke() => View.OpenSoon(target);
+
+        // A slider.
+        public double Value => View.Range(target)?.Value ?? 0;
+        public double Minimum => 0;
+        public double Maximum => 100;
+        public double SmallChange => 2;
+        public double LargeChange => 10;
+        public bool IsReadOnly => false;
+        public void SetValue(double value) => View.Range(target)?.Set((int)Math.Round(Math.Clamp(value, 0, 100)));
     }
 }

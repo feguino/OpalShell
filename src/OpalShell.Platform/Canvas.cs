@@ -88,6 +88,7 @@ static class Gdi
         CreateFontW(-pixelHeight, 0, 0, 0, face == textFont || face == "Segoe UI" ? 500 : 400, 0, 0, 0, 1, 0, 0, quality, 0, face);
 
     [DllImport("gdi32", CharSet = CharSet.Unicode)] static extern nint CreateFontW(int h, int w, int esc, int orient, int weight, uint italic, uint underline, uint strike, uint charset, uint precision, uint clip, uint quality, uint pitch, string face);
+    [DllImport("gdi32")] public static extern nint CreateSolidBrush(uint colour);
     [DllImport("gdi32")] public static extern nint CreateCompatibleDC(nint dc);
     [DllImport("gdi32")] public static extern bool DeleteDC(nint dc);
     [DllImport("gdi32")] public static extern nint SelectObject(nint dc, nint h);

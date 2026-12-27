@@ -16,15 +16,37 @@ public sealed class ThemeTests
     static Theme Load(string file) => Theme.Parse(File.ReadAllText(Path.Combine(Folder, file)));
 
     [Theory, MemberData(nameof(Files))]
-    public void Text_on_the_menu_bar_is_readable_over_any_wallpaper(string file)
+    public void Text_is_readable_over_any_wallpaper(string file)
     {
         Theme theme = Load(file);
-        foreach (Argb tint in theme.BarTint ?? [theme.LabelBackground])
+        foreach (Argb tint in theme.Bar.Concat(theme.Panel).Append(theme.LabelBackground))
             foreach (Argb wallpaper in new[] { Argb.Parse("#FFFFFF"), Argb.Parse("#000000") })
             {
                 Argb back = Over(tint, wallpaper);
                 Assert.True(Contrast(Over(theme.Label, back), back) >= 4.5, $"{theme.Name} over {wallpaper}: {Contrast(Over(theme.Label, back), back):0.0}");
             }
+    }
+
+    [Theory, MemberData(nameof(Files))]
+    public void Text_on_the_strongest_colour_is_readable(string file)
+    {
+        Theme theme = Load(file);
+        Assert.True(Contrast(theme.OnAccent, theme.ActiveIndicator) >= 4.5);
+    }
+
+    [Fact]
+    public void Everything_that_opens_has_the_same_colours()
+    {
+        Argb own = Argb.Parse("#F0102030"), bar = Argb.Parse("#F0405060"), black = Argb.Parse("#000000"), white = Argb.Parse("#FFFFFF");
+        var theme = new Theme();
+        Assert.Equal([theme.LabelBackground], theme.Panel); // a theme from before
+        Assert.Equal(theme.Panel, theme.Bar);
+        theme = Theme.Parse((theme with { Surface = [own] }).ToJson());
+        Assert.Equal([own], theme.Panel);
+        Assert.Equal([own], theme.Bar);
+        Assert.Equal([bar], (theme with { BarTint = [bar] }).Bar);
+        Assert.Equal([black], theme.WithContrast(black, white, white).Panel);
+        Assert.Null(Theme.Parse("""{ "surface": [] }""").Surface);
     }
 
     [Fact]

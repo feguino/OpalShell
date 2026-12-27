@@ -40,10 +40,16 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Each menu bar item can be turned off or moved, and the bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
 - Keyboard language in the menu bar: shows the one in use, and a click changes it. It appears when you have more than one.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.
-- Click the network, sound or battery for Windows' quick settings. Turn the wheel over the sound to change the volume.
+- Sound and brightness in the menu bar, each with OpalShell's own slider. The wheel over the icon works too, and each screen has its own brightness.
+- Bluetooth in the menu bar: turn it on or off, and see the connected devices.
+- System information in the menu bar: processor, memory and the drive with Windows, with the details one click away.
+- Every menu bar item has a right-click menu with what goes with it, and can be hidden from there.
+- Tray icons behind the arrow stay open after a right click, so you can use several.
+- Click the network or battery for Windows' quick settings.
 - What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.
 - Three themes, Opal, Pearl and Onyx, that switch at once, and support for your own themes. Onyx is dark glass, after MacDock's main theme.
+- The Dock, menu bar, launcher, panels, menus and Settings all have the colours of the theme. A theme can set them with `surface`.
 - Themes can give the menu bar its own colours, and run their colours from top to bottom.
 - Match Windows: the theme can follow Windows' light and dark mode.
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, drawn for OpalShell. With dark themes, nine of them have a dark version.
@@ -53,7 +59,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
 - Live window previews, with switching and closing. They can be turned off.
 - Settings window with a sidebar: General, Appearance, Dock, Menu bar, App launcher and About. Open it from the right-click menu or by starting OpalShell again.
-- An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the menu of the Dock's two ends and the thin line.
+- An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the Dock's own menu: right-click between two icons or at either end.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
 - Font: Inter, DM Sans, Windows' own, or with **Other font...** any font on your PC, for the Dock, launcher, menu bar and Settings. Inter is the default.
 - Background: sliders for the transparency of the Dock and of the menu bar, and a switch for the blur behind them. Themes can turn the blur off too.

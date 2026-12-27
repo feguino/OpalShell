@@ -69,6 +69,13 @@ public sealed class DockLayout
         return i >= 0 && Math.Abs(x - Slots[i].Center) <= Slots[i].Width / 2 ? i : -1;
     }
 
+    /// <summary>Index of the item whose icon is under the pointer, or -1 between two icons. There is always some room between them.</summary>
+    public int IconAt(double x)
+    {
+        int i = HitTest(x);
+        return i >= 0 && Math.Abs(x - Slots[i].Center) <= Math.Min(iconSize / 2, Slots[i].Width / 2 - iconSize * 0.08) ? i : -1;
+    }
+
     /// <summary>Where something dragged onto the dock would go.</summary>
     /// <param name="opens">Whether an item can take it. If so, the middle of its icon does; the edges are for pinning beside it.</param>
     /// <returns>The item to open it with, or -1; then Insert is its place among the pins.</returns>

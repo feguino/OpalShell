@@ -29,7 +29,7 @@ sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nin
                 int size = Px(33);
                 Add(Compositor.Plate(new(box.X + (box.Width - size) / 2, box.Y + (box.Height - size) / 2, size, size), size / 2f, Theme.ActiveIndicator));
             }
-            var text = AddText(day.Text, 13.5, box, colour: day.Today ? Theme.LabelBackground with { A = 255 } : Theme.Label);
+            var text = AddText(day.Text, 13.5, box, colour: day.Today ? Theme.OnAccent : Theme.Label);
             if (!day.InMonth) text.Opacity = 0.65f;
         }
         Add(Compositor.Plate(new(Px(Edge), Px(292), Px(Side * 7), Math.Max(1, Px(1))), 0, Theme.Label with { A = 0x24 }));

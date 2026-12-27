@@ -46,8 +46,13 @@ sealed class TrayPanel : PanelWindow
                 picture.Centre(box);
                 Add(picture);
             }
-            // The panel closes when the program shows its menu or window. Closing it now could keep those behind other windows.
-            AddButton(new(icon.Icon.Key, icon.Name, box, right => click(icon.Icon, right, Middle(box))));
+            // The panel closes when the program shows its window. Closing it now could keep that behind other windows. It stays
+            // for the program's menu, so that other icons can be used after it.
+            AddButton(new(icon.Icon.Key, icon.Name, box, right =>
+            {
+                if (right) StayFor((nint)icon.Icon.Window);
+                click(icon.Icon, right, Middle(box));
+            }));
         }
     }
 }

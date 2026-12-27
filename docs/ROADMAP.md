@@ -130,8 +130,11 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Add the bar.** A thin bar at the top that reserves its space, follows the theme and hides for full-screen apps. Off by default, on the main screen or on all of them, and usable from the keyboard with Ctrl+Alt+B.
 - [x] **Show the clock and calendar.** Date and time in the user's regional format, with a small calendar on click. The calendar has a button for Windows' notifications.
 - [x] **Show the active app.** Its name and icon, with commands to maximise, minimise, move and close its window.
-- [x] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly. A click opens Windows' quick settings.
-- [ ] **Try the battery and Wi-Fi icons.** On a laptop: the PC used so far has no battery and a cable.
+- [x] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly.
+- [x] **Add sound and brightness sliders.** OpalShell's own, by pointer, wheel and keyboard. Brightness works for each screen that lets programs change it.
+- [x] **Add Bluetooth and system information.** Turn Bluetooth on or off and see what is connected. Processor, memory and the Windows drive, read every five seconds, or every second while their panel is open.
+- [x] **Give every item its own menu.** Right-click for what goes with it. All menus follow the theme, like the panels, launcher and Settings.
+- [ ] **Try the battery, Wi-Fi and brightness on a laptop.** The PC used so far has no battery or screen of its own, and a cable.
 - [x] **Show tray icons.** The icons other programs put beside the Windows clock, with the ones Windows hides behind an arrow. This depends on undocumented Windows behaviour, so it has a thread of its own and can fail without affecting the rest.
 - [x] **Switch the keyboard language.** Shows the one in use and changes it with a click. Windows has no event for a change, so the bar looks again when the windows it already watches change, and once a minute.
 - [x] **Choose what appears.** Turn each item on or off and change the order.
@@ -159,7 +162,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 Ideas, not promises. Each needs its own small plan before work starts.
 
 - [ ] **Status island.** A small area for music, timers and notifications.
-- [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel.
+- [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. All but Wi-Fi now have a panel each in the menu bar.
 - [ ] **Window overview.** See and arrange all open windows at once.
 - [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.
 - [ ] **A few desktop widgets.** Clock, calendar and weather. Weather needs the network, so it would be off by default.

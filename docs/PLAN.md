@@ -201,6 +201,9 @@ How it works, where that isn't obvious:
 - **Tray icons.** Programs send them to the first window with the taskbar's class name. OpalShell puts a hidden one in front, and passes every message on to the real taskbar, which stays complete. This was chosen over MacDock's `TrayIcons.cs`, which presses keys and clicks the mouse for the user.
 - While Start or quick settings is open, Windows moves its taskbar to a layer other programs can't reach. Changes to icons in that time are missed until the program sends the next one.
 - **Quick settings.** Windows opens the panel without giving it the keyboard, and then it doesn't close by Esc or a click elsewhere. Only the window in use may pass the keyboard on, so a click on those buttons activates the bar, which it otherwise never does.
+- **Brightness.** A separate screen is asked through its cable (DDC/CI), which takes about 0.1 s and sometimes fails. So it has a thread of its own, asks again if there is no answer, and sends only the latest value while a slider moves. A laptop's own screen goes through Windows (WMI).
+- **System information.** Windows has no event for it, so this is the one item that is read on a timer. Counted in processor cycles, the whole bar used about 0.1% of one core with it on. Windows' own CPU time showed up to 1.4%: it counts in steps of 16 ms, and the timer starts just after a step.
+- **Menus.** They are Windows' own, so the keyboard and screen readers work as usual, but OpalShell draws what is in them.
 
 ### Startup
 

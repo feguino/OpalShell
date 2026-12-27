@@ -10,6 +10,7 @@
   "animationMs": 180,
   "tint": [ "#A61B2036", "#A62B2140", "#A6182E38" ],
   "border": [ "#B08FD8FF", "#B0F0B4E4", "#B0A8F0D0" ],
+  "surface": [ "#F01F2440", "#F02B2342", "#F01B2F3B" ],
   "indicator": "#C0FFFFFF",
   "activeIndicator": "#FFA8E6FF",
   "separator": "#40FFFFFF",

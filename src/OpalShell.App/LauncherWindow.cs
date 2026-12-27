@@ -230,7 +230,6 @@ sealed class LauncherWindow : IReadable
     {
         FocusOn(LauncherButton.Power);
         nint menu = CreatePopupMenu();
-        var icons = new List<nint>();
         foreach (PowerAction action in Power.Available())
         {
             string glyph = action switch
@@ -240,12 +239,11 @@ sealed class LauncherWindow : IReadable
             };
             if (action is PowerAction.Sleep or PowerAction.Restart) AppendMenuW(menu, 0x800, 0, ""); // separator
             AppendMenuW(menu, 0, 1 + (int)action, PowerName(action));
-            icons.Add(MenuIcon.Set(menu, 1 + (int)action, glyph, layout.Scale));
+            Menus.Glyph(menu, 1 + (int)action, glyph);
         }
         Box at = OnScreen(layout.Button(LauncherButton.Power));
-        int chosen = ShowPopupMenu(menu, 0x20 | 8, layout.Mirrored ? at.X : at.Right, at.Y - (int)(4 * layout.Scale), hwnd); // above, and away from the corner
+        int chosen = Menus.Show(menu, 0x20 | 8, layout.Mirrored ? at.X : at.Right, at.Y - (int)(4 * layout.Scale), hwnd); // above, and away from the corner
         DestroyMenu(menu);
-        icons.ForEach(MenuIcon.Free);
         if (closed) return;
         GetCursorPos(out pointer);
         if (chosen > 0) PowerChosen?.Invoke((PowerAction)(chosen - 1));
@@ -504,7 +502,7 @@ sealed class LauncherWindow : IReadable
                 AppendMenuW(menu, 0x10, add, Words.Of("launcher.menu.addTo")); // 0x10: submenu
             }
         }
-        int chosen = ShowPopupMenu(menu, 0, at.X, at.Y, hwnd);
+        int chosen = Menus.Show(menu, 0, at.X, at.Y, hwnd);
         DestroyMenu(menu);
         if (closed) return;
         GetCursorPos(out pointer);

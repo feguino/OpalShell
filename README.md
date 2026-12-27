@@ -21,7 +21,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
 - **Hide the Windows taskbar**, in the right-click menu, leaves the Dock on its own (off by default). See [below](#the-windows-taskbar)
 - Drag to reorder. Drag a running app across the separator to pin it
-- Right-click an app to pin or unpin it, choose its icon, or go to one of its windows. For the options of the Dock itself, right-click its left or right end or the thin line before the open apps, or open **Settings...**. Below, "the right-click menu" means that one
+- Right-click an app to pin or unpin it, choose its icon, or go to one of its windows. For the options of the Dock itself, right-click between two icons or at either end, or open **Settings...**. Below, "the right-click menu" means that one
 - Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
 - Works with screen readers and with Windows' contrast themes
 - In English, Spanish and French. It follows Windows' language, or choose one under **Language** in the right-click menu. The translations have not been checked by a fluent speaker yet
@@ -37,7 +37,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - Group pinned apps in folders in the launcher: drag one app onto the middle of another, or right-click it and choose **Add to folder**, then type a name. Click the name of an open folder, or press F2, to change it. Right-click an app to take it out, or a folder to ungroup it
 - Pins keep working when an update moves an app to a new version folder
 - App names above the icon under the pointer
-- Three themes: Opal (dark), Pearl (light) and Onyx (dark glass, after MacDock's main theme). Choose one in Settings, or with **Theme** in the right-click menu, to switch at once
+- Three themes: Opal (dark), Pearl (light) and Onyx (dark glass, after MacDock's main theme). The Dock, menu bar, launcher, menus and Settings all follow it. Choose one in Settings, or with **Theme** in the right-click menu, to switch at once
 - **Theme > Match Windows** follows Windows' light and dark mode, using the last light and last dark theme you chose
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, with dark versions for dark themes. **Icons** in the right-click menu or in Settings switches to another icon pack, or to apps' own icons
 - Make your own icon pack with **Icons > New icon pack...**: a folder of images, no code. The [guide](docs/ICON-PACKS.md) explains how
@@ -52,8 +52,12 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - **Active app:** click its name to maximise, minimise or close its window, or move it to the next screen
 - **Tray icons:** the icons other programs put beside the Windows clock. The ones Windows hides are behind the arrow. Windows' own settings decide which are which: right-click the arrow to choose
 - **Keyboard language:** shows the one you are typing in, such as EN. Click to change it. It appears when you have added more than one to Windows, and can't change it for a program that runs as administrator
-- **Network, sound and battery:** click one for Windows' quick settings. Turn the wheel over the sound to change the volume. The battery shows only on PCs that have one
+- **System information:** how busy the processor is, and how full the memory and the drive with Windows are. Click for the details
+- **Bluetooth:** click to turn it on or off and to see the connected devices
+- **Sound and brightness:** click for a slider, or turn the wheel over the icon. Each screen has its own brightness. A separate screen needs DDC/CI, which is sometimes turned off in the screen's own menu; one that doesn't have it isn't listed
+- **Network and battery:** click one for Windows' quick settings. The battery shows only on PCs that have one
 - **Date and time:** written as in your region. Click for a calendar, with a button for notifications
+- Right-click an item for what goes with it, such as mute, Task Manager or its page in Windows' settings, or to hide it from the bar
 - In Settings, turn items off, change their order, and choose the main screen, another one, or all of them
 - Press **Ctrl+Alt+B** to use it from the keyboard: arrow keys to choose, Enter to open, the menu key for its menu, Esc to go back
 
@@ -86,7 +90,7 @@ Restart OpalShell after changing `settings.json` by hand. If the file can't be r
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use the path of a program, file or folder, a web address, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. If you use the zip, turn it off before deleting the folder; the uninstaller does that for you. It is also in Settings.
-- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. `barTint` and `barBorder` are optional colours for the menu bar, and `vertical` runs colours from top to bottom, as in `onyx.json`. `"blur": false` shows what is behind without blurring it. It appears in the **Theme** menu. After an edit, choose it again to see the change.
+- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. `surface` has the colours of everything that opens, such as the launcher, panels and Settings; without it they use `labelBackground`. `barTint` and `barBorder` are optional colours for the menu bar, and `vertical` runs colours from top to bottom, as in `onyx.json`. `"blur": false` shows what is behind without blurring it. It appears in the **Theme** menu. After an edit, choose it again to see the change.
 - **Languages:** add or change one with a text file in `%APPDATA%\OpalShell\languages`. The [translation guide](docs/TRANSLATING.md) explains how.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
 - **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `zoom.png` for `Zoom.exe`. It is used with every icon pack. For a whole set that you can switch to, make an [icon pack](docs/ICON-PACKS.md).

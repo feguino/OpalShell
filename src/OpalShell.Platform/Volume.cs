@@ -54,6 +54,16 @@ public sealed class Volume : IDisposable
         if (endpoint is { } e && Read() is { Available: true } now) e.SetMasterVolumeLevelScalar(Math.Clamp(now.Level + by, 0, 100) / 100f, 0);
     }
 
+    /// <param name="level">0 to 100.</param>
+    public void Set(int level)
+    {
+        if (endpoint is not { } e) return;
+        e.SetMasterVolumeLevelScalar(Math.Clamp(level, 0, 100) / 100f, 0);
+        if (level > 0) e.SetMute(false, 0); // or the change would not be heard
+    }
+
+    public void Mute(bool on) => endpoint?.SetMute(on, 0);
+
     void Release()
     {
         if (endpoint == null) return;

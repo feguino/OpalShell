@@ -1,0 +1,198 @@
+using OpalShell.Core;
+using OpalShell.Platform;
+using Windows.UI.Composition;
+
+namespace OpalShell.App;
+
+/// <summary>What the panels for sound, brightness, Bluetooth and the PC have in common: a title, rows, and a link at the bottom.</summary>
+abstract class ControlPanel(Theme theme, double scale, int height, Box below, Box screen, nint cameFrom) : PanelWindow(theme, scale, (Wide, height), below, screen, cameFrom)
+{
+    protected const int Wide = 304, Edge = 12, Top = 48, SliderRow = 44, Foot = 53; // the height of the title, a slider and the link
+    protected override int Columns => 1;
+
+    protected void Heading(string text) => AddText(text, 15, Turn(new(Px(Edge + 6), Px(8), Px(Wide - 2 * Edge - 60), Px(36))), centred: false);
+
+    /// <summary>A button with a symbol, a slider, and its value.</summary>
+    /// <param name="press">For the symbol, or null if it is only a picture.</param>
+    protected void AddSliderRow(int y, string key, string name, string symbol, string symbolName, Action? press, int value, Action<int> set)
+    {
+        Box at = Turn(new(Px(Edge), Px(y + 4), Px(36), Px(36)));
+        AddText(symbol, 16, at, face: Visuals.Symbols);
+        if (press != null) AddButton(new(key + ".button", symbolName, at, _ => press()));
+        Box number = Turn(new(Px(Wide - Edge - 46), Px(y + 4), Px(46), Px(36)));
+        AddSlider(key, name, Turn(new(Px(Edge + 42), Px(y + 4), Px(Wide - 2 * Edge - 42 - 50), Px(36))), value, set, number);
+    }
+
+    /// <summary>A line, and below it something to go to.</summary>
+    protected void Link(int height, string key, string text, Action go)
+    {
+        Add(Compositor.Plate(new(Px(Edge), Px(height - Foot + 4), Px(Wide - 2 * Edge), Math.Max(1, Px(1))), 0, Theme.Label with { A = 0x24 }));
+        Box box = new(Px(Edge), Px(height - 44), Px(Wide - 2 * Edge), Px(36));
+        AddText(text, 13, Turn(box with { X = box.X + Px(6), Width = box.Width - Px(12) }), centred: false);
+        AddButton(new(key, text, box, _ => { Close(false); go(); }));
+    }
+}
+
+sealed class SoundPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, VolumeState now, Action<int> set, Action<bool> mute, Action settings)
+    : ControlPanel(theme, scale, High, below, screen, cameFrom)
+{
+    const int High = Top + SliderRow + Foot;
+    public override string Title => Words.Of("settings.bar.sound");
+
+    protected override void Fill()
+    {
+        Heading(Title);
+        if (now.Available) AddSliderRow(Top, "level", Words.Of("panel.volume"), Symbol(now), Words.Of(now.Muted ? "panel.unmute" : "panel.mute"), () => mute(!now.Muted), now.Level, set);
+        else AddText(Words.Of("bar.sound.none"), 13, Turn(new(Px(Edge + 6), Px(Top), Px(Wide - 2 * Edge - 12), Px(SliderRow))), centred: false);
+        Link(High, "settings", Words.Of("bar.menu.sound"), settings);
+    }
+
+    public static string Symbol(VolumeState v) => !v.Available || v.Muted ? "\uE74F" : v.Level == 0 ? "\uE992" : v.Level < 34 ? "\uE993" : v.Level < 67 ? "\uE994" : "\uE995";
+
+    /// <summary>The volume has changed, here or somewhere else.</summary>
+    public void Update(VolumeState state)
+    {
+        bool same = Symbol(state) == Symbol(now) && state.Available == now.Available && state.Muted == now.Muted;
+        now = state;
+        if (same || SliderHeld) ShowSlider("level", state.Level); else Refill();
+    }
+
+    protected override void Turned(int notches) => StepSlider("level", notches * 2);
+}
+
+/// <param name="screens">Those with a brightness that can be changed. Never none.</param>
+sealed class BrightnessPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, IReadOnlyList<(string Id, string Name, int Level)> screens, Action<string, int> set, Action settings)
+    : ControlPanel(theme, scale, High(screens.Count), below, screen, cameFrom)
+{
+    const int Named = 22;
+    static int High(int count) => Top + count * (SliderRow + (count > 1 ? Named : 0)) + Foot;
+    public override string Title => Words.Of("settings.bar.brightness");
+
+    protected override void Fill()
+    {
+        Heading(Title);
+        int y = Top;
+        foreach (var (id, name, level) in screens)
+        {
+            if (screens.Count > 1)
+            {
+                AddText(name, 12, Turn(new(Px(Edge + 6), Px(y), Px(Wide - 2 * Edge - 12), Px(Named))), centred: false);
+                y += Named;
+            }
+            AddSliderRow(y, id, screens.Count > 1 ? $"{Title}, {name}" : Title, "\uE706", "", null, level, v => set(id, v));
+            y += SliderRow;
+        }
+        Link(High(screens.Count), "settings", Words.Of("bar.menu.display"), settings);
+    }
+
+    public void Update(IReadOnlyList<(string Id, string Name, int Level)> now)
+    {
+        bool same = now.Select(s => s.Id).SequenceEqual(screens.Select(s => s.Id));
+        screens = now;
+        if (!same) Resize(Wide, High(now.Count)); // which also draws it
+        else foreach (var (id, _, level) in now) ShowSlider(id, level);
+    }
+}
+
+sealed class BluetoothPanel : ControlPanel
+{
+    const int Row = 34, Most = 8;
+    readonly Action<bool> turn;
+    readonly Action settings;
+    BluetoothState state;
+    IReadOnlyList<string>? devices; // null while they are being read
+    static int High(int rows) => Top + Math.Clamp(rows, 1, Most) * Row + 6 + Foot;
+    int rows;
+
+    public BluetoothPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, BluetoothState state, Action<bool> turn, Action settings)
+        : base(theme, scale, High(1), below, screen, cameFrom) => (this.state, this.turn, this.settings) = (state, turn, settings);
+
+    public override string Title => Words.Of("settings.bar.bluetooth");
+
+    protected override void Fill()
+    {
+        Heading(Title);
+        Box all = Turn(new(Px(Wide - Edge - 54), Px(8), Px(54), Px(36)));
+        int high = Px(20), wide = Px(38), knob = Px(12), gap = (high - knob) / 2;
+        Box track = new(all.X + (all.Width - wide) / 2, all.Y + (all.Height - high) / 2, wide, high);
+        Add(Compositor.Plate(track, high / 2f, state.On ? Theme.ActiveIndicator with { A = 255 } : Theme.Label with { A = 0x38 }));
+        int x = state.On != Words.RightToLeft ? track.Right - gap - knob : track.X + gap;
+        Add(Compositor.Plate(new(x, track.Y + gap, knob, knob), knob / 2f, state.On ? Theme.OnAccent : Theme.Label with { A = 255 }));
+        AddButton(new("switch", Words.Of(state.On ? "bar.bluetooth.on" : "bar.bluetooth.off"), all, _ => turn(!state.On)));
+
+        IReadOnlyList<string> names = !state.On ? [] : devices ?? [];
+        if (names.Count == 0) Line(0, Words.Of(!state.On ? "panel.bluetooth.off" : devices == null ? "panel.bluetooth.looking" : "panel.bluetooth.none"), "");
+        for (int i = 0; i < Math.Min(names.Count, Most); i++) Line(i, names[i], "\uE702");
+        Link(High(rows), "settings", Words.Of("bar.menu.bluetooth"), settings);
+
+        void Line(int i, string text, string symbol)
+        {
+            int y = Top + i * Row, left = Edge + 6;
+            if (symbol != "") { AddText(symbol, 14, Turn(new(Px(left), Px(y), Px(22), Px(Row))), face: Visuals.Symbols); left += 30; }
+            Box box = new(Px(Edge), Px(y), Px(Wide - 2 * Edge), Px(Row));
+            AddText(text, 13, Turn(new(Px(left), Px(y), Px(Wide - Edge - 6 - left), Px(Row))), centred: false);
+            if (symbol != "") AddButton(new("device:" + text, text, box, _ => { Close(false); settings(); }));
+        }
+    }
+
+    public void Update(BluetoothState state, IReadOnlyList<string>? devices)
+    {
+        if (state == this.state && (devices ?? []).SequenceEqual(this.devices ?? []) && devices == null == (this.devices == null)) return;
+        (this.state, this.devices) = (state, devices);
+        int wanted = state.On ? Math.Clamp(devices?.Count ?? 1, 1, Most) : 1;
+        if (wanted != rows) Resize(Wide, High(rows = wanted)); // which also draws it
+        else Refill();
+    }
+}
+
+/// <summary>The processor, the memory and the drive with Windows on it.</summary>
+sealed class SystemPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, SystemLoad now, Action tasks, Action storage)
+    : ControlPanel(theme, scale, High, below, screen, cameFrom)
+{
+    const int Row = 58, High = Top + 3 * Row + 10;
+    readonly List<(SpriteVisual Bar, Action<SystemLoad> Show)> rows = [];
+    public override string Title => Words.Of("settings.bar.system");
+
+    protected override void Fill()
+    {
+        rows.Clear();
+        Heading(Title);
+        AddRow(0, "processor", Words.Of("panel.processor"), l => (l.Processor, ""), tasks);
+        AddRow(1, "memory", Words.Of("panel.memory"), l => (l.MemoryPart, Words.Of("panel.used", Size(l.MemoryUsed), Size(l.Memory))), tasks);
+        AddRow(2, "drive", Words.Of("panel.drive", SystemInfo.Drive.TrimEnd('\\', ':')), l => (l.DrivePart, Words.Of("panel.used", Size(l.DriveUsed), Size(l.Drive))), storage);
+        foreach (var row in rows) row.Show(now);
+    }
+
+    static string Size(ulong bytes) => SystemLoad.Gigabytes(bytes) is var size && size >= 100 ? $"{size:0}" : $"{size:0.0}";
+
+    void AddRow(int i, string key, string name, Func<SystemLoad, (int Part, string Text)> read, Action go)
+    {
+        int y = Top + i * Row;
+        Box box = new(Px(Edge), Px(y), Px(Wide - 2 * Edge), Px(Row - 4)), line = Turn(new(Px(Edge + 8), Px(y + 38), Px(Wide - 2 * Edge - 16), Px(6)));
+        AddText(name, 13, Turn(new(Px(Edge + 8), Px(y + 6), Px(100), Px(26))), centred: false);
+        Add(Compositor.Plate(line, line.Height / 2f, Theme.Label with { A = 0x38 }));
+        SpriteVisual bar = Compositor.Plate(line, line.Height / 2f, Theme.ActiveIndicator with { A = 255 });
+        Add(bar);
+        var text = new TextSpot(this, Px(12.5), Turn(new(Px(Edge + 108), Px(y + 6), Px(Wide - 2 * Edge - 116), Px(26))));
+        rows.Add((bar, Show));
+        AddButton(new(key, name, box, _ => { Close(false); go(); }) { Detail = () => Say(read(now)) });
+
+        void Show(SystemLoad load)
+        {
+            var (part, _) = read(load);
+            text.Set(Say(read(load)));
+            float length = line.Width * part / 100f;
+            bar.Size = bar.Size with { X = length };
+            bar.Offset = bar.Offset with { X = Words.RightToLeft ? line.Right - length : line.X };
+            bar.Clip = Compositor.Rounded(bar.Size, line.Height / 2f);
+        }
+
+        static string Say((int Part, string Text) value) => value.Text == "" ? Words.Of("settings.unit.percent", value.Part) : $"{value.Text}   {Words.Of("settings.unit.percent", value.Part)}";
+    }
+
+    public void Update(SystemLoad load)
+    {
+        now = load;
+        foreach (var row in rows) row.Show(load);
+    }
+}
