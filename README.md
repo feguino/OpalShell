@@ -114,4 +114,4 @@ OpalShell makes no network connections.
 - [Plan](docs/PLAN.md): goals, design and measurements
 
 ## Licence
-[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md). The **About** page in Settings shows every licence. The logo was designed for OpalShell with ChatGPT, then redrawn as SVG.
+[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md). The package also contains two files from Microsoft's Windows SDK that are not open source. By using the package you accept [Microsoft's terms](licences/windows-sdk.txt) for those two. The **About** page in Settings shows every licence. The logo was designed for OpalShell with ChatGPT, then redrawn as SVG.

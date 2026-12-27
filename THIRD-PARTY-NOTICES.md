@@ -30,7 +30,7 @@ The package of OpalShell contains these, so that you don't have to install them.
 |---|---|
 | .NET, with its libraries for desktop apps | MIT. When the package is made, `dotnet.txt` and `dotnet-notices.txt` are copied from the version of .NET that is in it |
 | C#/WinRT (`WinRT.Runtime.dll`) | MIT: [`licences/cswinrt.txt`](licences/cswinrt.txt) |
-| Windows SDK for .NET (`Microsoft.Windows.SDK.NET.dll`) | Microsoft's own terms: [`licences/windows-sdk.txt`](licences/windows-sdk.txt) |
+| Windows SDK (`Microsoft.Windows.SDK.NET.dll`, and `D3DCompiler_47_cor3.dll`, which comes with .NET) | Microsoft's own terms, not open source: [`licences/windows-sdk.txt`](licences/windows-sdk.txt). Both files are unmodified, and [Microsoft's list](https://learn.microsoft.com/legal/windows-sdk/redist) allows sharing them as part of a program |
 
 The installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php), copyright Jordan Russell and Martijn Laan. It isn't part of OpalShell itself.
 

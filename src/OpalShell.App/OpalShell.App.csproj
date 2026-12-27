@@ -37,10 +37,22 @@
       <ResolvedFileToPublish Include="$(DotnetPackFolder)\THIRD-PARTY-NOTICES.TXT" RelativePath="licences\dotnet-notices.txt" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
-  <!-- These two come without compiled code, and publishing leaves them so. Compiling them at every start took 0.1 seconds. -->
-  <Target Name="PrecompileWindowsLibraries" BeforeTargets="PrepareReadyToRunFiles;_PrepareForReadyToRunCompilation" Condition="'$(PublishReadyToRun)' == 'true'">
+  <!-- This library comes without compiled code, and publishing leaves it so, which makes every start slower. -->
+  <Target Name="PrecompileWinRT" BeforeTargets="PrepareReadyToRunFiles;_PrepareForReadyToRunCompilation" Condition="'$(PublishReadyToRun)' == 'true'">
     <ItemGroup>
-      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'Microsoft.Windows.SDK.NET' or '%(Filename)' == 'WinRT.Runtime'" PostprocessAssembly="true" />
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'WinRT.Runtime'" PostprocessAssembly="true" />
     </ItemGroup>
+  </Target>
+  <!-- Microsoft's terms allow sharing this one only unmodified, and compiling changes it: see licences\windows-sdk.txt. -->
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
+  </ItemGroup>
+  <Target Name="CheckWindowsSdkIsUnmodified" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <WindowsSdkOriginal Include="@(ReferencePath)" Condition="'%(Filename)' == 'Microsoft.Windows.SDK.NET'" />
+    </ItemGroup>
+    <GetFileHash Files="@(WindowsSdkOriginal)"><Output TaskParameter="Hash" PropertyName="WindowsSdkHash" /></GetFileHash>
+    <GetFileHash Files="$(PublishDir)Microsoft.Windows.SDK.NET.dll"><Output TaskParameter="Hash" PropertyName="PublishedSdkHash" /></GetFileHash>
+    <Error Condition="'$(WindowsSdkHash)' == '' Or '$(WindowsSdkHash)' != '$(PublishedSdkHash)'" Text="Microsoft.Windows.SDK.NET.dll in the package is not Microsoft's own file. Its terms allow sharing it only unmodified." />
   </Target>
 </Project>
