@@ -1,4 +1,4 @@
-Windows SDK for .NET
+Windows SDK
 Copyright (c) Microsoft Corporation. All rights reserved.
 
 The package of OpalShell contains two files that are under Microsoft's terms for the Windows SDK, not under OpalShell's licence:

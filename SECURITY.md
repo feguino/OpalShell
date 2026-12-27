@@ -25,7 +25,7 @@ Please give us a reasonable time to fix the problem before you publish it. OpalS
 A report showing that any of these is untrue is very welcome.
 
 - It runs with your normal rights and never asks for administrator rights for itself. **Run as administrator** in the launcher starts the app you chose that way, and Windows asks you first.
-- It makes no network connections of its own. On a company network, Windows may ask that network for your full name, which the launcher shows. Files and programs you pin from a network folder are read from there.
+- It makes no network connections of its own. On a company network, Windows may ask that network for your full name, which the launcher shows. Files and programs you pin from a network folder are read from there. If OpalShell crashes, Windows may send Microsoft an error report, as for any program; Windows' own privacy settings decide that.
 - It doesn't record what you type or watch the keyboard. What you search for in the launcher is not saved.
 - The launcher remembers which apps you open from it, how often and on which day, to put those first. That stays in `app-use.json` in the settings folder. Delete the file to start again.
 - Themes, icon packs, languages and profiles are data. They can't contain code.

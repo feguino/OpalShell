@@ -1,0 +1,5 @@
+OpalShell is free and open source, under the MIT licence.
+
+It comes with Microsoft's .NET, which it needs to run. A few of its files, and one from the Windows SDK, are not open source. Microsoft lets OpalShell include them if you accept Microsoft's terms for those files. The terms are below, in English.
+
+Everything else that comes with OpalShell is listed on the About page in its Settings.

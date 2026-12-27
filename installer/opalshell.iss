@@ -1,4 +1,4 @@
-; The installer of OpalShell, for Inno Setup. "dev.ps1 publish" compiles it and gives it Version, Source and the pictures Small and Large.
+; The installer of OpalShell, for Inno Setup. "dev.ps1 publish" compiles it and gives it Version, Source, the pictures Small and Large, and Terms, the start of the names of the texts to accept.
 ; It installs for the current user only and never asks for administrator rights.
 
 ; "dev.ps1 publish -TestData" makes one with its own name and settings folder, to try it without touching the real OpalShell.
@@ -41,9 +41,9 @@ Compression=lzma2/max
 SolidCompression=yes
 
 [Languages]
-Name: "en"; MessagesFile: "compiler:Default.isl"
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
-Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"; LicenseFile: "{#Terms}-en.txt"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "{#Terms}-es.txt"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "{#Terms}-fr.txt"
 
 [CustomMessages]
 StillOpen=OpalShell is still open. Right-click the Dock, choose Quit OpalShell, then try again.
@@ -79,11 +79,24 @@ Filename: "{app}\OpalShell.exe"; Parameters: "{#Arguments}"; Flags: nowait skipi
 
 [Code]
 const
+  { Give this another number when Microsoft's terms change, so that an update asks again. }
+  Terms = '1';
   Run = 'Software\Microsoft\Windows\CurrentVersion\Run';
   Approved = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
 
 var
   Running: Boolean;
+
+{ An update doesn't ask again for what was accepted before. }
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (PageID = wpLicense) and (GetPreviousData('Terms', '') = Terms);
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'Terms', Terms);
+end;
 
 function DockOpen: Boolean;
 begin

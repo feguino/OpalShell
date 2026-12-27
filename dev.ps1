@@ -63,19 +63,27 @@ function New-Installer($version, $source, $setup) {
     $logo = New-Object Drawing.Bitmap $stream
     $page = New-Object Drawing.Bitmap 410, 785 # the side of the last page, at 250%
     $graphics = [Drawing.Graphics]::FromImage($page)
+    # What the installer asks to accept: a few words in each of its languages, then Microsoft's terms.
+    $terms = "$setup-terms"
+    $texts = 'windows-sdk.txt', 'dotnet-library.txt' | ForEach-Object { [IO.File]::ReadAllText((Join-Path $root "licences\$_")) }
     $small = "$setup-small.png"
     $large = "$setup-large.png"
     try {
         $graphics.DrawImage($logo, 77, 264, 256, 256)
+        foreach ($language in 'en', 'es', 'fr') {
+            $all = @([IO.File]::ReadAllText((Join-Path $root "installer\terms-$language.txt"))) + $texts
+            $all = ($all | ForEach-Object { $_.Trim() }) -join "`n`n$('-' * 60)`n`n"
+            [IO.File]::WriteAllText("$terms-$language.txt", ($all -replace "`r?`n", "`r`n"), [Text.Encoding]::UTF8)
+        }
         $logo.Save($small)
         $page.Save($large)
-        $options = "/DVersion=$version", "/DSource=$source", "/DSmall=$small", "/DLarge=$large", "/O$(Split-Path $setup)", "/F$([IO.Path]::GetFileNameWithoutExtension($setup))"
+        $options = "/DVersion=$version", "/DSource=$source", "/DSmall=$small", "/DLarge=$large", "/DTerms=$terms", "/O$(Split-Path $setup)", "/F$([IO.Path]::GetFileNameWithoutExtension($setup))"
         if ($TestData) { $options += '/DTest' }
         & (Get-InnoSetup) /Q $options (Join-Path $root 'installer\opalshell.iss')
         if ($LASTEXITCODE -ne 0) { throw "The installer could not be made (exit code $LASTEXITCODE)." }
     } finally {
         $graphics.Dispose(); $page.Dispose(); $logo.Dispose()
-        Remove-Item $small, $large -ErrorAction SilentlyContinue
+        Remove-Item $small, $large, "$terms-*.txt" -ErrorAction SilentlyContinue
     }
 }
 

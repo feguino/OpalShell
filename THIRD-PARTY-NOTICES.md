@@ -28,7 +28,8 @@ The package of OpalShell contains these, so that you don't have to install them.
 
 | What | Licence |
 |---|---|
-| .NET, with its libraries for desktop apps | MIT. When the package is made, `dotnet.txt` and `dotnet-notices.txt` are copied from the version of .NET that is in it |
+| .NET, with its libraries for desktop apps, except the files in the next two rows | MIT. When the package is made, `dotnet.txt` and `dotnet-notices.txt` are copied from the version of .NET that is in it |
+| Five files of .NET: `coreclr.dll`, `Microsoft.DiaSymReader.Native.amd64.dll`, `PresentationNative_cor3.dll`, `vcruntime140_cor3.dll` and `wpfgfx_cor3.dll` | Microsoft's .NET Library License, not open source: [`licences/dotnet-library.txt`](licences/dotnet-library.txt). They are unmodified. [Microsoft's list](https://github.com/dotnet/core/blob/main/license-information-windows.md) says which files these are |
 | C#/WinRT (`WinRT.Runtime.dll`) | MIT: [`licences/cswinrt.txt`](licences/cswinrt.txt) |
 | Windows SDK (`Microsoft.Windows.SDK.NET.dll`, and `D3DCompiler_47_cor3.dll`, which comes with .NET) | Microsoft's own terms, not open source: [`licences/windows-sdk.txt`](licences/windows-sdk.txt). Both files are unmodified, and [Microsoft's list](https://learn.microsoft.com/legal/windows-sdk/redist) allows sharing them as part of a program |
 

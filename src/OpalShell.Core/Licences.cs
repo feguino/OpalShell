@@ -10,10 +10,10 @@ public sealed record Licence(string Name, string File)
 /// <summary>The licence texts in the "licences" folder beside the program.</summary>
 public static class Licences
 {
-    /// <summary>OpalShell's own first. Those of .NET are only in the package, as .NET itself is.</summary>
+    /// <summary>OpalShell's own first. Those that .NET brings with it are only in the package.</summary>
     public static IReadOnlyList<Licence> List(string folder) => new Licence[]
     {
-        new("OpalShell", "opalshell.txt"), new("MacDock", "macdock.txt"), new(".NET", "dotnet.txt"), new(Words.Of("about.notices"), "dotnet-notices.txt"),
-        new("Inter", "inter.txt"), new("DM Sans", "dm-sans.txt"), new("C#/WinRT", "cswinrt.txt"), new("Windows SDK for .NET", "windows-sdk.txt"),
+        new("OpalShell", "opalshell.txt"), new("MacDock", "macdock.txt"), new(".NET", "dotnet.txt"), new(Words.Of("about.notices"), "dotnet-notices.txt"), new(".NET Library", "dotnet-library.txt"),
+        new("Inter", "inter.txt"), new("DM Sans", "dm-sans.txt"), new("C#/WinRT", "cswinrt.txt"), new("Windows SDK", "windows-sdk.txt"),
     }.Select(l => l with { File = Path.Combine(folder, l.File) }).Where(l => File.Exists(l.File)).ToList();
 }
