@@ -5,7 +5,7 @@ public enum DockPosition { Bottom, Left, Right }
 
 /// <summary>
 /// Dock measurements in physical pixels, inside the dock's window. They are all written as if the dock were at the bottom:
-/// "left" to "right" runs along the dock (downwards at the sides), and "top" to "bottom" runs towards the edge of the screen.
+/// "left" to "right" runs along the dock (downwards at the sides), and "top" to "bottom" runs toward the edge of the screen.
 /// Only Across, Area, FromWindow and OnScreen know where the dock really is, and that it may be mirrored.
 /// </summary>
 public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magnifier Magnifier, float Scale, float IconSize,

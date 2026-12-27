@@ -330,7 +330,7 @@ public sealed partial class SettingsWindow : Window
 
     // ---------- themes ----------
 
-    /// <summary>A theme in the list, with the colours for its picture.</summary>
+    /// <summary>A theme in the list, with the colors for its picture.</summary>
     sealed record ThemeTile(string Id, string Name, string Look)
     {
         public Brush? Dock { get; init; }

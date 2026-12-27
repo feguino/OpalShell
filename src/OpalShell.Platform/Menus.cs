@@ -259,7 +259,7 @@ public static unsafe class Menus
             DwmSetWindowAttribute(h, 34, edge.R | edge.G << 8 | edge.B << 16, 4); // DWMWA_BORDER_COLOR
         }
         nint result = CallWindowProcW(before, h, message, w, l);
-        if (message == 0x85) // WM_NCPAINT: Windows draws a frame in its own colours
+        if (message == 0x85) // WM_NCPAINT: Windows draws a frame in its own colors
         {
             nint dc = GetWindowDC(h);
             PaintFrame(h, dc);

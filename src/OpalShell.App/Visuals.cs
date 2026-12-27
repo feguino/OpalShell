@@ -54,7 +54,7 @@ static class Visuals
         return ring;
     }
 
-    /// <summary>A rounded area in one colour.</summary>
+    /// <summary>A rounded area in one color.</summary>
     public static SpriteVisual Plate(this Compositor compositor, Box box, float radius, Argb colour)
     {
         var plate = compositor.CreateSpriteVisual();
@@ -104,7 +104,7 @@ static class Visuals
         container.Children.RemoveAll();
     }
 
-    /// <summary>What is behind the window, blurred if the theme wants that, under a colour.</summary>
+    /// <summary>What is behind the window, blurred if the theme wants that, under a color.</summary>
     public static void Backdrop(this Compositor compositor, ContainerVisual root, Argb colour, bool blur) => compositor.Backdrop(root, compositor.Paint(colour), blur);
 
     public static void Backdrop(this Compositor compositor, ContainerVisual root, CompositionBrush tint, bool blur)

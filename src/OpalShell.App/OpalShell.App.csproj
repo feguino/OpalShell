@@ -23,7 +23,7 @@
     <Content Include="..\..\icons\names.json" LinkBase="icons" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\icons\opalshell\**\*.png;..\..\icons\opalshell\pack.json" LinkBase="icons\opalshell" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- The package contains .NET, so also the licences of that version. It stops if one has moved, rather than leave it out. -->
+  <!-- The package contains .NET, so also the licenses of that version. It stops if one has moved, rather than leave it out. -->
   <Target Name="AddDotnetLicences" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SelfContained)' == 'true'">
     <ItemGroup>
       <DotnetPack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
@@ -31,7 +31,7 @@
     <PropertyGroup>
       <DotnetPackFolder>@(DotnetPack->'%(PackageDirectory)')</DotnetPackFolder>
     </PropertyGroup>
-    <Error Condition="!Exists('$(DotnetPackFolder)\LICENSE.TXT') Or !Exists('$(DotnetPackFolder)\THIRD-PARTY-NOTICES.TXT')" Text="The licences of .NET were not found in '$(DotnetPackFolder)'." />
+    <Error Condition="!Exists('$(DotnetPackFolder)\LICENSE.TXT') Or !Exists('$(DotnetPackFolder)\THIRD-PARTY-NOTICES.TXT')" Text="The licenses of .NET were not found in '$(DotnetPackFolder)'." />
     <ItemGroup>
       <ResolvedFileToPublish Include="$(DotnetPackFolder)\LICENSE.TXT" RelativePath="licences\dotnet.txt" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(DotnetPackFolder)\THIRD-PARTY-NOTICES.TXT" RelativePath="licences\dotnet-notices.txt" CopyToPublishDirectory="PreserveNewest" />

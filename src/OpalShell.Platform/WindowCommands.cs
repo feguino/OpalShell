@@ -18,7 +18,7 @@ public static class WindowCommands
     /// <summary>As if its cross were clicked: the program may ask about unsaved work.</summary>
     public static void Close(nint window) => PostMessageW(window, WM_SYSCOMMAND, 0xF060, 0); // SC_CLOSE
 
-    /// <summary>Moves a window to the screen after the one it is on. A maximised window is maximised there.</summary>
+    /// <summary>Moves a window to the screen after the one it is on. A maximized window is maximized there.</summary>
     public static void ToNextScreen(nint window, IReadOnlyList<Screen> screens)
     {
         var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };

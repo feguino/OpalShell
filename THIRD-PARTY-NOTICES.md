@@ -7,17 +7,17 @@ Parts of OpalShell are adapted from [MacDock](https://github.com/gadgetcue/MacDo
 | OpalShell file | Adapted from |
 |---|---|
 | `src/OpalShell.Platform/AppWindows.cs` (which windows count as apps) | `mac-dock/MacDock.cs`, `EnumerateRunningWindows` |
-| `src/OpalShell.App/themes/onyx.json` (colours and sizes) | `mac-dock/MacDock.cs`, `DrawDock`, and `mac-dock/TopBar.cs`, `DrawBar` |
+| `src/OpalShell.App/themes/onyx.json` (colors and sizes) | `mac-dock/MacDock.cs`, `DrawDock`, and `mac-dock/TopBar.cs`, `DrawBar` |
 
 The Settings window's arrangement, a sidebar beside groups of rows, follows MacDock's. Its code is OpalShell's own.
 
-MacDock is under the MIT licence: see [`licences/macdock.txt`](licences/macdock.txt).
+MacDock is under the MIT license: see [`licences/macdock.txt`](licences/macdock.txt).
 
 ## Fonts
 
 The `fonts` folder has these fonts, unchanged. They are also in the package.
 
-| Font | Files | Licence |
+| Font | Files | License |
 |---|---|---|
 | [Inter](https://github.com/rsms/inter) 4.1 | `Inter-*.ttf`, from `Inter-4.1.zip` of that release | SIL Open Font License 1.1: [`licences/inter.txt`](licences/inter.txt) |
 | [DM Sans](https://github.com/googlefonts/dm-fonts) 4.004 | `DMSans-*.ttf`, from `Sans/fonts/ttf` at commit `4412393` | SIL Open Font License 1.1: [`licences/dm-sans.txt`](licences/dm-sans.txt) |
@@ -26,7 +26,7 @@ The `fonts` folder has these fonts, unchanged. They are also in the package.
 
 The package of OpalShell contains these, so that you don't have to install them. The source code doesn't.
 
-| What | Licence |
+| What | License |
 |---|---|
 | .NET, with its libraries for desktop apps, except the files in the next two rows | MIT. When the package is made, `dotnet.txt` and `dotnet-notices.txt` are copied from the version of .NET that is in it |
 | Five files of .NET: `coreclr.dll`, `Microsoft.DiaSymReader.Native.amd64.dll`, `PresentationNative_cor3.dll`, `vcruntime140_cor3.dll` and `wpfgfx_cor3.dll` | Microsoft's .NET Library License, not open source: [`licences/dotnet-library.txt`](licences/dotnet-library.txt). They are unmodified. [Microsoft's list](https://github.com/dotnet/core/blob/main/license-information-windows.md) says which files these are |

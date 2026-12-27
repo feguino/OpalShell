@@ -10,14 +10,14 @@ public static class Dialogs
     static string AllFiles => Words.Of("dialog.files") + "\0*.*\0\0";
     static string Pictures => Words.Of("dialog.pictures") + "\0*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp;*.gif\0\0";
 
-    /// <returns>The chosen file, or null if cancelled.</returns>
+    /// <returns>The chosen file, or null if canceled.</returns>
     public static string? Save(nint owner, string title, string name) => Ask(owner, title, name, true, Profiles);
     public static string? Open(nint owner, string title) => Ask(owner, title, "", false, Profiles);
     public static string? OpenPicture(nint owner, string title) => Ask(owner, title, "", false, Pictures);
 
     public static string? OpenFile(nint owner, string title) => Ask(owner, title, "", false, AllFiles);
 
-    /// <returns>The chosen folder, or null if cancelled.</returns>
+    /// <returns>The chosen folder, or null if canceled.</returns>
     public static string? OpenFolder(nint owner, string title)
     {
         var dialog = (IFileDialog)Activator.CreateInstance(Type.GetTypeFromCLSID(new("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"), true)!)!; // FileOpenDialog
@@ -26,7 +26,7 @@ public static class Dialogs
             Marshal.ThrowExceptionForHR(dialog.SetOptions(0x20 | 0x40 | 0x8 | 0x800)); // folders, real ones only, keep the current folder, must exist
             Marshal.ThrowExceptionForHR(dialog.SetTitle(title));
             int result = dialog.Show(owner);
-            if (result == unchecked((int)0x800704C7)) return null; // cancelled
+            if (result == unchecked((int)0x800704C7)) return null; // canceled
             if (result != 0 || dialog.GetResult(out ShellName.IShellItem item) != 0) throw new IOException(Words.Of("error.folderDialog", $"0x{result:X}"));
             try { return ShellName.Name(item, 0x80058000) ?? throw new IOException(Words.Of("error.folderPath")); } // SIGDN_FILESYSPATH
             finally { Marshal.ReleaseComObject(item); }

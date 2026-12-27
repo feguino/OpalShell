@@ -6,7 +6,7 @@ namespace OpalShell.Platform;
 /// <summary>Lets the user drag an app out of a window, as from the Start menu. Call it while the left button is down.</summary>
 public static class AppDrag
 {
-    /// <summary>Returns when the app has been dropped or the drag was cancelled. The window keeps working meanwhile.</summary>
+    /// <summary>Returns when the app has been dropped or the drag was canceled. The window keeps working meanwhile.</summary>
     /// <param name="target">An app's Start menu target.</param>
     /// <param name="picture">Shown at the pointer.</param>
     public static void Run(nint hwnd, string target, IconImage? picture)

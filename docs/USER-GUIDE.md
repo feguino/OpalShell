@@ -1,6 +1,6 @@
 # User guide
 
-OpalShell adds a dock to Windows 11: a bar with your favourite apps. It can also show an app launcher and a menu bar at the top of the screen. Everything runs on your PC, without an account.
+OpalShell adds a dock to Windows 11: a bar with your favorite apps. It can also show an app launcher and a menu bar at the top of the screen. Everything runs on your PC, without an account.
 
 ![The Dock, with the pointer on Terminal](images/dock.png)
 
@@ -86,7 +86,7 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 
 | Item | What it does |
 |---|---|
-| Active app | Click to maximise, minimize or close its window, or move it to the next screen |
+| Active app | Click to maximize, minimize or close its window, or move it to the next screen |
 | Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |

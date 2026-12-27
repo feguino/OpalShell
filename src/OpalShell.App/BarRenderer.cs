@@ -9,7 +9,7 @@ namespace OpalShell.App;
 /// <param name="Hint">What a screen reader says, and the tooltip.</param>
 /// <param name="Faint">Turned off.</param>
 /// <param name="Pill">On a rounded plate of its own, with its picture cut to match: the status island.</param>
-/// <param name="Strong">In the theme's own colour, to be noticed. Only for a pill.</param>
+/// <param name="Strong">In the theme's own color, to be noticed. Only for a pill.</param>
 /// <param name="Numbers">The text has numbers that change often. Each has the same room whatever its digits, and no digit is drawn twice. It can also have symbols.</param>
 sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false);
 
@@ -131,7 +131,7 @@ sealed class BarRenderer : IDisposable
             if (button.Pill && button.Faint) text.Opacity = 0.7f;
             text.Centre(new(x, 0, (int)text.Size.X, height));
             visual.Children.InsertAtTop(text);
-            int step = !button.Numbers && button.Text.Any(char.IsAsciiDigit) ? Px(6) : 1; // so that the neighbours don't move with every minute
+            int step = !button.Numbers && button.Text.Any(char.IsAsciiDigit) ? Px(6) : 1; // so that the neighbors don't move with every minute
             visual.Size = new((x + (int)text.Size.X + side + step - 1) / step * step, height);
         }
         if (picture != null) visual.Children.InsertAtTop(picture);

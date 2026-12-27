@@ -61,9 +61,9 @@ Don't include build output, logs, personal settings or passwords.
 
 ## Other people's work
 
-If you adapt code from another project, check that its licence allows it, then add the source file and commit to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). For icons and images, record where they came from and their licence. Don't copy MacDock's icons, name or logo, or Apple's artwork.
+If you adapt code from another project, check that its license allows it, then add the source file and commit to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). For icons and images, record where they came from and their license. Don't copy MacDock's icons, name or logo, or Apple's artwork.
 
-Your contributions are published under the project's [MIT licence](LICENSE).
+Your contributions are published under the project's [MIT license](LICENSE).
 
 ## Releases (maintainers)
 

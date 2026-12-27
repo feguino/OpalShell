@@ -48,7 +48,7 @@ sealed class DockGroup : IDisposable
         if (docks.Count == 0) throw new InvalidOperationException("Windows reports no screens.");
     }
 
-    /// <summary>The user's theme, in Windows' own colours while a contrast theme is on.</summary>
+    /// <summary>The user's theme, in Windows' own colors while a contrast theme is on.</summary>
     public Theme Theme
     {
         get
@@ -306,7 +306,7 @@ sealed class DockGroup : IDisposable
         FollowMenuBar();
     }
 
-    /// <summary>Windows' colours or its light or dark mode may have changed.</summary>
+    /// <summary>Windows' colors or its light or dark mode may have changed.</summary>
     public void FollowWindows()
     {
         var colours = HighContrast.Colours;

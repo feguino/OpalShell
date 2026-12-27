@@ -4,11 +4,11 @@ Notable changes to OpalShell, newest first. The format follows [Keep a Changelog
 
 ## Unreleased
 
-Work towards the first release, 0.1.0. Nothing has been published yet.
+Work toward the first release, 0.1.0. Nothing has been published yet.
 
 ### Added
 
-- A logo: a shell in the colours of an opal. It is the icon of `OpalShell.exe` and its Settings window.
+- A logo: a shell in the colors of an opal. It is the icon of `OpalShell.exe` and its Settings window.
 - Dock with pinned and running apps, marks for running and active apps, and magnification.
 - Click to open an app, bring it to the front, minimize it or go to its next window.
 - Drag to reorder and pin, and pin or unpin from the right-click menu.
@@ -54,8 +54,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.
 - Three themes, Opal, Pearl and Onyx, that switch at once, and support for your own themes. Onyx is dark glass, after MacDock's main theme.
-- The Dock, menu bar, launcher, panels, menus and Settings all have the colours of the theme. A theme can set them with `surface`.
-- Themes can give the menu bar its own colours, and run their colours from top to bottom.
+- The Dock, menu bar, launcher, panels, menus and Settings all have the colors of the theme. A theme can set them with `surface`.
+- Themes can give the menu bar its own colors, and run their colors from top to bottom.
 - Match Windows: the theme can follow Windows' light and dark mode.
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, drawn for OpalShell. With dark themes, nine of them have a dark version.
 - Icon packs: choose one under **Icons** in the right-click menu or in Settings, or use apps' own icons. **New icon pack...** makes a folder with instructions for a pack of your own.
@@ -71,12 +71,12 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Spanish and French, besides English. OpalShell follows Windows' language, and **Language** in the right-click menu or in Settings changes it at once.
 - Your own translations: a language is one text file, and anything missing from it appears in English.
 - Languages written from right to left: the Dock, launcher, menu bar and Settings are laid out the other way round.
-- About page in Settings, with the version, and the licences of OpalShell and of everything that comes with it.
+- About page in Settings, with the version, and the licenses of OpalShell and of everything that comes with it.
 - An installer, for the current user and without administrator rights, in English, Spanish and French. An update closes OpalShell first. Uninstalling also removes the startup entry, and asks whether to keep your settings.
 - The installer asks you to accept Microsoft's terms for the few files in the package that aren't open source. An update doesn't ask again.
 - `dev.ps1`, with commands to build, test, run, package and clean.
 - GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
-- User guide, with screenshots: installing, everyday use, customising and common problems.
+- User guide, with screenshots: installing, everyday use, customizing and common problems.
 - Roadmap, contributing guide, security policy, translation guide and icon pack guide.
 
 ### Changed
@@ -85,7 +85,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 
 ### Fixed
 
-- Apps' own icons had rough, bright edges, and some were small or off centre. They are now smooth, centred and the same size.
+- Apps' own icons had rough, bright edges, and some were small or off center. They are now smooth, centered and the same size.
 - The title of the Settings window could be above the edge of a screen that is lower than the main one.
 - At display scales such as 125%, some Dock icons and the separator were between two pixels, which made them less sharp.
 

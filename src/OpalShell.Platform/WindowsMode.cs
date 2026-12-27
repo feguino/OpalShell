@@ -15,6 +15,6 @@ public static class WindowsMode
         }
     }
 
-    /// <summary>Whether a WM_SETTINGCHANGE is about colours or the mode. Windows sends several for one change.</summary>
+    /// <summary>Whether a WM_SETTINGCHANGE is about colors or the mode. Windows sends several for one change.</summary>
     public static bool MayHaveChanged(nint lParam) => lParam != 0 && Marshal.PtrToStringUni(lParam) == "ImmersiveColorSet";
 }

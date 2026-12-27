@@ -752,7 +752,7 @@ sealed class DockWindow : IDisposable, IReadable
             if (PreviewWindow.Title(windows[i]) is { Length: > 0 } title) AppendMenuW(menu, 0, FirstWindow + i, (title.Length > 60 ? title[..60] + "..." : title).Replace("&", "&&"));
         if (windows.Count > 0) AppendMenuW(menu, 0x800, 0, ""); // separator
         AppendMenuW(menu, 0, 2, Words.Of(pinned ? "menu.unpin" : "menu.pin"));
-        if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, Words.Of("menu.emptyBin")); // 1: greyed
+        if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, Words.Of("menu.emptyBin")); // 1: grayed
         AppendMenuW(menu, 0, 9, Words.Of("menu.chooseIcon"));
         if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, Words.Of("menu.originalIcon"));
         AppendMenuW(menu, 0x800, 0, "");

@@ -8,8 +8,8 @@ using OpalShell.Platform;
 namespace OpalShell.SettingsUI;
 
 /// <summary>
-/// Gives OpalShell's own windows the colours of its theme. The controls stay WPF's: only the brushes they are drawn with are
-/// changed, each for the theme's colour with the same job. A Windows contrast theme goes before all of it.
+/// Gives OpalShell's own windows the colors of its theme. The controls stay WPF's: only the brushes they are drawn with are
+/// changed, each for the theme's color with the same job. A Windows contrast theme goes before all of it.
 /// </summary>
 static class Look
 {
@@ -19,7 +19,7 @@ static class Look
     static bool dark;
     static readonly List<object> changed = [];
 
-    /// <summary>Takes the theme's colours for every window, also those that open later through Dress.</summary>
+    /// <summary>Takes the theme's colors for every window, also those that open later through Dress.</summary>
     public static void Use(Theme theme)
     {
         bool contrast = HighContrast.Colours != null;
@@ -102,7 +102,7 @@ static class Look
             if (key.Contains("OnAccent")) return key.Contains("Disabled") ? c : Solid(theme.OnAccent) with { A = c.A };
             if (key.Contains("Accent") && !key.Contains("Disabled") || !grey && accents.Contains(c with { A = 255 })) return Solid(theme.ActiveIndicator) with { A = c.A };
             if (!grey || c.A == 0) return c; // red for a mistake keeps its meaning
-            bool text = most > 128 == theme.IsDark; // or another strong colour: white in the dark, black in the light
+            bool text = most > 128 == theme.IsDark; // or another strong color: white in the dark, black in the light
             if (c.A < 255 && text || key.StartsWith("TextFill", StringComparison.Ordinal)) return Solid(theme.Label) with { A = c.A };
             if (c.A < 255) return c; // a shadow, or a light surface
             // A solid surface: as much lighter than the window as it was.

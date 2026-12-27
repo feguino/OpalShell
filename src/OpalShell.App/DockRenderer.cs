@@ -98,7 +98,7 @@ sealed partial class DockRenderer : IDisposable
         pointer.StartAnimation("Strength", a);
     }
 
-    /// <summary>Moves everything this much towards the edge of the screen, or back with 0.</summary>
+    /// <summary>Moves everything this much toward the edge of the screen, or back with 0.</summary>
     public void Slide(float down, bool animate)
     {
         if (geometry is not { } g) return;

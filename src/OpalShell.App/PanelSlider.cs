@@ -5,7 +5,7 @@ using Windows.UI.Composition;
 namespace OpalShell.App;
 
 /// <summary>
-/// OpalShell's own slider: a track that fills up in the theme's colour, and a knob that grows while it is used. Moving it changes
+/// OpalShell's own slider: a track that fills up in the theme's color, and a knob that grows while it is used. Moving it changes
 /// only what is there already, so it follows the pointer without drawing anything again.
 /// </summary>
 sealed class PanelSlider

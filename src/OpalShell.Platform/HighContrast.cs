@@ -3,10 +3,10 @@ using OpalShell.Core;
 
 namespace OpalShell.Platform;
 
-/// <summary>Windows' contrast themes, for people who need strong colours to read.</summary>
+/// <summary>Windows' contrast themes, for people who need strong colors to read.</summary>
 public static class HighContrast
 {
-    /// <summary>The user's contrast colours, or null when no contrast theme is on.</summary>
+    /// <summary>The user's contrast colors, or null when no contrast theme is on.</summary>
     public static (Argb Back, Argb Text, Argb Highlight)? Colours
     {
         get

@@ -27,7 +27,7 @@ static class IconPixels
             for (int i = 0; i < onBlack.Length; i += 4)
             {
                 int cover = 255 - Math.Clamp(pixels[i + 1] - onBlack[i + 1], 0, 255);
-                onBlack[i + 3] = (byte)Math.Max(cover, Math.Max(onBlack[i], Math.Max(onBlack[i + 1], onBlack[i + 2]))); // no colour may be brighter than its cover
+                onBlack[i + 3] = (byte)Math.Max(cover, Math.Max(onBlack[i], Math.Max(onBlack[i + 1], onBlack[i + 2]))); // no color may be brighter than its cover
             }
             return new IconImage(size, size, onBlack);
         }

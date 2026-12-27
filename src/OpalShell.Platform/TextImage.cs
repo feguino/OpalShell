@@ -14,7 +14,7 @@ public static class TextImage
         int fine = face == null ? Fineness(text) : 1;
         (pixelHeight, maxWidth) = (pixelHeight * fine, maxWidth * fine);
         nint dc = CreateCompatibleDC(0);
-        nint font = CreateFont(pixelHeight, face ?? FontFor(text), 4); // 4: greyscale smoothing
+        nint font = CreateFont(pixelHeight, face ?? FontFor(text), 4); // 4: grayscale smoothing
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
         try
         {

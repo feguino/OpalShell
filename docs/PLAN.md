@@ -1,6 +1,6 @@
 # OpalShell plan
 
-OpalShell is a new desktop shell for Windows 11, built in C# on .NET 10, reusing selected MacDock code under its MIT licence.
+OpalShell is a new desktop shell for Windows 11, built in C# on .NET 10, reusing selected MacDock code under its MIT license.
 Based on MacDock commit `592fb6f` (v3.4.1): 432 C# files, about 131,000 lines.
 
 ## Goals
@@ -49,7 +49,7 @@ Rules:
 ### Settings and themes
 
 - One versioned JSON settings file, checked on load, with automatic backup.
-- Themes are separate JSON files: colours, corner radius, blur, icon size, spacing, animation speed.
+- Themes are separate JSON files: colors, corner radius, blur, icon size, spacing, animation speed.
 - Profiles save a complete layout and can be imported or exported.
 - Themes contain data only, never code, so sharing them is safe.
 
@@ -95,7 +95,7 @@ Two important parts sit inside `MacDock.cs` and must be extracted:
 
 ## What to rewrite
 
-Use these as a reference for behaviour, not as code to copy.
+Use these as a reference for behavior, not as code to copy.
 
 | Area | MacDock files | Why |
 |---|---|---|
@@ -124,12 +124,12 @@ Later, if wanted: the island (`Island*.cs`), Control Center (`Cc*.cs`, `Panels.c
 | Other | `StageManager.cs`, `StageStrip.cs`, `WindowTheme.cs`, `PhoneLink*.cs`, `Lenovo*.cs`, sports and stock widgets |
 | Rust port | `mac-dock-rs/` |
 
-## Licence and branding
+## License and branding
 
-- Include MacDock's `LICENSE` text in the new repository and in the app's "Third-party licences" page.
+- Include MacDock's `LICENSE` text in the new repository and in the app's "Third-party licenses" page.
 - Record the source file and commit for every ported file.
 - Don't copy `icons/`, `dark-icons/`, or the MacDock name and logo.
-- Don't copy `SiriLight.cs`: it is adapted from another project whose licence hasn't been checked.
+- Don't copy `SiriLight.cs`: it is adapted from another project whose license hasn't been checked.
 - Avoid Apple's names and artwork. Use neutral names such as "launcher" and "status island".
 - Get legal advice before selling it.
 
@@ -242,7 +242,7 @@ Measured on 26 December 2026 on the same PC. The time is from the start of the p
 | Risk | Response |
 |---|---|
 | Taskbar stays hidden after a crash | Build and test the restore path first, including after a forced stop |
-| Windows updates break undocumented behaviour | Keep it all in `Platform`; let features fail without taking down the dock |
+| Windows updates break undocumented behavior | Keep it all in `Platform`; let features fail without taking down the dock |
 | Native AOT doesn't suit the overlay windows | Test in the prototype; treat Native AOT as optional |
 | Scope grows back | New features wait until version 1 ships |
 | Antivirus warnings | Sign releases, avoid global keyboard hooks where possible |
@@ -250,7 +250,7 @@ Measured on 26 December 2026 on the same PC. The time is from the start of the p
 ## Decisions made
 
 - Name: OpalShell. Check GitHub, domains and trademarks for conflicts before publishing.
-- Free and open source, MIT licence.
+- Free and open source, MIT license.
 - Windows 11 only.
 - The "Drop" list stands for now.
 - The Windows taskbar stays untouched until restoring it is proven reliable.

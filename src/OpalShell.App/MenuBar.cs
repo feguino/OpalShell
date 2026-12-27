@@ -636,7 +636,7 @@ sealed class MenuBar : IDisposable
         {
             Choice c = choices[i];
             if (c.Text == "") { AppendMenuW(menu, 0x800, 0, ""); continue; } // separator
-            AppendMenuW(menu, (c.Off ? 1u : 0) | (c.Ticked ? 8u : 0), i + 1, c.Text.Replace("&", "&&")); // greyed, ticked
+            AppendMenuW(menu, (c.Off ? 1u : 0) | (c.Ticked ? 8u : 0), i + 1, c.Text.Replace("&", "&&")); // grayed, ticked
             if (c.Symbol != "") Menus.Glyph(menu, i + 1, c.Symbol);
         }
         int chosen = bar.Menu(menu, key);

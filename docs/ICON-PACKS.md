@@ -74,7 +74,7 @@ If a pack doesn't appear in the menu, there is probably a typing mistake in its 
 
 ## Sharing a pack
 
-- Share only images that you made, or whose licence allows it. Logos belong to their companies, and Apple's icons to Apple, even when somebody else has redrawn them.
+- Share only images that you made, or whose license allows it. Logos belong to their companies, and Apple's icons to Apple, even when somebody else has redrawn them.
 - Send the folder as a ZIP file. To install one, unpack its folder into `%APPDATA%\OpalShell\icons`, then choose it under **Icons**.
 - A pack is only images and text. OpalShell never runs anything in it.
 

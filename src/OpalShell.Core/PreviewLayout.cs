@@ -40,7 +40,7 @@ public sealed record PreviewLayout(int Width, int Height, IReadOnlyList<PreviewC
         return new(all, 2 * margin + height, cards);
     }
 
-    /// <summary>The largest centred box with these proportions, never bigger than the original.</summary>
+    /// <summary>The largest centered box with these proportions, never bigger than the original.</summary>
     public static Box Fit(Box area, int width, int height)
     {
         if (width <= 0 || height <= 0) return area;

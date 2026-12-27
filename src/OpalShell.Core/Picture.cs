@@ -4,8 +4,8 @@ namespace OpalShell.Core;
 public static class Picture
 {
     /// <summary>
-    /// Windows gives some icons with full colours at their soft edges, and others with colours already weakened there, as
-    /// drawing needs them, and doesn't say which. A colour stronger than its opacity gives it away. Left as they are, such
+    /// Windows gives some icons with full colors at their soft edges, and others with colors already weakened there, as
+    /// drawing needs them, and doesn't say which. A color stronger than its opacity gives it away. Left as they are, such
     /// icons get bright, jagged edges.
     /// </summary>
     public static void Premultiply(byte[] pixels)

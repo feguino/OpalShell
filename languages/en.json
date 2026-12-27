@@ -49,7 +49,7 @@
   "menu.icons.new": "New icon pack...",
   "menu.icons.folder": "Open icons folder",
   "pack.name": "My icons",
-  "pack.help": "HOW TO MAKE THIS ICON PACK\n\n1. Put your images in this folder. PNG and ICO work. Square images of 512 pixels with a transparent background look best.\n2. Name each image after its app, as in the list below. For any other program, use the name of its file: \"zoom.png\" for Zoom.exe.\n3. Open pack.json in Notepad and write the name of your pack, your name and the licence.\n4. Open OpalShell's settings and choose your pack under Appearance. After a change, choose it again.\n\nYou don't need an image for every app: the others keep their own icons.\n\nNAMES FOR THE APPS ON YOUR DOCK\n\n{0}\n\n\"{1}\" is the button of the app launcher, and \"{2}\" and \"{3}\" are the Recycle Bin.\n\nFor other images in light or dark themes, make folders called \"light\" and \"dark\" here, and use the same names inside.\n\nBefore you share your pack, make sure that you may share every image. To share it, send this folder as a ZIP file. To use somebody's pack, unpack its folder into the icons folder.\n",
+  "pack.help": "HOW TO MAKE THIS ICON PACK\n\n1. Put your images in this folder. PNG and ICO work. Square images of 512 pixels with a transparent background look best.\n2. Name each image after its app, as in the list below. For any other program, use the name of its file: \"zoom.png\" for Zoom.exe.\n3. Open pack.json in Notepad and write the name of your pack, your name and the license.\n4. Open OpalShell's settings and choose your pack under Appearance. After a change, choose it again.\n\nYou don't need an image for every app: the others keep their own icons.\n\nNAMES FOR THE APPS ON YOUR DOCK\n\n{0}\n\n\"{1}\" is the button of the app launcher, and \"{2}\" and \"{3}\" are the Recycle Bin.\n\nFor other images in light or dark themes, make folders called \"light\" and \"dark\" here, and use the same names inside.\n\nBefore you share your pack, make sure that you may share every image. To share it, send this folder as a ZIP file. To use somebody's pack, unpack its folder into the icons folder.\n",
   "menu.position": "Position",
   "menu.position.bottom": "Bottom",
   "menu.position.left": "Left",
@@ -172,7 +172,7 @@
   "bar.quickSettings": "Quick settings",
   "bar.notifications": "Notifications",
   "bar.app.restore": "Restore",
-  "bar.app.maximise": "Maximise",
+  "bar.app.maximise": "Maximize",
   "bar.app.minimise": "Minimize",
   "bar.app.move": "Move to next screen",
   "bar.app.close": "Close window",
@@ -269,7 +269,7 @@
   "settings.unit.px": "{0} px",
   "settings.unit.ms": "{0} ms",
   "settings.unit.percent": "{0}%",
-  "settings.behaviour": "Behaviour",
+  "settings.behaviour": "Behavior",
   "settings.position": "_Position on screen",
   "settings.screen": "_Screen",
   "settings.hide": "Hide automatically",
@@ -329,8 +329,8 @@
 
   "settings.about": "About",
   "about.version": "Version {0}",
-  "about.licence": "Free and open source, under the MIT licence.",
-  "about.licences": "Licences",
-  "about.licences.note": "OpalShell uses work by others. Choose one to read its licence.",
+  "about.licence": "Free and open source, under the MIT license.",
+  "about.licences": "Licenses",
+  "about.licences.note": "OpalShell uses work by others. Choose one to read its license.",
   "about.notices": ".NET, parts by others"
 }

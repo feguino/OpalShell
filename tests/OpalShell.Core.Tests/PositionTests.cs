@@ -80,7 +80,7 @@ public class PositionTests
         Assert.Equal((40, 7), g.FromWindow(one.X, one.Y));
         Box window = g.OnScreen(Work);
         Assert.Equal((window.Width, window.Height), g.Upright ? (g.Depth, g.Width) : (g.Width, g.Depth));
-        // The last pixel towards the edge is the last pixel of the usable screen.
+        // The last pixel toward the edge is the last pixel of the usable screen.
         Box last = g.Area(40, g.Edge - 1, 41, g.Edge);
         Assert.Equal(position switch { DockPosition.Bottom => Work.Bottom - 1, DockPosition.Left => Work.X, _ => Work.Right - 1 },
             g.Upright ? window.X + last.X : window.Y + last.Y);

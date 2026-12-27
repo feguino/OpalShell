@@ -2,13 +2,13 @@
 
 # OpalShell
 
-A fast, customisable dock for Windows 11. Free and open source.
+A fast, customizable dock for Windows 11. Free and open source.
 
 **Status:** early prototype. It works, but expect rough edges and missing features.
 
 ![The Dock, with the pointer on Terminal](docs/images/dock.png)
 
-New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, everyday use, customising and common problems.
+New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, everyday use, customizing and common problems.
 
 ## What works
 - Pinned apps, plus any other running apps after a separator
@@ -50,7 +50,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 
 Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in Settings. It takes a thin strip at the top of the screen, which other windows keep clear of, and hides while a full-screen app is open.
 
-- **Active app:** click its name to maximise, minimize or close its window, or move it to the next screen
+- **Active app:** click its name to maximize, minimize or close its window, or move it to the next screen
 - **Status island:** in the middle, the cover and title of what is playing in a music app or a browser. Click it for the position and the player's buttons. It shows only while a player is open. A timer has its place there too: set it from the calendar, and see the time left in the bar. New notifications show there for a few seconds
 - **Tray icons:** the icons other programs put beside the Windows clock. The ones Windows hides are behind the arrow. Windows' own settings decide which are which: right-click the arrow to choose
 - **Keyboard language:** shows the one you are typing in, such as EN. Click to change it. It appears when you have added more than one to Windows, and can't change it for a program that runs as administrator
@@ -63,7 +63,7 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - In Settings, turn items off, change their order, and choose the main screen, another one, or all of them
 - Press **Ctrl+Alt+B** to use it from the keyboard: arrow keys to choose, Enter to open, the menu key for its menu, Esc to go back
 
-Tray icons depend on Windows behaviour that Microsoft doesn't document, so a Windows update may stop them. The rest of the bar, and the taskbar's own icons, don't depend on it. An icon that changes while Windows' Start menu or quick settings is open may show the change late.
+Tray icons depend on Windows behavior that Microsoft doesn't document, so a Windows update may stop them. The rest of the bar, and the taskbar's own icons, don't depend on it. An icon that changes while Windows' Start menu or quick settings is open may show the change late.
 
 ## The Windows taskbar
 
@@ -92,7 +92,7 @@ Restart OpalShell after changing `settings.json` by hand. If the file can't be r
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use the path of a program, file or folder, a web address, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. If you use the zip, turn it off before deleting the folder; the uninstaller does that for you. It is also in Settings.
-- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. `surface` has the colours of everything that opens, such as the launcher, panels and Settings; without it they use `labelBackground`. `barTint` and `barBorder` are optional colours for the menu bar, and `vertical` runs colours from top to bottom, as in `onyx.json`. `"blur": false` shows what is behind without blurring it. It appears in the **Theme** menu. After an edit, choose it again to see the change.
+- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colors, magnification and animation speed. `surface` has the colors of everything that opens, such as the launcher, panels and Settings; without it they use `labelBackground`. `barTint` and `barBorder` are optional colors for the menu bar, and `vertical` runs colors from top to bottom, as in `onyx.json`. `"blur": false` shows what is behind without blurring it. It appears in the **Theme** menu. After an edit, choose it again to see the change.
 - **Languages:** add or change one with a text file in `%APPDATA%\OpalShell\languages`. The [translation guide](docs/TRANSLATING.md) explains how.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
 - **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `zoom.png` for `Zoom.exe`. It is used with every icon pack. For a whole set that you can switch to, make an [icon pack](docs/ICON-PACKS.md).
@@ -124,5 +124,5 @@ OpalShell makes no network connections.
 - [Security policy](SECURITY.md)
 - [Plan](docs/PLAN.md): goals, design and measurements
 
-## Licence
-[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md). The package also contains a few files of .NET and the Windows SDK that are not open source. The installer asks you to accept Microsoft's terms for them; by using the zip you accept them too: [.NET Library](licences/dotnet-library.txt) and [Windows SDK](licences/windows-sdk.txt). The **About** page in Settings shows every licence. The logo was designed for OpalShell with ChatGPT, then redrawn as SVG.
+## License
+[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md). The package also contains a few files of .NET and the Windows SDK that are not open source. The installer asks you to accept Microsoft's terms for them; by using the zip you accept them too: [.NET Library](licences/dotnet-library.txt) and [Windows SDK](licences/windows-sdk.txt). The **About** page in Settings shows every license. The logo was designed for OpalShell with ChatGPT, then redrawn as SVG.

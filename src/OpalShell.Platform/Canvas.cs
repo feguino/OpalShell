@@ -35,7 +35,7 @@ public readonly struct Canvas
         Gdi.DeleteObject(brush);
     }
 
-    /// <summary>One line, centred vertically and cut with "…" if it is too long.</summary>
+    /// <summary>One line, centered vertically and cut with "…" if it is too long.</summary>
     public void Text(string text, Box box, int pixelHeight, Argb colour, bool centred = false, string? font = null)
     {
         nint handle = Gdi.CreateFont(pixelHeight, font ?? Gdi.FontFor(text), 5), old = Gdi.SelectObject(dc, handle); // 5: ClearType

@@ -115,7 +115,7 @@ public class ModelTests
 
     [Theory]
     [InlineData(38, 0, -1)]  // the middle of the first icon
-    [InlineData(95, -1, 2)]  // the middle of one that opens nothing, just right of its centre
+    [InlineData(95, -1, 2)]  // the middle of one that opens nothing, just right of its center
     [InlineData(92, -1, 1)]
     [InlineData(66, -1, 1)]  // between two
     [InlineData(-5, -1, 0)]
@@ -123,7 +123,7 @@ public class ModelTests
     [InlineData(160, 2, -1)] // a running app
     public void Drops_open_on_an_icon_and_pin_beside_it(double x, int item, int insert)
     {
-        var layout = new DockLayout(2, 1, 46, 10, 10); // centres 38, 94 and 160
+        var layout = new DockLayout(2, 1, 46, 10, 10); // centers 38, 94 and 160
         Assert.Equal((item, insert), layout.Drop(x, 2, i => i != 1));
         Assert.Equal(66, layout.Before(1));
     }

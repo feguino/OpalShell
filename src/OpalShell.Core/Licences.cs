@@ -1,13 +1,13 @@
 namespace OpalShell.Core;
 
-/// <summary>A licence that comes with OpalShell.</summary>
+/// <summary>A license that comes with OpalShell.</summary>
 /// <param name="Name">What it is for.</param>
 public sealed record Licence(string Name, string File)
 {
     public override string ToString() => Name; // what a screen reader says
 }
 
-/// <summary>The licence texts in the "licences" folder beside the program.</summary>
+/// <summary>The license texts in the "licences" folder beside the program.</summary>
 public static class Licences
 {
     /// <summary>OpalShell's own first. Those that .NET brings with it are only in the package.</summary>

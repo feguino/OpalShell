@@ -15,7 +15,7 @@ public readonly record struct Argb(byte A, byte R, byte G, byte B)
             if (hex.Length == 6) v |= 0xFF000000;
             return new((byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v);
         }
-        throw new JsonException($"'{text}' is not a colour. Use #RRGGBB or #AARRGGBB.");
+        throw new JsonException($"'{text}' is not a color. Use #RRGGBB or #AARRGGBB.");
     }
 
     public override string ToString() => $"#{A:X2}{R:X2}{G:X2}{B:X2}";
@@ -28,7 +28,7 @@ sealed class ArgbConverter : JsonConverter<Argb>
     public override void Write(Utf8JsonWriter writer, Argb value, JsonSerializerOptions options) => writer.WriteStringValue(value.ToString());
 }
 
-/// <summary>Appearance only: sizes in device-independent pixels, colours and timing. The defaults match the Opal theme.</summary>
+/// <summary>Appearance only: sizes in device-independent pixels, colors and timing. The defaults match the Opal theme.</summary>
 public sealed record Theme
 {
     public string Name { get; set; } = "Opal";
@@ -44,11 +44,11 @@ public sealed record Theme
     public double AnimationMs { get; set; } = 180;
     public IReadOnlyList<Argb> Tint { get; set; } = [Argb.Parse("#A61B2036")];
     public IReadOnlyList<Argb> Border { get; set; } = [Argb.Parse("#B08FD8FF")];
-    /// <summary>The tint and border change colour from top to bottom instead of from left to right.</summary>
+    /// <summary>The tint and border change color from top to bottom instead of from left to right.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Vertical { get; set; }
-    /// <summary>The colours of everything that opens: the launcher, panels and Settings. Also of the menu bar, unless that has its own. Without them, the label's background.</summary>
+    /// <summary>The colors of everything that opens: the launcher, panels and Settings. Also of the menu bar, unless that has its own. Without them, the label's background.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? Surface { get; set; }
-    /// <summary>The menu bar's own colours, from top to bottom.</summary>
+    /// <summary>The menu bar's own colors, from top to bottom.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarTint { get; set; }
     /// <summary>The line below the menu bar. Without it, that is like the Dock's border.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarBorder { get; set; }
@@ -67,13 +67,13 @@ public sealed record Theme
     [JsonIgnore] public IReadOnlyList<Argb> Panel => Surface ?? [LabelBackground];
     /// <summary>What BarTint comes down to.</summary>
     [JsonIgnore] public IReadOnlyList<Argb> Bar => BarTint ?? Panel;
-    /// <summary>For text and symbols on the ActiveIndicator's colour.</summary>
+    /// <summary>For text and symbols on the ActiveIndicator's color.</summary>
     [JsonIgnore] public Argb OnAccent => Brightness(ActiveIndicator) > 140 ? new(255, 0, 0, 0) : new(255, 255, 255, 255);
 
     /// <summary>A theme with light text is a dark theme.</summary>
     [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
 
-    /// <summary>The same sizes in the colours of a Windows contrast theme, with nothing see-through.</summary>
+    /// <summary>The same sizes in the colors of a Windows contrast theme, with nothing see-through.</summary>
     public Theme WithContrast(Argb back, Argb text, Argb highlight) => this with
     {
         Tint = [back], Border = [text], Surface = null, BarTint = null, BarBorder = null, Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
@@ -86,10 +86,10 @@ public sealed record Theme
         Adjustable.Transparency => Transparency(Tint), Adjustable.BarTransparency => Transparency(Bar), _ => AnimationMs,
     };
 
-    /// <summary>How see-through the most solid of these colours is, from 0 to 100.</summary>
+    /// <summary>How see-through the most solid of these colors is, from 0 to 100.</summary>
     static double Transparency(IReadOnlyList<Argb> tint) => Math.Round(100 - tint.Max(c => c.A) / 2.55);
 
-    /// <summary>The colours as see-through as asked, with the differences between them kept as far as there is room.</summary>
+    /// <summary>The colors as see-through as asked, with the differences between them kept as far as there is room.</summary>
     static IReadOnlyList<Argb> See(IReadOnlyList<Argb> tint, double transparency)
     {
         double most = tint.Max(c => c.A), wanted = 255 - Math.Clamp(transparency, 0, 100) * 2.55;

@@ -27,14 +27,14 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 **Done when:** a clean copy builds and passes its tests on GitHub.
 
 - [x] **Create the project.** A new repository with separate projects for the core logic, the Windows calls, the app and the tests, so each part can be understood and tested alone.
-- [x] **Settle the licence.** MIT, with MacDock credited in `THIRD-PARTY-NOTICES.md` for the code adapted from it.
+- [x] **Settle the license.** MIT, with MacDock credited in `THIRD-PARTY-NOTICES.md` for the code adapted from it.
 - [x] **Write the plan.** Goals, scope, what is reused from MacDock and what is left out.
 - [x] **Set up automatic checks.** GitHub builds the project and runs the tests on every push to `main` and every pull request.
 - [x] **Add developer commands.** `dev.ps1` builds, tests, runs, packages and cleans from one place.
 - [x] **Write the project documents.** Changelog, security policy, contributing guide, translation guide and this roadmap.
 - [x] **Confirm the checks pass on GitHub.** The run for `74ea465` built, tested and packaged everything on 27 December 2026.
 - [ ] **Turn on private vulnerability reporting.** In the repository's settings, so the instructions in `SECURITY.md` work.
-- [ ] **Check that the name is free.** Look for other products called OpalShell on GitHub, in domain names and in trademark registers, before publicising it.
+- [ ] **Check that the name is free.** Look for other products called OpalShell on GitHub, in domain names and in trademark registers, before publicizing it.
 
 ## Phase 2: Dock prototype
 
@@ -59,9 +59,9 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 **Done when:** OpalShell has its own icon, app icons follow the light or dark look, and every setting can be changed without editing a file.
 
 - [x] **Switch themes live.** Opal (dark) and Pearl (light), from the right-click menu.
-- [x] **Support your own themes.** Theme files in the user's folder appear in the menu. They hold only sizes, colours and timing, never code.
+- [x] **Support your own themes.** Theme files in the user's folder appear in the menu. They hold only sizes, colors and timing, never code.
 - [x] **Export and import profiles.** Pinned apps and theme in one file, with a backup before each import and unsafe paths left out.
-- [x] **Add the app icon.** One logo for `OpalShell.exe`, its Settings window and the README: a shell in the colours of an opal, in `logo/`.
+- [x] **Add the app icon.** One logo for `OpalShell.exe`, its Settings window and the README: a shell in the colors of an opal, in `logo/`.
 - [x] **Show the icon set in the Dock.** Match each image to its app, prefer a light or dark version that suits the theme, and use the app's normal icon when there is no match. `icons/names.json` lists the names of each app.
 - [x] **Clear the icon set for publishing.** The images used so far could not be shared, so 14 new ones were drawn for Windows' own apps, the launcher and the Recycle Bin. Apps of other companies show their own icons. [`icons/README.md`](../icons/README.md) records the sources.
 - [x] **Add icon packs.** Switch between packs, and make your own from a folder of images. The [guide](ICON-PACKS.md) explains how.
@@ -71,7 +71,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Build the Settings window.** Theme, Match Windows, icons, previews and startup in one place. The Dock shows each change at once.
 - [x] **Add sizes and motion to Settings.** Sliders for icon size, spacing, magnification and animation time, showing changes while you drag. They apply on top of any theme.
 - [x] **Choose the font and the background.** Inter, DM Sans, Windows' own font or any other on the PC. Sliders for the transparency of the Dock and the menu bar, and a switch for the blur.
-- [x] **Sharpen apps' own icons.** Smooth edges, centred and equal in size, on the Dock and in the launcher.
+- [x] **Sharpen apps' own icons.** Smooth edges, centered and equal in size, on the Dock and in the launcher.
 - [x] **Arrange Settings in pages.** A sidebar with General, Appearance, Dock, Menu bar and App launcher, and pictures of the themes. Everything in the right-click menu can also be done there, so an app's own menu is short.
 - [x] **Add the Onyx theme.** Dark glass for the Dock and the menu bar, after MacDock's main theme.
 - [x] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. The damaged file is kept aside.
@@ -114,7 +114,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Open with a shortcut or a Dock button.** The button is under **Add to Dock** in the right-click menu, and the shortcut is set in Settings, using Windows' own registration rather than watching the keyboard. The launcher is off, and loads nothing, until one of them is chosen.
 - [x] **Search as you type.** Forgives small typing mistakes and puts frequently used apps first. Also finds apps by initials ("vsc") and program name ("regedit"). Searches stay on the PC.
 - [x] **Show a grid of apps.** Scroll with the wheel, move with the arrow keys, using the current theme. Screen readers can use it too.
-- [x] **Pin from the launcher.** Drag an app to the Dock, or right-click it to pin or unpin it. An app that was pinned another way, such as from its program file, is recognised.
+- [x] **Pin from the launcher.** Drag an app to the Dock, or right-click it to pin or unpin it. An app that was pinned another way, such as from its program file, is recognized.
 - [x] **Run as administrator and open the file location.** In an app's right-click menu, when Windows offers them for that app.
 - [ ] **Try Run as administrator.** Accept and refuse Windows' question, for a desktop app and a Store app such as Terminal.
 - [x] **Group apps in folders.** Drag one app onto another to make a folder, then name it, or use **Add to folder** in the right-click menu. Search still finds the apps in them.
@@ -130,13 +130,13 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 - [x] **Add the bar.** A thin bar at the top that reserves its space, follows the theme and hides for full-screen apps. Off by default, on the main screen or on all of them, and usable from the keyboard with Ctrl+Alt+B.
 - [x] **Show the clock and calendar.** Date and time in the user's regional format, with a small calendar on click. The calendar has a button for Windows' notifications.
-- [x] **Show the active app.** Its name and icon, with commands to maximise, minimize, move and close its window.
+- [x] **Show the active app.** Its name and icon, with commands to maximize, minimize, move and close its window.
 - [x] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly.
 - [x] **Add sound and brightness sliders.** OpalShell's own, by pointer, wheel and keyboard. Brightness works for each screen that lets programs change it.
 - [x] **Add Bluetooth and system information.** Turn Bluetooth on or off and see what is connected. Processor, memory and the Windows drive, read every five seconds, or every second while their panel is open.
 - [x] **Give every item its own menu.** Right-click for what goes with it. All menus follow the theme, like the panels, launcher and Settings.
 - [ ] **Try the battery, Wi-Fi and brightness on a laptop.** The PC used so far has no battery or screen of its own, and a cable.
-- [x] **Show tray icons.** The icons other programs put beside the Windows clock, with the ones Windows hides behind an arrow. This depends on undocumented Windows behaviour, so it has a thread of its own and can fail without affecting the rest.
+- [x] **Show tray icons.** The icons other programs put beside the Windows clock, with the ones Windows hides behind an arrow. This depends on undocumented Windows behavior, so it has a thread of its own and can fail without affecting the rest.
 - [x] **Switch the keyboard language.** Shows the one in use and changes it with a click. Windows has no event for a change, so the bar looks again when the windows it already watches change, and once a minute.
 - [x] **Choose what appears.** Turn each item on or off and change the order.
 - [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness met their targets, and startup did after the next task. The results are in the [plan](PLAN.md#menu-bar).
@@ -151,11 +151,11 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
 - [x] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. Pushing a tag such as `v0.1.0` makes a draft release, which stays private until it is published.
 - [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. It needs its own security review. This would be OpalShell's only network use.
-- [x] **Show third-party licences in the app.** An About page with the version, licence and credits. The package now also has the licences of .NET, which comes with it, and the installer asks you to accept Microsoft's terms for the files that aren't open source.
-- [x] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source licence. They allow sharing it as part of a program, but only unmodified, so it is no longer compiled ahead of time, and publishing stops if it differs from Microsoft's file. Starting takes about 0.04 seconds longer. The full terms are in the package.
+- [x] **Show third-party licenses in the app.** An About page with the version, license and credits. The package now also has the licenses of .NET, which comes with it, and the installer asks you to accept Microsoft's terms for the files that aren't open source.
+- [x] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source license. They allow sharing it as part of a program, but only unmodified, so it is no longer compiled ahead of time, and publishing stops if it differs from Microsoft's file. Starting takes about 0.04 seconds longer. The full terms are in the package.
 - [x] **Review security.** Settings, themes, profiles, icon packs, pictures and language files from strangers, messages from other programs, and the installer. Tried with thousands of damaged files and some made to deceive; the [changelog](../CHANGELOG.md) lists what was fixed. The updater is reviewed when it is written.
 - [ ] **Test on other PCs.** Different graphics cards, supported Windows 11 versions, several monitors and laptops with batteries.
-- [x] **Write the user guide.** The [guide](USER-GUIDE.md) covers installing, everyday use, customising and common problems, with screenshots.
+- [x] **Write the user guide.** The [guide](USER-GUIDE.md) covers installing, everyday use, customizing and common problems, with screenshots.
 - [ ] **Publish 1.0.** Release notes, screenshots and a tidy issue list. With the first download, take the note that nothing is published yet out of the user guide.
 
 ## Phase 9: After 1.0

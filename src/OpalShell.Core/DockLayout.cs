@@ -2,8 +2,8 @@ namespace OpalShell.Core;
 
 /// <summary>
 /// Magnification maths. Everything is a pure function of the pointer position, so the compositor can evaluate the same
-/// formulas on the GPU. An icon at distance d from the pointer is scaled by 1 + A·cos²(πd/2R); its centre moves by the
-/// integral of that growth, which keeps neighbours from overlapping and leaves the point under the pointer still.
+/// formulas on the GPU. An icon at distance d from the pointer is scaled by 1 + A·cos²(πd/2R); its center moves by the
+/// integral of that growth, which keeps neighbors from overlapping and leaves the point under the pointer still.
 /// </summary>
 public readonly record struct Magnifier(double Amount, double Range)
 {
@@ -31,7 +31,7 @@ public sealed class DockLayout
     readonly double iconSize, spacing, padding;
 
     public IReadOnlyList<DockSlot> Slots { get; }
-    /// <summary>Centre of the line between pinned and other running apps, if both exist.</summary>
+    /// <summary>Center of the line between pinned and other running apps, if both exist.</summary>
     public double? Separator { get; }
     public double Width { get; }
 
