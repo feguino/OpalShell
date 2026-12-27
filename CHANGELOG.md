@@ -43,12 +43,12 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.
 - Sound and brightness in the menu bar, each with OpalShell's own slider. The wheel over the icon works too, and each screen has its own brightness.
 - Bluetooth in the menu bar: turn it on or off, and see the connected devices.
-- Status island in the middle of the menu bar: the cover and title of what is playing. Click it for the position, previous, pause and next.
+- Status island in the middle of the menu bar: a moving wave and the title of what is playing. Click it for the cover, the position, previous, pause and next.
 - Timer in the status island: set it from the calendar or a right-click on the menu bar, and see the time left in the bar. When the time is up, the island says so and Windows' alarm sound plays for up to 30 seconds.
 - Notifications in the status island: a new one shows for a few seconds. Click it to read it, open its app or dismiss it. It stays quiet during Do Not Disturb, and can be turned off in Settings.
 - Device alerts in the status island: a Bluetooth device connects or disconnects, the charger is plugged in or out, the battery is low, or the sound moves to another device. They can be turned off in Settings.
 - More for music in the status island: shuffle, repeat and the PC's volume in the panel. Turn the wheel on the title for another track, and middle-click it to pause.
-- The status island shows only the cover once the music has been paused for a few seconds, and its parts change size and place smoothly. Windows' setting for animation effects turns the movement off.
+- The status island shows only its wave, at rest, once the music has been paused for a few seconds, and its parts change size and place smoothly. Windows' setting for animation effects turns the movement off.
 - Lyrics in the status island and its panel, line by line as they are sung. Off at first, because they come from the internet: OpalShell sends the title, artist and length of the song to lrclib.net.
 - Microphone and camera in the status island: a symbol and the name of the app, for as long as an app uses either. Click it for Windows' privacy settings. It can be turned off in Settings.
 - Choose what the system information in the menu bar shows: processor, memory, drive, or any of them. Each has an icon instead of a word.

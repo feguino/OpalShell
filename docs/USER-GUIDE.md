@@ -121,7 +121,9 @@ Without opening anything:
 - turn the mouse wheel down on the title for the next track, and up for the previous one
 - middle-click the title to pause, and again to go on
 
-After three seconds of pause, only the cover stays. Rest the pointer on it to see the title. The title comes back when the music does.
+The wave beside the title moves while music plays. It is only a sign that something is playing, and doesn't follow the sound itself. If **Animation effects** are off in Windows, it stands still.
+
+After three seconds of pause, only the wave stays, as five dots. Rest the pointer on it to see the title. The title comes back when the music does.
 
 If something else is playing when you pause, the bar goes over to that, and the next click is for that player.
 

@@ -154,7 +154,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Show third-party licenses in the app.** An About page with the version, license and credits. The package now also has the licenses of .NET, which comes with it, and the installer asks you to accept Microsoft's terms for the files that aren't open source.
 - [x] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source license. They allow sharing it as part of a program, but only unmodified, so it is no longer compiled ahead of time, and publishing stops if it differs from Microsoft's file. Starting takes about 0.04 seconds longer. The full terms are in the package.
 - [x] **Review security.** Settings, themes, profiles, icon packs, pictures and language files from strangers, messages from other programs, and the installer. Tried with thousands of damaged files and some made to deceive; the [changelog](../CHANGELOG.md) lists what was fixed. The updater was reviewed when it was written, and tried with missing, old and changed files.
-- [ ] **Genie effect.** A minimized window bends into its Dock icon, and comes back out of it. Off by default. Start with a small prototype, to see whether it is smooth and whether Windows' own animation can be kept from playing too. Try it with video, games, several screens and every Dock position.
+- [ ] **Genie effect.** A minimized window bends into its Dock icon, and comes back out of it. Off by default. A prototype was smooth, and Windows' own animation can be kept from playing too: see the [plan](PLAN.md#genie-effect). Try it with video, games, several screens and every Dock position.
 - [ ] **Test on other PCs.** Different graphics cards, supported Windows 11 versions, several monitors and laptops with batteries.
 - [x] **Write the user guide.** The [guide](USER-GUIDE.md) covers installing, everyday use, customizing and common problems, with screenshots.
 - [ ] **Publish 1.0.** Release notes, screenshots and a tidy issue list. With the first download, take the note that nothing is published yet out of the user guide.
@@ -164,13 +164,14 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 Ideas, not promises. Each needs its own small plan before work starts.
 
 - [x] **Status island.** A small area in the middle of the menu bar. The steps, and what is left out, are in the [plan](PLAN.md#status-island).
-  - [x] **Music.** The cover and title of what is playing, with the position and the player's buttons on click.
+  - [x] **Music.** The title of what is playing, with the cover, the position and the player's buttons on click.
   - [x] **Timer.** Set one from the calendar or the right-click menu, and see the time left in the bar.
   - [x] **Notifications.** Show new ones for a moment.
   - [x] **Device alerts.** Bluetooth devices, the charger, a low battery and the sound output.
   - [x] **Microphone and camera.** Show while an app uses them, and which one.
   - [x] **More for music.** Shuffle, repeat and volume in the panel. Scroll on the island to change track, middle-click to pause.
-  - [x] **Compact and animated.** Only the cover while nothing plays, and smooth changes of size.
+  - [x] **Compact and animated.** Only the wave at rest while nothing plays, and smooth changes of size.
+  - [x] **Wave.** Moves beside the title while music plays, in place of a small cover.
   - [x] **Lyrics.** They need the network, so they are off by default.
 - [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. All but Wi-Fi now have a panel each in the menu bar.
 - [ ] **Window overview.** See and arrange all open windows at once.
