@@ -150,6 +150,31 @@ public sealed class MenuBarTests
         Assert.Equal("Head\u00ADphones", alerts.Sound("\u202EHead\u00ADphones\n")?.Name);
     }
 
+    // ---------- microphone and camera ----------
+
+    [Fact]
+    public void Lists_each_app_that_records_once()
+    {
+        CaptureUses uses = CaptureUses.From([new("", false), new("Zoom", true), new("Zoom", false), new("Zoom\n", false), new("Discord", false)]);
+        Assert.Equal(["Discord", "Zoom", ""], uses.Apps()); // an unknown one last
+        Assert.Equal(["Zoom"], uses.Apps(camera: true));
+        Assert.Equal(["Discord", "Zoom", ""], uses.Apps(camera: false));
+        Assert.Equal((true, true, true), (uses.Any, uses.Microphone, uses.Camera));
+        Assert.Equal((false, false, false), (CaptureUses.None.Any, CaptureUses.None.Microphone, CaptureUses.None.Camera));
+    }
+
+    [Fact]
+    public void Tells_when_more_is_recorded()
+    {
+        CaptureUses one = CaptureUses.From([new("Zoom", false)]), both = CaptureUses.From([new("Zoom", true), new("Zoom", false)]);
+        Assert.True(one.IsMoreThan(CaptureUses.None));
+        Assert.True(both.IsMoreThan(one));
+        Assert.False(one.IsMoreThan(both));
+        Assert.True(CaptureUses.From([new("Teams", false)]).IsMoreThan(both)); // another app instead
+        Assert.True(both.Same(CaptureUses.From([new("Zoom", false), new("Zoom", true)]))); // in another order
+        Assert.False(both.Same(one));
+    }
+
     // ---------- system information ----------
 
     [Fact]
@@ -160,12 +185,13 @@ public sealed class MenuBarTests
         {
             Preferences Open() => new(dir, dir, () => false, _ => { });
             Preferences first = Open();
-            Assert.Equal((SystemParts.All, true, true), (first.SystemParts, first.BarNotices, first.BarDevices));
+            Assert.Equal((SystemParts.All, true, true, true), (first.SystemParts, first.BarNotices, first.BarDevices, first.BarCapture));
             first.SetBarNotices(false);
             first.SetBarDevices(false);
+            first.SetBarCapture(false);
             first.SetSystemPart(SystemParts.Processor, false);
             first.SetSystemPart(SystemParts.Drive, false);
-            Assert.Equal((SystemParts.Memory, false, false), (Open().SystemParts, Open().BarNotices, Open().BarDevices));
+            Assert.Equal((SystemParts.Memory, false, false, false), (Open().SystemParts, Open().BarNotices, Open().BarDevices, Open().BarCapture));
             Assert.Contains((BarItem.System, true), Open().BarItems);
             first.SetSystemPart(SystemParts.Memory, false); // the last one takes the item with it
             Assert.Equal(SystemParts.Memory, Open().SystemParts);

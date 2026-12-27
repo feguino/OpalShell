@@ -12,9 +12,9 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", DeviceKey = "device", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", DeviceKey = "device", CaptureKey = "capture", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
-    const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth", PowerSettings = "ms-settings:powersleep";
+    const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth", PowerSettings = "ms-settings:powersleep", MicrophoneSettings = "ms-settings:privacy-microphone", CameraSettings = "ms-settings:privacy-webcam";
     const string Storage = "ms-settings:storagesense", TaskManager = "taskmgr.exe";
     /// <summary>The symbol for music without a cover.</summary>
     public const string Note = "\uE8D6", TimerSymbol = "\uE916", Bell = "\uEA8F";
@@ -52,6 +52,7 @@ sealed class MenuBar : IDisposable
     MediaStatus? media;
     NoticeStatus? notices;
     DeviceStatus? devices;
+    CaptureStatus? capture;
     BarTimer? timer; // from the first time it is opened
     DispatcherQueueTimer? meter;
     SystemInfo? system;
@@ -133,6 +134,12 @@ sealed class MenuBar : IDisposable
             devices?.Dispose();
             devices = wantsDevices ? new DeviceStatus(() => bars.Any(b => b.IsOn(DeviceKey)), DevicesChanged) : null;
             devices?.Power(batteryState = Battery.Read()); // to start from
+        }
+        bool wantsCapture = IsOn(BarItem.Island) && preferences.BarCapture;
+        if (wantsCapture != (capture != null))
+        {
+            capture?.Dispose();
+            capture = wantsCapture ? new CaptureStatus(CaptureChanged) : null;
         }
         if (wantsBattery != (battery != null))
         {
@@ -401,6 +408,31 @@ sealed class MenuBar : IDisposable
         if (devices?.Current == alert) devices.Next();
     }
 
+    /// <param name="more">Not only less than before.</param>
+    void CaptureChanged(bool more)
+    {
+        if (more) foreach (BarWindow bar in bars) bar.Say(HintOf(capture!.Uses));
+        DrawSoon();
+    }
+
+    const string MicrophoneSymbol = "\uE720", CameraSymbol = "\uE714";
+
+    static string NameOf(string app) => app == "" ? Words.Of("bar.capture.unknown") : app;
+
+    static string HintOf(CaptureUses uses)
+    {
+        var parts = new List<string>();
+        if (uses.Camera) parts.Add(Words.Of("bar.capture.camera", string.Join(", ", uses.Apps(true).Select(NameOf))));
+        if (uses.Microphone) parts.Add(Words.Of("bar.capture.microphone", string.Join(", ", uses.Apps(false).Select(NameOf))));
+        return string.Join("\n", parts);
+    }
+
+    static BarButton ButtonOf(CaptureUses uses)
+    {
+        IReadOnlyList<string> apps = uses.Apps();
+        return new(CaptureKey, HintOf(uses), apps.Count == 1 ? NameOf(apps[0]) : $"{NameOf(apps[0])} +{apps.Count - 1}", string.Join(" ", new[] { uses.Camera ? CameraSymbol : "", uses.Microphone ? MicrophoneSymbol : "" }.Where(s => s != "")), Pill: true);
+    }
+
     void MediaChanged()
     {
         (panel as MediaPanel)?.Update();
@@ -526,6 +558,7 @@ sealed class MenuBar : IDisposable
         }
         if (devices?.Current is { } alert)
             island.Add(new(DeviceKey, TextOf(alert), TextOf(alert), PageOf(alert).Symbol, Pill: true, Strong: alert.Event == DeviceEvent.LowBattery));
+        if (capture?.Uses is { Any: true } uses) island.Add(ButtonOf(uses));
         if (notices?.Current is { } notice)
             island.Add(new(NoticeKey, notice.App == "" ? notice.Text : $"{notice.App}: {notice.Text}", notice.Text, notices.Icon == null ? Bell : "", notices.Icon?.Small, Pill: true));
         if (media?.State is { } playing)
@@ -625,6 +658,7 @@ sealed class MenuBar : IDisposable
         }
         else if (key == TimerKey) OpenTimer(bar, keys);
         else if (key == DeviceKey) { if (devices?.Current is { } alert) OpenDevice(alert); }
+        else if (key == CaptureKey) { if (capture?.Uses is { Any: true } uses) Open(Words.Of(uses.Camera ? "bar.menu.camera" : "bar.menu.microphone"), uses.Camera ? CameraSettings : MicrophoneSettings); }
         else if (key == NoticeKey && notices?.Current is { } notice)
             Open(bar, key, keys, NoticePanel.Create(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, notice, notices.Icon?.Large,
                 notice.Target == null ? null : () => OpenNotice(notice), () => notices?.Remove(notice), () => Open(Words.Of("bar.notifications"), Notifications)));
@@ -773,6 +807,17 @@ sealed class MenuBar : IDisposable
                 queue.TryEnqueue(() => Log.Guard(Follow));
             }),
         ],
+        CaptureKey when capture?.Uses is { } uses =>
+        [
+            .. uses.Camera ? new[] { Page(Words.Of("bar.menu.camera"), CameraSymbol, CameraSettings) } : [],
+            .. uses.Microphone ? new[] { Page(Words.Of("bar.menu.microphone"), MicrophoneSymbol, MicrophoneSettings) } : [],
+            Line,
+            new(Words.Of("bar.menu.capture.off"), "\uED1A", () =>
+            {
+                preferences.SetBarCapture(false);
+                queue.TryEnqueue(() => Log.Guard(Follow));
+            }),
+        ],
         NoticeKey when notices?.Current is { } notice =>
         [
             new(Words.Of("panel.notice.open"), "\uE8A7", () => OpenNotice(notice), Off: notice.Target == null),
@@ -863,6 +908,7 @@ sealed class MenuBar : IDisposable
         timer?.Dispose();
         notices?.Dispose();
         devices?.Dispose();
+        capture?.Dispose();
         tray?.Dispose();
         if (sound) worker?.Run(StopSound);
         worker?.Dispose();

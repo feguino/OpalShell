@@ -47,6 +47,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Timer in the status island: set it from the calendar or a right-click on the menu bar, and see the time left in the bar. When the time is up, the island says so and Windows' alarm sound plays for up to 30 seconds.
 - Notifications in the status island: a new one shows for a few seconds. Click it to read it, open its app or dismiss it. It stays quiet during Do Not Disturb, and can be turned off in Settings.
 - Device alerts in the status island: a Bluetooth device connects or disconnects, the charger is plugged in or out, the battery is low, or the sound moves to another device. They can be turned off in Settings.
+- Microphone and camera in the status island: a symbol and the name of the app, for as long as an app uses either. Click it for Windows' privacy settings. It can be turned off in Settings.
 - Choose what the system information in the menu bar shows: processor, memory, drive, or any of them. Each has an icon instead of a word.
 - System information in the menu bar: processor, memory and the drive with Windows, with the details one click away.
 - Every menu bar item has a right-click menu with what goes with it, and can be hidden from there.

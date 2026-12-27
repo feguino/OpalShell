@@ -87,7 +87,7 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 | Item | What it does |
 |---|---|
 | Active app | Click to maximize, minimize or close its window, or move it to the next screen |
-| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too, and [device alerts](#see-what-happens-to-your-devices) |
+| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too, as do [device alerts](#see-what-happens-to-your-devices), and apps that [use the microphone or camera](#see-which-app-uses-the-microphone-or-camera) |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details. Choose in Settings which of them to show |
@@ -128,6 +128,12 @@ The middle of the bar says for a few seconds when:
 - the sound moves to another device, such as your headphones
 
 Click the message for the matching page of Windows' settings. To turn these off, untick **Devices** in **Settings... > Menu bar**, below the status island.
+
+### See which app uses the microphone or camera
+
+While an app uses the microphone or the camera, the middle of the bar shows a symbol for each and the name of the app. With more apps, it shows how many others there are: rest the pointer on it to see them all. It goes away when they stop.
+
+Click it for Windows' privacy settings, where you choose which apps may use them. To turn this off, untick **Microphone and camera** in **Settings... > Menu bar**, below the status island.
 
 ### Hide the Windows taskbar
 

@@ -2,12 +2,12 @@ using System.Collections.Concurrent;
 
 namespace OpalShell.Platform;
 
-/// <summary>One background STA thread for shell calls, which can be slow and may need STA.</summary>
+/// <summary>One background thread for shell calls, which can be slow and may need STA.</summary>
 public sealed class ShellWorker : IDisposable
 {
     readonly BlockingCollection<Action> jobs = [];
 
-    public ShellWorker(Action<Exception> failed)
+    public ShellWorker(Action<Exception> failed, ApartmentState apartment = ApartmentState.STA)
     {
         var thread = new Thread(() =>
         {
@@ -15,7 +15,7 @@ public sealed class ShellWorker : IDisposable
                 try { job(); }
                 catch (Exception ex) { failed(ex); }
         }) { IsBackground = true, Name = "shell" };
-        thread.SetApartmentState(ApartmentState.STA);
+        thread.SetApartmentState(apartment);
         thread.Start();
     }
 

@@ -59,6 +59,36 @@ public static class AppWindows
         return ProcessTarget(pid, storeId: false);
     }
 
+    /// <summary>The name of the app a process belongs to, or null if Windows doesn't say. Slow: call it from ShellWorker.</summary>
+    internal static string? NameOf(uint pid)
+    {
+        for (int i = 0; i < 4 && ProcessTarget(pid, storeId: false) is { } part && Path.GetFileName(part).Equals("msedgewebview2.exe", StringComparison.OrdinalIgnoreCase); i++)
+            if (Parent(pid) is > 0 and var parent) pid = parent; // the browser inside another app
+        string? target = ProcessTarget(pid);
+        if (target?.StartsWith(AppsFolder, StringComparison.Ordinal) == true && !ShellName.Exists(target)) target = ProcessTarget(pid, storeId: false);
+        return target == null ? null : ShellName.Of(target);
+    }
+
+    internal static bool IsRunning(uint pid)
+    {
+        nint p = OpenProcess(0x1000, false, pid);
+        if (p == 0) return pid != 0 && Marshal.GetLastPInvokeError() == 5; // it is there, but not for us
+        try { return GetExitCodeProcess(p, out uint code) && code == 259; } // STILL_ACTIVE
+        finally { CloseHandle(p); }
+    }
+
+    static uint? Parent(uint pid)
+    {
+        nint p = OpenProcess(0x1000, false, pid);
+        if (p == 0) return null;
+        try
+        {
+            var about = new nint[6]; // PROCESS_BASIC_INFORMATION: the last one is the parent
+            return NtQueryInformationProcess(p, 0, about, about.Length * nint.Size, out _) == 0 ? (uint)about[5] : null;
+        }
+        finally { CloseHandle(p); }
+    }
+
     /// <param name="storeId">Give a Store app's ID instead of its file.</param>
     static string? ProcessTarget(uint pid, bool storeId = true)
     {
@@ -101,8 +131,10 @@ public static class AppWindows
 
     [DllImport("shell32")] static extern int SHGetPropertyStoreForWindow(nint h, in Guid iid, out IPropertyStore? store);
     [DllImport("ole32")] static extern int PropVariantClear(ref PropVariant v);
-    [DllImport("kernel32")] static extern nint OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32", SetLastError = true)] static extern nint OpenProcess(uint access, bool inherit, uint pid);
     [DllImport("kernel32")] static extern bool CloseHandle(nint h);
+    [DllImport("kernel32")] static extern bool GetExitCodeProcess(nint process, out uint code);
+    [DllImport("ntdll")] static extern int NtQueryInformationProcess(nint process, int kind, [Out] nint[] about, int size, out int written);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern int GetApplicationUserModelId(nint process, ref int length, char[] id);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(nint process, uint flags, char[] name, ref int size);
 }

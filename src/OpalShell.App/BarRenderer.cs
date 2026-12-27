@@ -114,7 +114,7 @@ sealed class BarRenderer : IDisposable
         SpriteVisual? plate = null;
         if (button.Pill) visual.Children.InsertAtBottom(plates[button.Key] = plate = compositor.Plate(new(0, 0, 1, 1), 0, button.Strong ? theme.ActiveIndicator with { A = 255 } : theme.Label with { A = 0x1C }));
         Argb ink = button.Strong ? theme.OnAccent : theme.Label;
-        SpriteVisual? picture = button.Image != null ? compositor.Picture(surfaces, button.Image) : button.Symbol != "" ? compositor.Text(surfaces, button.Symbol, Px(16), height, ink, Visuals.Symbols) : null;
+        SpriteVisual? picture = button.Image != null ? compositor.Picture(surfaces, button.Image) : button.Symbol != "" ? compositor.Text(surfaces, button.Symbol, Px(16), 2 * height, ink, Visuals.Symbols) : null;
         if (button.Faint) picture!.Opacity = 0.45f;
         if (button.Image != null) picture!.Size = new(Px(button.Text == "" ? 16 : 18));
         if (button.Image != null && button.Pill) picture!.Clip = compositor.Rounded(picture.Size, Px(5));
