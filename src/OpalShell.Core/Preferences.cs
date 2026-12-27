@@ -46,6 +46,7 @@ public sealed class Preferences
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
     public bool UsesLauncher => LauncherShortcut != null || Pins.Any(PinTarget.IsLauncher);
     public LauncherPins LauncherPins { get; private set; } = LauncherPins.From(null);
+    public LauncherLook LauncherLook { get; private set; } = new();
     /// <summary>For IconPackStore.Open.</summary>
     public string IconPack { get; private set; } = "";
     /// <summary>Goes up each time a pack is chosen, even the same one: its images may have changed.</summary>
@@ -81,6 +82,7 @@ public sealed class Preferences
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
+        LauncherLook = new LauncherLook(settings.LauncherColumns, settings.LauncherRowSpace, settings.LauncherNames).Limited();
         Shortcut? Read(string text)
         {
             if (!Core.Shortcut.TryParse(text, out Shortcut? shortcut) && text != "") log($"settings: {text} can't be used as a shortcut");
@@ -268,6 +270,12 @@ public sealed class Preferences
     {
         LauncherPins = pins;
         Save(s => s with { LauncherPins = pins.List, LauncherFolders = null });
+    }
+
+    public void SetLauncherLook(LauncherLook look)
+    {
+        LauncherLook = look = look.Limited();
+        Save(s => s with { LauncherColumns = look.Columns, LauncherRowSpace = look.RowSpace, LauncherNames = look.Names });
     }
 
     public void SetHideTaskbar(bool on)

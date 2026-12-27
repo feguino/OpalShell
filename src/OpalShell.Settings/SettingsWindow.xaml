@@ -469,6 +469,25 @@
                                 </StackPanel>
                             </Border>
                             <TextBlock x:Name="LauncherNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
+
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.launcher.layout}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <StackPanel x:Name="LauncherSliders" Margin="14,8" Grid.IsSharedSizeScope="True" />
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="LauncherNamesBox" AutomationProperties.Name="{local:Word settings.launcher.names}" Checked="LauncherNamesChanged" Unchecked="LauncherNamesChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.launcher.names}" />
+                                            <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.launcher.names.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <Button x:Name="LauncherResetButton" DockPanel.Dock="Right" Content="{local:Word settings.launcher.reset}" Margin="12,0,0,0" Click="LauncherResetClicked" />
+                                        <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="{local:Word settings.launcher.columns.note}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
 
                         <StackPanel x:Name="AboutPage">

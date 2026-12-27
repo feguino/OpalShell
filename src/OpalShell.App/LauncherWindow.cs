@@ -18,6 +18,7 @@ sealed class LauncherWindow : IReadable
     readonly nint hwnd;
     readonly Theme theme;
     readonly Screen screen;
+    readonly LauncherLook look;
     readonly Func<InstalledApp, bool> isPinned;
     readonly DropTarget? drops;
     readonly nint cameFrom = GetForegroundWindow();
@@ -59,9 +60,9 @@ sealed class LauncherWindow : IReadable
     public event Action<PowerAction>? PowerChosen;
     public event Action? Closed;
 
-    public LauncherWindow(Theme theme, Screen screen, Func<InstalledApp, bool> isPinned)
+    public LauncherWindow(Theme theme, Screen screen, LauncherLook look, Func<InstalledApp, bool> isPinned)
     {
-        (this.theme, this.screen, this.isPinned) = (theme, screen, isPinned);
+        (this.theme, this.screen, this.look, this.isPinned) = (theme, screen, look, isPinned);
         nint instance = GetModuleHandleW(null);
         if (!registered)
         {
@@ -92,7 +93,7 @@ sealed class LauncherWindow : IReadable
         string? target = selected >= 0 ? items[selected].Target : null;
         bool first = renderer == null;
         renderer?.Dispose();
-        layout = LauncherLayout.Create(all.Count, screen.Work, Scale) with { Mirrored = Words.RightToLeft }; // keeps its size in folders and while searching
+        layout = LauncherLayout.Create(all.Count, screen.Work, Scale, look) with { Mirrored = Words.RightToLeft }; // keeps its size in folders and while searching
         int longest = new[] { "launcher.all", "launcher.pinned" }.Max(n => TextImage.Width(Words.Of(n), (int)Math.Round(14 * Scale)));
         layout = layout with { ToggleWidth = Math.Clamp(longest + (int)(48 * Scale), layout.ToggleWidth, Math.Max(layout.ToggleWidth, layout.Width / 2)) };
         renderer = new LauncherRenderer(hwnd, theme, layout, picture);
@@ -122,7 +123,7 @@ sealed class LauncherWindow : IReadable
             : showAll == false ? pins.Arrange(all)
             : all.Select(a => new LauncherItem(a)).ToList();
         string message = query != "" ? Words.Of("launcher.noMatch") : showAll == false ? Words.Of("launcher.nothingPinned") : empty;
-        layout = layout with { Count = items.Count };
+        layout = layout with { Count = items.Count, Names = look.Names || folder == null && (query != "" || showAll != false) };
         renderer?.SetApps(layout, items, message);
         renderer?.ShowToggle(back: !(Arranging || showAll == null));
         (selected, scroll) = (-1, 0);
@@ -182,6 +183,7 @@ sealed class LauncherWindow : IReadable
         if (index == selected) return;
         selected = index;
         renderer?.Select(index);
+        if (button == null) renderer?.Focus(null, Hint);
         if (index >= 0 && access != null && items[index].Target != told) ScreenReader.Focused(access, items[index].Target);
     }
 
@@ -190,10 +192,14 @@ sealed class LauncherWindow : IReadable
     {
         if (to == button) return;
         button = to;
-        renderer?.Focus(to, to is LauncherButton.Settings or LauncherButton.Folder or LauncherButton.Power ? ButtonName(to.Value) : "");
+        renderer?.Focus(to, Hint);
         if (access == null) return;
         if (Focused is { } target) ScreenReader.Focused(access, target);
     }
+
+    /// <summary>Names what the keyboard or pointer is on, if that has no text of its own.</summary>
+    string Hint => button is LauncherButton.Settings or LauncherButton.Folder or LauncherButton.Power ? ButtonName(button.Value)
+        : button == null && !layout.Names && selected >= 0 ? items[selected].Name : "";
 
     string ButtonName(LauncherButton which) => which switch
     {

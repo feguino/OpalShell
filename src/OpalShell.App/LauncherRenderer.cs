@@ -56,17 +56,8 @@ sealed class LauncherRenderer : IDisposable
         root.Children.InsertAtTop(window);
         window.Children.InsertAtTop(content = compositor.CreateContainerVisual());
 
-        float inset = MathF.Round(3 * scale);
-        var size = new Vector2(layout.CellWidth - 2 * inset, layout.CellHeight - 2 * inset);
         content.Children.InsertAtBottom(selection = compositor.CreateContainerVisual());
-        selection.Size = size;
         selection.IsVisible = false;
-        var fill = compositor.CreateSpriteVisual();
-        fill.Brush = compositor.Paint(theme.Label with { A = 0x1E });
-        fill.Size = size;
-        fill.Clip = compositor.Rounded(size, 10 * scale);
-        selection.Children.InsertAtTop(fill);
-        selection.Children.InsertAtTop(compositor.Ring(size, 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator)));
 
         root.Children.InsertAtTop(bar = compositor.CreateSpriteVisual());
         bar.Brush = compositor.Paint(theme.Label with { A = 0x70 });
@@ -104,9 +95,21 @@ sealed class LauncherRenderer : IDisposable
 
         content.Children.InsertAtTop(line = compositor.CreateSpriteVisual());
         line.Brush = compositor.Paint(theme.ActiveIndicator);
-        line.Size = new(MathF.Round(3 * scale), layout.CellHeight - 6 * inset);
-        line.Clip = compositor.Rounded(line.Size, line.Size.X / 2);
         line.IsVisible = false;
+    }
+
+    /// <summary>Fits the marks for the selected item and for a place between two to the cells.</summary>
+    void SizeMarks()
+    {
+        var size = new Vector2(layout.Selection.Width, layout.Selection.Height);
+        if (size == selection.Size) return;
+        float scale = (float)layout.Scale;
+        Visuals.Clear(selection);
+        selection.Size = size;
+        selection.Children.InsertAtTop(Plate(new(0, 0, layout.Selection.Width, layout.Selection.Height), 0x1E));
+        selection.Children.InsertAtTop(compositor.Ring(size, 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator)));
+        line.Size = new(MathF.Round(3 * scale), size.Y - MathF.Round(12 * scale));
+        line.Clip = compositor.Rounded(line.Size, line.Size.X / 2);
     }
 
     /// <summary>Where something goes inside something this wide, if x is counted from the side where reading starts.</summary>
@@ -160,22 +163,24 @@ sealed class LauncherRenderer : IDisposable
     }
 
     /// <summary>Marks a button instead of an item, or the item again for null.</summary>
-    /// <param name="hint">Shown beside the symbols at the bottom, or "".</param>
+    /// <param name="hint">Shown beside the symbols at the bottom, or "". It names the button, or an item without a name below it.</param>
     public void Focus(LauncherButton? button, string hint)
     {
         Visuals.Clear(focus);
         selection.IsVisible = selecting && button == null;
-        if (button is not { } b) return;
-        Box box = layout.Button(b);
         float scale = (float)layout.Scale;
-        focus.Children.InsertAtTop(Plate(box, 0x1E));
-        ShapeVisual ring = compositor.Ring(new(box.Width, box.Height), 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator));
-        ring.Offset = new(box.X, box.Y, 0);
-        focus.Children.InsertAtTop(ring);
+        if (button is { } b)
+        {
+            Box box = layout.Button(b);
+            focus.Children.InsertAtTop(Plate(box, 0x1E));
+            ShapeVisual ring = compositor.Ring(new(box.Width, box.Height), 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator));
+            ring.Offset = new(box.X, box.Y, 0);
+            focus.Children.InsertAtTop(ring);
+        }
         if (hint == "") return;
         Box first = layout.Button(LauncherButton.Settings);
         SpriteVisual text = Text(hint, 13, Math.Max(1, (layout.Mirrored ? layout.Button(LauncherButton.Account).X - first.Right : first.X - layout.Button(LauncherButton.Account).Right) - (int)(20 * scale)));
-        text.Offset = new(layout.Mirrored ? first.Right + MathF.Round(10 * scale) : first.X - text.Size.X - MathF.Round(10 * scale), box.Y + MathF.Round((box.Height - text.Size.Y) / 2), 0);
+        text.Offset = new(layout.Mirrored ? first.Right + MathF.Round(10 * scale) : first.X - text.Size.X - MathF.Round(10 * scale), first.Y + MathF.Round((first.Height - text.Size.Y) / 2), 0);
         focus.Children.InsertAtTop(text);
     }
 
@@ -203,6 +208,8 @@ sealed class LauncherRenderer : IDisposable
         icons.Clear();
         made.Clear();
         selection.IsVisible = selecting = false;
+        Visuals.Clear(focus);
+        SizeMarks();
         bar.IsVisible = layout.MaxScroll > 0;
         bar.Size = new(MathF.Round(4 * (float)layout.Scale), BarHeight);
         bar.Clip = compositor.Rounded(bar.Size, bar.Size.X / 2);
@@ -288,7 +295,7 @@ sealed class LauncherRenderer : IDisposable
     {
         LauncherItem item = items[index];
         Box cell = layout.Cell(index);
-        float scale = (float)layout.Scale, left = cell.X + (cell.Width - layout.IconSize) / 2, top = cell.Y + MathF.Round(12 * scale);
+        float scale = (float)layout.Scale, left = cell.X + (cell.Width - layout.IconSize) / 2, top = cell.Y + layout.IconTop;
         if (item.App != null) AddIcon(item.App.Target, left, top, layout.IconSize);
         else
         {
@@ -303,6 +310,7 @@ sealed class LauncherRenderer : IDisposable
             for (int i = 0; i < Math.Min(4, item.Inside.Count); i++)
                 AddIcon(item.Inside[i].Target, left + gap + (layout.Mirrored ? 1 - i % 2 : i % 2) * (small + gap), top + gap + i / 2 * (small + gap), small);
         }
+        if (!layout.Names) return;
         SpriteVisual name = Text(item.Name, 12.5, cell.Width - (int)(14 * scale), 2);
         name.Offset = new(cell.X + MathF.Round((cell.Width - name.Size.X) / 2), top + layout.IconSize + MathF.Round(8 * scale), 0);
         Add(name);

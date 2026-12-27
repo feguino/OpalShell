@@ -19,6 +19,58 @@ public class LauncherTests
         Assert.True(g.Columns >= 2);
     }
 
+    [Theory]
+    [InlineData(4, 10, 1.0)]
+    [InlineData(12, 80, 1.0)]
+    [InlineData(12, 80, 2.5)]
+    [InlineData(99, 999, 1.25)] // from a file edited by hand
+    [InlineData(-1, -5, 1.5)]
+    public void Chosen_columns_and_space_fit_the_screen_and_change_only_the_grid(int columns, int space, double scale)
+    {
+        LauncherLook look = new(columns, space);
+        LauncherLayout g = LauncherLayout.Create(167, new(0, 0, 1920, 1032), scale, look);
+        Assert.InRange(g.Width, 1, 1920);
+        Assert.InRange(g.Height, 1, 1032);
+        Assert.InRange(g.Columns, 1, look.Limited().Columns);
+        if (scale == 1) Assert.Equal(columns, g.Columns);
+        Assert.Equal(Grid(167, scale: scale).IconSize, g.IconSize);
+        Assert.Equal((int)Math.Round(look.Limited().RowSpace * scale), g.CellHeight - (int)Math.Round(94 * scale));
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(22)]
+    [InlineData(80)]
+    public void Without_names_the_lines_move_together_and_the_panel_keeps_its_size(int space)
+    {
+        LauncherLayout named = LauncherLayout.Create(167, new(0, 0, 1920, 1032), 1, new(7, space)), g = named with { Names = false };
+        Assert.Equal((named.Width, named.Height, named.View), (g.Width, g.Height, g.View));
+        Assert.Equal(space, g.CellHeight - g.IconSize);
+        Assert.True(g.MaxScroll < named.MaxScroll);
+        Assert.Equal(g.MaxScroll, g.Reveal(166, 0));
+        Assert.Equal(167, g.Visible(g.MaxScroll).End);
+        Assert.Equal(g.View.Height / g.CellHeight * 7, g.Move(0, PageDown));
+        foreach (LauncherLayout l in new[] { named, g })
+        {
+            Assert.InRange(l.Selection.Height, l.IconSize, l.CellHeight - 1);
+            Assert.True(l.IconTop + l.IconSize <= (l.CellHeight + l.Selection.Height) / 2); // the mark goes around the icon
+        }
+    }
+
+    [Fact]
+    public void The_look_is_saved()
+    {
+        string folder = Directory.CreateTempSubdirectory("opal").FullName;
+        try
+        {
+            Preferences Open() => new(folder, folder, () => false, _ => { });
+            Assert.Equal(new LauncherLook(7, 22, true), Open().LauncherLook);
+            Open().SetLauncherLook(new(10, 500, false));
+            Assert.Equal(new LauncherLook(10, LauncherLook.MostSpace, false), Open().LauncherLook);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     [Fact]
     public void A_few_apps_need_a_smaller_panel_and_no_scrolling()
     {

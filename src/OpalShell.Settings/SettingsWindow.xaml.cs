@@ -32,8 +32,9 @@ public sealed partial class SettingsWindow : Window
     readonly Action<Adjustable, double> tryOut;
     readonly Action quit;
     readonly Action<string> log;
-    readonly List<(Adjustable Adjustable, Slider Slider, Action Show)> sliders = [];
+    readonly List<(Slider Slider, Func<double> Saved, Action Show)> sliders = [];
     readonly Dictionary<Adjustable, double> unsaved = [];
+    LauncherLook? unsavedLook;
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
@@ -52,6 +53,10 @@ public sealed partial class SettingsWindow : Window
         AddSlider(Adjustable.Spacing, "settings.size.spacing", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
         AddSlider(Adjustable.Magnification, "settings.size.magnification", 0.05, v => v == 1 ? Words.Of("off") : Words.Of("settings.unit.percent", $"{v * 100:0}"));
         AddSlider(Adjustable.AnimationMs, "settings.size.animation", 10, v => Words.Of("settings.unit.ms", $"{v:0}"));
+        AddSlider(LauncherSliders, "settings.launcher.columns", (LauncherLook.FewestColumns, LauncherLook.MostColumns), 1, v => $"{v:0}", () => preferences.LauncherLook.Columns,
+            v => LookMoved(look => look with { Columns = (int)v }));
+        AddSlider(LauncherSliders, "settings.launcher.space", (LauncherLook.LeastSpace, LauncherLook.MostSpace), 1, v => Words.Of("settings.unit.px", $"{v:0}"), () => preferences.LauncherLook.RowSpace,
+            v => LookMoved(look => look with { RowSpace = (int)v }));
         saving.Tick += (_, _) => Try(SaveSliders);
         Closing += (_, _) => Try(SaveSliders);
         SourceInitialized += (_, _) =>
@@ -128,11 +133,30 @@ public sealed partial class SettingsWindow : Window
 
     // ---------- sliders ----------
 
-    /// <param name="name">Of its text.</param>
+    /// <summary>For a part of the theme.</summary>
     void AddSlider(Adjustable measure, string name, double step, Func<double, string> show)
     {
         bool background = IsBackground(measure);
-        var (min, max) = Theme.Range(measure);
+        AddSlider(background ? BackgroundSliders : Sliders, name, Theme.Range(measure), step, show, () => preferences.Theme.Get(measure), v =>
+        {
+            unsaved[measure] = v;
+            (background ? BackgroundResetButton : ResetButton).IsEnabled = true;
+            tryOut(measure, v);
+        });
+    }
+
+    void LookMoved(Func<LauncherLook, LauncherLook> change)
+    {
+        unsavedLook = change(unsavedLook ?? preferences.LauncherLook);
+        LauncherResetButton.IsEnabled = true;
+    }
+
+    /// <param name="name">Of its text.</param>
+    /// <param name="saved">The value to show when the settings have been read.</param>
+    /// <param name="moved">Keeps a new value until it is saved.</param>
+    void AddSlider(Panel list, string name, (double Min, double Max) range, double step, Func<double, string> show, Func<double> saved, Action<double> moved)
+    {
+        var (min, max) = range;
         var slider = new Slider { Minimum = min, Maximum = max, TickFrequency = step, SmallChange = step, LargeChange = step * 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
         slider.SetBinding(AutomationProperties.NameProperty, LiveWords.Bind(name));
         var value = new TextBlock { Margin = new(12, 0, 0, 0), TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
@@ -142,9 +166,7 @@ public sealed partial class SettingsWindow : Window
         {
             value.Text = show(e.NewValue);
             if (showing) return;
-            unsaved[measure] = e.NewValue;
-            (background ? BackgroundResetButton : ResetButton).IsEnabled = true;
-            tryOut(measure, e.NewValue);
+            moved(e.NewValue);
             saving.Stop(); // saved once the slider has been still for a moment
             saving.Start();
         };
@@ -158,8 +180,8 @@ public sealed partial class SettingsWindow : Window
             Grid.SetColumn(part, row.Children.Count);
             row.Children.Add(part);
         }
-        (background ? BackgroundSliders : Sliders).Children.Add(row);
-        sliders.Add((measure, slider, () => value.Text = show(slider.Value)));
+        list.Children.Add(row);
+        sliders.Add((slider, saved, () => value.Text = show(slider.Value)));
     }
 
     static bool IsBackground(Adjustable measure) => measure is Adjustable.Transparency or Adjustable.BarTransparency;
@@ -167,12 +189,17 @@ public sealed partial class SettingsWindow : Window
     void SaveSliders()
     {
         saving.Stop();
-        if (unsaved.Count == 0) return;
+        if (unsaved.Count == 0 && unsavedLook == null) return;
         preferences.Reload();
-        Adjustments all = preferences.Adjustments;
-        foreach (var (measure, value) in unsaved) all = all.With(measure, value);
-        unsaved.Clear();
-        preferences.SetAdjustments(all);
+        if (unsavedLook is { } look) preferences.SetLauncherLook(look);
+        unsavedLook = null;
+        if (unsaved.Count > 0)
+        {
+            Adjustments all = preferences.Adjustments;
+            foreach (var (measure, value) in unsaved) all = all.With(measure, value);
+            unsaved.Clear();
+            preferences.SetAdjustments(all);
+        }
         changed();
     }
 
@@ -187,6 +214,14 @@ public sealed partial class SettingsWindow : Window
         foreach (Adjustable measure in unsaved.Keys.Where(IsBackground).ToList()) unsaved.Remove(measure);
         Change(() => preferences.SetAdjustments(preferences.Adjustments.WithoutBackground()));
     }
+
+    void LauncherResetClicked(object sender, RoutedEventArgs e)
+    {
+        unsavedLook = null;
+        Change(() => preferences.SetLauncherLook(new() { Names = preferences.LauncherLook.Names }));
+    }
+
+    void LauncherNamesChanged(object sender, RoutedEventArgs e) => Set(LauncherNamesBox, on => preferences.SetLauncherLook(preferences.LauncherLook with { Names = on }));
 
     void BlurChanged(object sender, RoutedEventArgs e) => Set(BlurBox, on => preferences.SetAdjustments(preferences.Adjustments with { Blur = on }));
 
@@ -284,7 +319,9 @@ public sealed partial class SettingsWindow : Window
             BinBox.IsChecked = preferences.Pins.Any(PinTarget.IsBin);
             LauncherButtonBox.IsChecked = preferences.Pins.Any(PinTarget.IsLauncher);
             StartupBox.IsChecked = Startup.Enabled;
-            foreach (var (measure, slider, _) in sliders) slider.Value = preferences.Theme.Get(measure);
+            foreach (var (slider, saved, _) in sliders) slider.Value = saved();
+            LauncherNamesBox.IsChecked = preferences.LauncherLook.Names;
+            LauncherResetButton.IsEnabled = preferences.LauncherLook != new LauncherLook { Names = preferences.LauncherLook.Names };
             ResetButton.IsEnabled = preferences.Adjustments.WithoutBackground().Any;
             BackgroundResetButton.IsEnabled = preferences.Adjustments.WithoutSizes().Any;
         }

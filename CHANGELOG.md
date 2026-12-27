@@ -33,6 +33,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Right-click an app in the launcher to run it, run it as administrator, or open its file location.
 - Pin from the launcher: drag an app to the Dock, or right-click it to pin or unpin it.
 - Pinned apps in the launcher, in your own order. It opens with them, and **All apps** shows the rest. Folders are among the pinned apps.
+- Launcher layout in Settings: the number of columns, the space between rows, and whether pinned apps show their names.
 - Your picture and name, settings, user folder and a power menu at the bottom of the launcher.
 - Faster start: the published Dock shows in about a third of a second, instead of half a second.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.

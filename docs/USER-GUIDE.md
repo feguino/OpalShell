@@ -72,6 +72,8 @@ The launcher shows all your apps. It is off until you add a way to open it. In *
 
 **Group pinned apps:** drag one onto the middle of another, then type a name for the folder.
 
+**Change the layout:** in **Settings... > App launcher**, choose the number of columns and the space between rows. To see only icons, turn off **Show the names of pinned apps**. The name of the selected app then shows at the bottom.
+
 **More for one app:** right-click it to pin it to the Dock, run it as administrator, or open its file location.
 
 At the bottom are your account, OpalShell's settings, your user folder, and the power menu to lock, sign out, sleep, restart or shut down.

@@ -52,6 +52,12 @@ public sealed record Settings
     public string Shortcut { get; set; } = "Ctrl+Alt+D";
     /// <summary>Opens the app launcher. Empty for none.</summary>
     public string LauncherShortcut { get; set; } = "";
+    /// <summary>The most columns of apps in the launcher.</summary>
+    public int LauncherColumns { get; set; } = new LauncherLook().Columns;
+    /// <summary>Between the launcher's lines of apps, in pixels at 100%.</summary>
+    public int LauncherRowSpace { get; set; } = new LauncherLook().RowSpace;
+    /// <summary>Show the names of pinned apps in the launcher.</summary>
+    public bool LauncherNames { get; set; } = true;
     /// <summary>Show a menu bar at the top of the screen.</summary>
     public bool MenuBar { get; set; }
     /// <summary>"main", "all" or the ID of one screen.</summary>

@@ -119,6 +119,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Try Run as administrator.** Accept and refuse Windows' question, for a desktop app and a Store app such as Terminal.
 - [x] **Group apps in folders.** Drag one app onto another to make a folder, then name it, or use **Add to folder** in the right-click menu. Search still finds the apps in them.
 - [x] **Pin apps in the launcher.** It opens with the user's own apps and folders, in any order, and a button at the top right shows all apps. These pins are separate from the Dock's.
+- [x] **Choose the layout.** The number of columns, the space between rows, and whether pinned apps show their names, in Settings.
 - [x] **Add account and power shortcuts.** The user's picture and name, OpalShell's settings, the user folder, and a power menu that offers only what the PC supports.
 - [ ] **Try every power choice.** Lock, sign out, sleep, hibernate, restart and shut down, each on a real PC, and sleep also on a laptop with modern standby.
 - [x] **Measure it.** It opens in under 0.2 seconds and leaves the idle CPU target unchanged. Memory with 167 apps fell from 67 to about 31 MB, by loading the icons in a second process that ends when it is done. The results are in the [plan](PLAN.md#app-launcher).

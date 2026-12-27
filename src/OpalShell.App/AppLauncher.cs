@@ -45,7 +45,7 @@ sealed class AppLauncher : IDisposable
     public void Toggle(Screen screen)
     {
         if (window != null) { window.Close(true); return; }
-        window = new LauncherWindow(docks.Theme, screen, docks.IsPinned);
+        window = new LauncherWindow(docks.Theme, screen, preferences.LauncherLook, docks.IsPinned);
         window.Closed += () => window = null;
         window.Chosen += app =>
         {
