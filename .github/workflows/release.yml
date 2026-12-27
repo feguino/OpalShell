@@ -60,7 +60,7 @@ jobs:
           path: files
       - name: Verify the checksum
         working-directory: files
-        run: tr -d '\r' < *.sha256 | sha256sum --check
+        run: cat *.sha256 | tr -d '\r' | sha256sum --check --strict
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}

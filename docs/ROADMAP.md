@@ -32,7 +32,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Set up automatic checks.** GitHub builds the project and runs the tests on every push to `main` and every pull request.
 - [x] **Add developer commands.** `dev.ps1` builds, tests, runs, packages and cleans from one place.
 - [x] **Write the project documents.** Changelog, security policy, contributing guide, translation guide and this roadmap.
-- [ ] **Confirm the checks pass on GitHub.** Open the Actions tab after the next push and make sure the run is green.
+- [x] **Confirm the checks pass on GitHub.** The run for `74ea465` built, tested and packaged everything on 27 December 2026.
 - [ ] **Turn on private vulnerability reporting.** In the repository's settings, so the instructions in `SECURITY.md` work.
 - [ ] **Check that the name is free.** Look for other products called OpalShell on GitHub, in domain names and in trademark registers, before publicising it.
 
