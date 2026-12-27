@@ -9,7 +9,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'doctor', 'build', 'test', 'check', 'run', 'stop', 'log', 'settings', 'publish', 'clean')]
+    [ValidateSet('help', 'doctor', 'build', 'test', 'check', 'run', 'stop', 'log', 'settings', 'publish', 'sign-key', 'sign', 'clean')]
     [string]$Command = 'help',
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
@@ -17,7 +17,11 @@ param(
     [string]$Filter,
     # run: use throwaway settings in artifacts\test-data instead of your own.
     # publish: make only an installer with its own name and settings, to try installing.
-    [switch]$TestData
+    [switch]$TestData,
+    # sign: the setup file to sign.
+    [string]$File,
+    # sign-key, sign: where your private key is. Keep it out of this folder.
+    [string]$Key = (Join-Path $env:USERPROFILE 'OpalShell-signing-key\opalshell-update.pem')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -132,6 +136,8 @@ OpalShell development commands
   .\dev.ps1 log        Show the end of the log
   .\dev.ps1 settings   Open the settings folder
   .\dev.ps1 publish    Make an unsigned installer and zip in artifacts\, with their SHA-256  [-TestData]
+  .\dev.ps1 sign-key   Make the key that signs updates. Only once, by the maintainer
+  .\dev.ps1 sign       Sign a setup file, so that OpalShell installs it as an update  -File <setup>
   .\dev.ps1 clean      Delete build output: bin, obj and artifacts
 
 Options
@@ -139,6 +145,7 @@ Options
   -Filter <name>         test: only tests whose name contains this
   -TestData              run: throwaway settings, so your own Dock setup is not touched
                          publish: only an installer for 'OpalShell Test', to try installing
+  -Key <file>            sign-key, sign: your private key, if it isn't in the usual place
 '@
     }
     'doctor' {
@@ -202,6 +209,15 @@ Options
             "$hash  $(Split-Path $file -Leaf)" | Out-File "$file.sha256" -Encoding ascii
             Write-Host ("{0} ({1:0} MB, unsigned)`nSHA-256 {2}" -f $file, ((Get-Item $file).Length / 1MB), $hash)
         }
+    }
+    'sign-key' {
+        $Key = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Key)
+        if ($Key -like "$root\*") { throw 'Keep the key out of this folder, or it could end up on GitHub.' }
+        Invoke-Dotnet run (Join-Path $root 'tools\sign.cs') -- key $Key (Join-Path $root 'src\OpalShell.Core\UpdateKey.cs')
+    }
+    'sign' {
+        if (-not $File) { throw 'Say which setup file: .\dev.ps1 sign -File <setup>' }
+        Invoke-Dotnet run (Join-Path $root 'tools\sign.cs') -- sign (Resolve-Path $Key).ProviderPath (Resolve-Path $File).ProviderPath
     }
     'clean' {
         if (Get-Dock | Where-Object { $_.Path -like "$root\*" }) { throw 'The Dock is running from this folder. Run ".\dev.ps1 stop" first.' }

@@ -76,6 +76,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Spanish and French, besides English. OpalShell follows Windows' language, and **Language** in the right-click menu or in Settings changes it at once.
 - Your own translations: a language is one text file, and anything missing from it appears in English.
 - Languages written from right to left: the Dock, launcher, menu bar and Settings are laid out the other way round.
+- Updates: OpalShell asks GitHub once a day whether there is a newer version, and says so in the Dock's menu. **Settings... > About** downloads it, checks its signature and opens it. The daily question can be turned off.
 - About page in Settings, with the version, and the licenses of OpalShell and of everything that comes with it.
 - An installer, for the current user and without administrator rights, in English, Spanish and French. An update closes OpalShell first. Uninstalling also removes the startup entry, and asks whether to keep your settings.
 - The installer asks you to accept Microsoft's terms for the few files in the package that aren't open source. An update doesn't ask again.
@@ -96,6 +97,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 
 ### Security
 
+- An update is opened only if it carries the signature of OpalShell's maintainer, made with a key that is not on GitHub. An older version can't be passed off as a new one.
 - The question before importing a profile shows web links and left-out pins exactly as they are. A link made for it could hide the links after it, or add lines that looked like OpalShell's own.
 - Theme and language files over 1 MB are refused, as those of icon packs already were. A huge one could fill the memory.
 - A damaged picture, or a GIF with a very large number of frames, no longer causes an unexpected error or a long wait.

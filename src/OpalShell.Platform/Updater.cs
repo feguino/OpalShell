@@ -41,6 +41,7 @@ public static class Updater
     {
         using HttpClient http = Client();
         using HttpResponseMessage first = await http.GetAsync(Updates.Signature(version), cancel).ConfigureAwait(false);
+        if (first.StatusCode == HttpStatusCode.NotFound) throw new InvalidDataException("there is no signature");
         first.EnsureSuccessStatusCode();
         UpdateSignature signature = UpdateSignature.Read(await first.Content.ReadAsStringAsync(cancel).ConfigureAwait(false), version, UpdateKey.Public) ?? throw new InvalidDataException("the signature is wrong");
         Clean();
@@ -80,11 +81,11 @@ public static class Updater
         catch { Clean(); throw; }
     }
 
-    /// <summary>Removes what earlier downloads left.</summary>
+    /// <summary>Removes what earlier downloads left. One that is still going on, or open, stays.</summary>
     public static void Clean()
     {
         try { if (Directory.Exists(Folder)) Directory.Delete(Folder, true); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // the setup is still open
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // it is in use
     }
 }
 

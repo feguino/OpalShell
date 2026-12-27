@@ -222,6 +222,14 @@ MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes 
 - **No moving bars** beside the title, as in MacDock: the screen would be drawn again all the time while music plays.
 - **Left out:** everything under [What to drop](#what-to-drop).
 
+### Updates
+
+- **Why its own signature.** A checksum beside the setup would prove little: whoever can replace the setup on GitHub can replace the checksum too. So the maintainer signs each setup with a key that GitHub never has, and OpalShell has the public part built in.
+- **What is signed** is the version, the size and the SHA-256, so an old setup with a known fault can't be offered as a new one. Addresses are made from the version number, never taken from GitHub's answer.
+- **Checked and opened without a gap.** From before the check until the setup has started, nobody can write to the file.
+- **The setup shows its pages**, and isn't run silently, so that changed terms are asked again.
+- **What this doesn't stop:** someone who takes over the page on GitHub can hide a new version. And the maintainer signs what GitHub built, so the build has to be checked before it is signed.
+
 ### Startup
 
 Measured on 26 December 2026 on the same PC. The time is from the start of the program to a visible Dock, the middle of five runs.

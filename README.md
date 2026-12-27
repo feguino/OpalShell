@@ -100,7 +100,12 @@ Restart OpalShell after changing `settings.json` by hand. If the file can't be r
 - **Another settings folder:** start with `--data <folder>`, useful for testing.
 - **Log:** `%LOCALAPPDATA%\OpalShell\opalshell.log`
 
-OpalShell makes no network connections, unless you turn on **Lyrics** in Settings. Then it sends the title, artist and length of the songs you play to [lrclib.net](https://lrclib.net), and nothing else about you. As with any website, that service sees your IP address.
+OpalShell makes two kinds of network connections:
+
+- **Updates:** once a day, it asks GitHub which version is the newest. It sends its own version, and nothing about you. You can turn this off in **Settings... > About**.
+- **Lyrics**, off by default: it sends the title, artist and length of the songs you play to [lrclib.net](https://lrclib.net), and nothing else about you.
+
+As with any website, these services see your IP address.
 
 ## Code
 | Folder | Contains |

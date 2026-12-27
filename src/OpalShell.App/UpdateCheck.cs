@@ -34,6 +34,7 @@ sealed class UpdateCheck : IDisposable
         {
             try
             {
+                Updater.Clean(); // the setup that installed this version, for one
                 Version? found = await Updater.Look();
                 queue.TryEnqueue(() => { if (!disposed) Found = found; });
             }

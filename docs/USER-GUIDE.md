@@ -239,7 +239,11 @@ If you use the zip, write the path of your own `OpalShell.exe` instead.
 
 **Close OpalShell:** choose **Quit OpalShell** in the Dock's menu, or in **Settings... > General**.
 
-**Update:** OpalShell doesn't look for updates itself. Download the newer setup file and open it. It closes OpalShell, and keeps your settings.
+**Update:** OpalShell asks GitHub once a day whether there is a newer version. If there is, the Dock's own menu shows **Get OpalShell** with its number. That opens **Settings... > About**, where you choose **Install**. OpalShell checks that the download comes from its makers, then opens the setup, which closes OpalShell and keeps your settings.
+
+If there is no **Install** button, choose **Open its page**, download the setup file there and open it yourself. That is so for the zip version, and for copies you built.
+
+To look right away, choose **Check now** in **Settings... > About**. To stop the daily question, turn off **Look for a new version once a day** there.
 
 **Uninstall:** in Windows, open **Settings > Apps > Installed apps**, find OpalShell and choose **Uninstall**. It asks whether to keep your settings.
 

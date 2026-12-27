@@ -70,5 +70,9 @@ Your contributions are published under the project's [MIT license](LICENSE).
 1. Set `<Version>` in `Directory.Build.props`, update the changelog, and merge.
 2. Tag that commit with the same version, such as `v0.1.0`, and push the tag.
 3. GitHub builds, tests and packages it, then prepares a draft under **Releases**. Nothing is public until you publish the draft.
+4. Check that the workflow ran from your own commit. Then download the setup file from the draft and run `.\dev.ps1 sign -File <setup>`. It asks for the password of your key and writes a `.sig` file beside the setup.
+5. Add the `.sig` file to the draft, then publish it. Without it, OpalShell refuses to install the update.
+
+The key is made once, with `.\dev.ps1 sign-key`, before the first release. It writes the private key to your user folder, protected by a password, and the public one to `UpdateKey.cs`, which you commit. Keep a copy of the private key in another safe place, and never put it on GitHub. If you lose it, installed copies can't be updated from within OpalShell anymore: people have to download the next version themselves.
 
 To rehearse without a release, open **Actions > Release** and choose **Run workflow**.
