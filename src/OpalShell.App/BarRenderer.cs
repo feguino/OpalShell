@@ -17,7 +17,7 @@ sealed class BarRenderer : IDisposable
     readonly SurfaceFactory surfaces;
     readonly Theme theme;
     readonly double scale;
-    readonly ContainerVisual root, marks, content;
+    readonly ContainerVisual root, background, marks, content;
     readonly Dictionary<string, (BarButton Button, ContainerVisual Visual)> drawn = []; // by key; a button that stays the same isn't drawn again
 
     public BarRenderer(nint hwnd, Theme theme, int width, int height, double scale)
@@ -28,7 +28,9 @@ sealed class BarRenderer : IDisposable
         root = compositor.CreateContainerVisual();
         root.Size = new(width, height);
         target.Root = root;
-        compositor.Backdrop(root, compositor.Gradient(theme.BarTint ?? [theme.LabelBackground], down: true));
+        root.Children.InsertAtTop(background = compositor.CreateContainerVisual());
+        background.Size = root.Size;
+        SetBackground(theme);
         var edge = compositor.CreateSpriteVisual();
         float line = MathF.Max(1, MathF.Round((float)scale));
         edge.Brush = compositor.Gradient(theme.BarBorder ?? theme.Border);
@@ -37,6 +39,13 @@ sealed class BarRenderer : IDisposable
         root.Children.InsertAtTop(edge);
         root.Children.InsertAtTop(marks = compositor.CreateContainerVisual());
         root.Children.InsertAtTop(content = compositor.CreateContainerVisual());
+    }
+
+    /// <param name="look">Another theme than before only in its bar tint and blur.</param>
+    public void SetBackground(Theme look)
+    {
+        Visuals.Clear(background);
+        compositor.Backdrop(background, compositor.Gradient(look.BarTint ?? [look.LabelBackground], down: true), look.Blur);
     }
 
     int Px(double value) => (int)Math.Round(value * scale);

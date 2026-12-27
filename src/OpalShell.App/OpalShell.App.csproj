@@ -19,6 +19,7 @@
     <Content Include="..\..\languages\*.json" LinkBase="languages" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\LICENSE" Link="licences\opalshell.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\licences\*.txt" LinkBase="licences" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\fonts\**\*.ttf" LinkBase="fonts" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\icons\names.json" LinkBase="icons" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\icons\opalshell\**\*.png;..\..\icons\opalshell\pack.json" LinkBase="icons\opalshell" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

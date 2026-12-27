@@ -10,6 +10,8 @@ public static class TextImage
     /// <param name="lines">More than one: long text continues on the next line, and lines are centred.</param>
     public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1)
     {
+        int fine = face == null ? Fineness(text) : 1;
+        (pixelHeight, maxWidth) = (pixelHeight * fine, maxWidth * fine);
         nint dc = CreateCompatibleDC(0);
         nint font = CreateFont(pixelHeight, face ?? FontFor(text), 4); // 4: greyscale smoothing
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
@@ -34,17 +36,22 @@ public static class TextImage
             GdiFlush();
 
             // White on black: the brightness of each pixel is how much of it the text covers.
-            var pixels = new byte[width * height * 4];
-            var source = new ReadOnlySpan<byte>((void*)bits, pixels.Length);
-            for (int i = 0; i < pixels.Length; i += 4)
-            {
-                int cover = source[i + 1];
-                pixels[i] = (byte)(b * cover / 255);
-                pixels[i + 1] = (byte)(g * cover / 255);
-                pixels[i + 2] = (byte)(r * cover / 255);
-                pixels[i + 3] = (byte)cover;
-            }
-            return new IconImage(width, height, pixels);
+            var source = new ReadOnlySpan<byte>((void*)bits, width * height * 4);
+            int across = (width + fine - 1) / fine, down = (height + fine - 1) / fine;
+            var pixels = new byte[across * down * 4];
+            for (int y = 0; y < down; y++)
+                for (int x = 0; x < across; x++)
+                {
+                    int cover = 0, i = (y * across + x) * 4;
+                    for (int v = y * fine; v < Math.Min(height, (y + 1) * fine); v++)
+                        for (int u = x * fine; u < Math.Min(width, (x + 1) * fine); u++) cover += source[(v * width + u) * 4 + 1];
+                    cover /= fine * fine;
+                    pixels[i] = (byte)(b * cover / 255);
+                    pixels[i + 1] = (byte)(g * cover / 255);
+                    pixels[i + 2] = (byte)(r * cover / 255);
+                    pixels[i + 3] = (byte)cover;
+                }
+            return new IconImage(across, down, pixels);
         }
         finally
         {
@@ -59,13 +66,14 @@ public static class TextImage
     /// <summary>How wide a line of text will be.</summary>
     public static int Width(string text, int pixelHeight)
     {
-        nint dc = CreateCompatibleDC(0), font = CreateFont(pixelHeight, FontFor(text), 4), old = SelectObject(dc, font);
+        int fine = Fineness(text);
+        nint dc = CreateCompatibleDC(0), font = CreateFont(pixelHeight * fine, FontFor(text), 4), old = SelectObject(dc, font);
         var size = new RECT { Right = int.MaxValue };
         DrawTextW(dc, text, text.Length, ref size, 0x20 | 0x800 | 0x400); // DT_SINGLELINE, DT_NOPREFIX, DT_CALCRECT
         SelectObject(dc, old);
         DeleteObject(font);
         DeleteDC(dc);
-        return size.Right;
+        return (size.Right + fine - 1) / fine;
     }
 
     /// <summary>An empty bitmap with 4 bytes for each pixel, from the top line down, or 0. Delete it afterwards.</summary>

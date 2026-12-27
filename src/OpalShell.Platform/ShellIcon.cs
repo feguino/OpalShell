@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using OpalShell.Core;
 
 namespace OpalShell.Platform;
 
@@ -7,7 +8,12 @@ public sealed record IconImage(int Width, int Height, byte[] Pixels);
 
 public static class ShellIcon
 {
-    /// <summary>The icon Windows shows for a file or "shell:AppsFolder" app. Slow: call it from ShellWorker.</summary>
+    const int Largest = 256;
+
+    /// <summary>
+    /// The icon Windows shows for a file or "shell:AppsFolder" app. It is made from the largest one there is: Windows' own
+    /// small copies are rougher, and icons differ in the border they have. Slow: call it from ShellWorker.
+    /// </summary>
     public static IconImage Load(string target, int size)
     {
         Guid iid = typeof(IShellItemImageFactory).GUID;
@@ -15,8 +21,9 @@ public static class ShellIcon
         nint bitmap = 0;
         try
         {
-            Marshal.ThrowExceptionForHR(factory.GetImage(new SIZE { Width = size, Height = size }, 4, out bitmap)); // SIIGBF_ICONONLY
-            return Read(bitmap);
+            Marshal.ThrowExceptionForHR(factory.GetImage(new SIZE { Width = Math.Max(size, Largest), Height = Math.Max(size, Largest) }, 4, out bitmap)); // SIIGBF_ICONONLY
+            IconImage image = Read(bitmap);
+            return new IconImage(size, size, Picture.Fit(image.Pixels, image.Width, image.Height, size));
         }
         finally
         {
@@ -38,6 +45,7 @@ public static class ShellIcon
         bool hasAlpha = false;
         for (int i = 3; i < pixels.Length && !hasAlpha; i += 4) hasAlpha = pixels[i] != 0;
         if (!hasAlpha) for (int i = 3; i < pixels.Length; i += 4) pixels[i] = 255; // an old icon without transparency
+        Picture.Premultiply(pixels);
         return new IconImage(b.Width, b.Height, pixels);
     }
 

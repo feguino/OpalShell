@@ -385,7 +385,7 @@ sealed partial class DockRenderer : IDisposable
         FollowWidth(clip, g.Upright ? "Bottom" : "Right", g, 0);
         bar.Clip = clip;
 
-        foreach (CompositionBrush brush in new CompositionBrush[] { compositor.CreateHostBackdropBrush(), Gradient(theme.Tint) })
+        foreach (CompositionBrush brush in compositor.Background(Gradient(theme.Tint), theme.Blur))
         {
             var layer = compositor.CreateSpriteVisual();
             layer.Brush = brush;

@@ -32,7 +32,7 @@ sealed class ArgbConverter : JsonConverter<Argb>
 public sealed record Theme
 {
     public string Name { get; set; } = "Opal";
-    public double IconSize { get; set; } = 46;
+    public double IconSize { get; set; } = 40;
     public double Spacing { get; set; } = 10;
     public double Padding { get; set; } = 10;
     public double BottomMargin { get; set; } = 10;
@@ -50,6 +50,8 @@ public sealed record Theme
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarTint { get; set; }
     /// <summary>The line below the menu bar. Without it, that is like the Dock's border.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarBorder { get; set; }
+    /// <summary>What is behind OpalShell's windows is blurred. Without it, it is sharp.</summary>
+    public bool Blur { get; set; } = true;
     public Argb Indicator { get; set; } = Argb.Parse("#C0FFFFFF");
     public Argb ActiveIndicator { get; set; } = Argb.Parse("#FFA8E6FF");
     public Argb Separator { get; set; } = Argb.Parse("#40FFFFFF");
@@ -71,13 +73,31 @@ public sealed record Theme
 
     public double Get(Adjustable measure) => measure switch
     {
-        Adjustable.IconSize => IconSize, Adjustable.Spacing => Spacing, Adjustable.Magnification => Magnification, _ => AnimationMs,
+        Adjustable.IconSize => IconSize, Adjustable.Spacing => Spacing, Adjustable.Magnification => Magnification,
+        Adjustable.Transparency => Transparency(Tint), Adjustable.BarTransparency => Transparency(BarTint ?? [LabelBackground]), _ => AnimationMs,
+    };
+
+    /// <summary>How see-through the most solid of these colours is, from 0 to 100.</summary>
+    static double Transparency(IReadOnlyList<Argb> tint) => Math.Round(100 - tint.Max(c => c.A) / 2.55);
+
+    /// <summary>The colours as see-through as asked, with the differences between them kept as far as there is room.</summary>
+    static IReadOnlyList<Argb> See(IReadOnlyList<Argb> tint, double transparency)
+    {
+        double most = tint.Max(c => c.A), wanted = 255 - Math.Clamp(transparency, 0, 100) * 2.55;
+        return tint.Select(c => c with { A = (byte)Math.Round(wanted <= most ? c.A * wanted / Math.Max(most, 1) : 255 - (255 - c.A) * (255 - wanted) / (255 - most)) }).ToList();
+    }
+
+    /// <param name="dock">From 0 to 100, or null to leave it.</param>
+    internal Theme WithTransparency(double? dock, double? bar) => this with
+    {
+        Tint = dock is { } d ? See(Tint, d) : Tint, BarTint = bar is { } b ? See(BarTint ?? [LabelBackground], b) : BarTint,
     };
 
     /// <summary>The values the dock can use.</summary>
     public static (double Min, double Max) Range(Adjustable measure) => measure switch
     {
-        Adjustable.IconSize => (24, 128), Adjustable.Spacing => (0, 40), Adjustable.Magnification => (1, 2.5), _ => (1, 1000),
+        Adjustable.IconSize => (24, 128), Adjustable.Spacing => (0, 40), Adjustable.Magnification => (1, 2.5),
+        Adjustable.Transparency or Adjustable.BarTransparency => (0, 100), _ => (1, 1000),
     };
 
     static double Limit(double value, Adjustable measure) => Math.Clamp(value, Range(measure).Min, Range(measure).Max);

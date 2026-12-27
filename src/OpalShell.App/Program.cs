@@ -58,6 +58,7 @@ static class Program
             var options = new OpalShell.Platform.DispatcherQueueOptions { Size = 12, ThreadType = 2, ApartmentType = 0 };
             Marshal.ThrowExceptionForHR(CreateDispatcherQueueController(options, out _));
 
+            DockGroup.UseFont(preferences.Font);
             using var docks = new DockGroup(preferences, new AppIcons(packs), languages);
             Log.Write($"started in {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms");
             while (GetMessageW(out var message, 0, 0, 0) > 0)

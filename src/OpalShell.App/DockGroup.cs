@@ -29,11 +29,12 @@ sealed class DockGroup : IDisposable
 
     public LanguageStore Languages { get; }
     string language; // the choice that is in use
+    AppFont font;
 
     /// <param name="languages">Its choice is in use already.</param>
     public DockGroup(Preferences preferences, AppIcons icons, LanguageStore languages)
     {
-        (this.preferences, this.icons, Languages, language) = (preferences, icons, languages, preferences.Language);
+        (this.preferences, this.icons, Languages, language, font) = (preferences, icons, languages, preferences.Language, preferences.Font);
         taskbar = new TaskbarHider(queue);
         soon = queue.CreateTimer();
         soon.Interval = TimeSpan.FromMilliseconds(100);
@@ -284,8 +285,15 @@ sealed class DockGroup : IDisposable
     public void Reload()
     {
         preferences.Reload();
+        if (preferences.Font != font) UseFont(font = preferences.Font); // before everything is drawn again
         if (preferences.Language != language) FollowLanguage();
         Place();
+    }
+
+    /// <summary>For everything drawn from now on.</summary>
+    public static void UseFont(AppFont font)
+    {
+        if (!TextFont.Use(font, Path.Combine(AppContext.BaseDirectory, "fonts"))) Log.Write($"the font {font.Id} can't be used");
     }
 
     /// <summary>Uses the chosen language. Its file is read again even if it is the current one, for those who are writing it.</summary>
@@ -314,7 +322,7 @@ sealed class DockGroup : IDisposable
     {
         if (!Enum.IsDefined(measure)) return;
         preferences.TryOut(measure, value);
-        ForEach(d => d.TryValue(measure));
+        if (measure == Adjustable.BarTransparency) menuBar?.PlaceSoon(); else ForEach(d => d.TryValue(measure));
     }
 
     /// <summary>A window has gone. Unless that was only its screen, OpalShell quits.</summary>

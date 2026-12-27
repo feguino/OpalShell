@@ -18,6 +18,7 @@ public sealed class Preferences
 
     /// <summary>For LanguageStore.Load.</summary>
     public string Language { get; private set; } = "";
+    public AppFont Font { get; private set; } = AppFont.Find("");
     public string ThemeId { get; private set; }
     /// <summary>The chosen theme, with the user's own adjustments.</summary>
     public Theme Theme { get; private set; }
@@ -76,7 +77,7 @@ public sealed class Preferences
         chosenIcons.Clear();
         Remember(settings.Pins);
         (Previews, Badges, AutoHide, HideTaskbar, IconPack) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconPack);
-        (Language, Screen) = (settings.Language, settings.Screen);
+        (Language, Screen, Font) = (settings.Language, settings.Screen, AppFont.Find(settings.Font));
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -161,6 +162,12 @@ public sealed class Preferences
     {
         Language = id;
         Save(s => s with { Language = id });
+    }
+
+    public void SetFont(AppFont font)
+    {
+        Font = font;
+        Save(s => s with { Font = font.Id });
     }
 
     /// <param name="id">Or "" for apps' own icons.</param>

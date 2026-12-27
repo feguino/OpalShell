@@ -44,7 +44,7 @@ sealed class LauncherRenderer : IDisposable
         float radius = (float)theme.CornerRadius * scale;
         root.Clip = compositor.Rounded(root.Size, radius);
         target.Root = root;
-        compositor.Backdrop(root, theme.LabelBackground);
+        compositor.Backdrop(root, theme.LabelBackground, theme.Blur);
         float stroke = MathF.Max(1, scale);
         root.Children.InsertAtTop(compositor.Ring(root.Size, radius, stroke, compositor.Gradient(theme.Border, theme.Vertical)));
 

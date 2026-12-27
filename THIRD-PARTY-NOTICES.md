@@ -13,6 +13,15 @@ The Settings window's arrangement, a sidebar beside groups of rows, follows MacD
 
 MacDock is under the MIT licence: see [`licences/macdock.txt`](licences/macdock.txt).
 
+## Fonts
+
+The `fonts` folder has these fonts, unchanged. They are also in the package.
+
+| Font | Files | Licence |
+|---|---|---|
+| [Inter](https://github.com/rsms/inter) 4.1 | `Inter-*.ttf`, from `Inter-4.1.zip` of that release | SIL Open Font License 1.1: [`licences/inter.txt`](licences/inter.txt) |
+| [DM Sans](https://github.com/googlefonts/dm-fonts) 4.004 | `DMSans-*.ttf`, from `Sans/fonts/ttf` at commit `4412393` | SIL Open Font License 1.1: [`licences/dm-sans.txt`](licences/dm-sans.txt) |
+
 ## Included in the package
 
 The package of OpalShell contains these, so that you don't have to install them. The source code doesn't.

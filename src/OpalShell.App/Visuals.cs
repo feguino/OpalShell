@@ -104,12 +104,12 @@ static class Visuals
         container.Children.RemoveAll();
     }
 
-    /// <summary>What is behind the window, blurred, under the theme's colour.</summary>
-    public static void Backdrop(this Compositor compositor, ContainerVisual root, Argb colour) => compositor.Backdrop(root, compositor.Paint(colour));
+    /// <summary>What is behind the window, blurred if the theme wants that, under a colour.</summary>
+    public static void Backdrop(this Compositor compositor, ContainerVisual root, Argb colour, bool blur) => compositor.Backdrop(root, compositor.Paint(colour), blur);
 
-    public static void Backdrop(this Compositor compositor, ContainerVisual root, CompositionBrush tint)
+    public static void Backdrop(this Compositor compositor, ContainerVisual root, CompositionBrush tint, bool blur)
     {
-        foreach (CompositionBrush brush in new[] { compositor.CreateHostBackdropBrush(), tint })
+        foreach (CompositionBrush brush in compositor.Background(tint, blur))
         {
             var layer = compositor.CreateSpriteVisual();
             layer.Brush = brush;
@@ -117,6 +117,9 @@ static class Visuals
             root.Children.InsertAtTop(layer);
         }
     }
+
+    /// <summary>From the bottom layer up. Without the blur, the window itself is see-through.</summary>
+    public static CompositionBrush[] Background(this Compositor compositor, CompositionBrush tint, bool blur) => blur ? [compositor.CreateHostBackdropBrush(), tint] : [tint];
 
     /// <summary>Quick at first, then slowing down.</summary>
     public static CompositionEasingFunction Ease(this Compositor compositor) => compositor.CreateCubicBezierEasingFunction(new(0.2f, 0.7f), new(0.3f, 1));

@@ -27,7 +27,7 @@ sealed class BarWindow : IReadable
     BarButton? app;
     IReadOnlyList<BarButton> right = [];
     Box place; // reserved on the screen
-    (Theme? Theme, Box Place, double Scale, bool Mirrored) drawnFor;
+    (Theme? Theme, string Font, Box Place, double Scale, bool Mirrored) drawnFor;
     string? hovered, pressed, lit; // under the pointer; the left button went down on it; open
     int wheel;
     nint cameFrom;
@@ -65,7 +65,7 @@ sealed class BarWindow : IReadable
     }
 
     /// <summary>Takes its place on a screen, and draws itself again if the place or theme is new.</summary>
-    public void Place(Screen screen, Theme theme)
+    public void Place(Screen screen, Theme theme, string font)
     {
         if (closed) return;
         if (screen.Id != Screen.Id) SetWindowPos(hwnd, 0, screen.Area.X, screen.Area.Y, 1, 1, SWP_NOACTIVATE | 0x4); // there first, so the scale is that screen's
@@ -73,9 +73,11 @@ sealed class BarWindow : IReadable
         double scale = Scale;
         place = AppBar.ReserveTop(hwnd, screen.Area, (int)Math.Round(BarLayout.BarHeight * scale), place);
         SetWindowPos(hwnd, -1, place.X, place.Y, place.Width, place.Height, SWP_NOACTIVATE);
-        if (drawnFor == (theme, place, scale, Words.RightToLeft)) return;
-        bool first = renderer == null;
-        drawnFor = (theme, place, scale, Words.RightToLeft);
+        var wanted = (theme, font, place, scale, Words.RightToLeft);
+        if (drawnFor == wanted) return;
+        bool first = renderer == null, colourOnly = drawnFor.Theme is { } old && (old with { Tint = theme.Tint, BarTint = theme.BarTint, Blur = theme.Blur }, font, place, scale, Words.RightToLeft) == wanted;
+        drawnFor = wanted;
+        if (colourOnly) { renderer!.SetBackground(theme); return; } // follows a slider without flickering
         renderer?.Dispose();
         renderer = new BarRenderer(hwnd, theme, place.Width, place.Height, scale);
         Draw();

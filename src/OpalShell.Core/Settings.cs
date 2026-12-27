@@ -30,8 +30,10 @@ public sealed record Settings
     public bool MatchWindows { get; set; }
     public string LightTheme { get; set; } = "pearl";
     public string DarkTheme { get; set; } = "opal";
-    /// <summary>The user's own sizes and timing, kept when the theme changes.</summary>
+    /// <summary>The user's own sizes, timing and background, kept when the theme changes.</summary>
     public Adjustments Adjust { get; set; } = new();
+    /// <summary>For AppFont.Find.</summary>
+    public string Font { get; set; } = AppFont.Default;
     /// <summary>The folder name of an icon pack. Empty for apps' own icons.</summary>
     public string IconPack { get; set; } = IconPackStore.Default;
     /// <summary>Show an app's windows when the pointer rests on it.</summary>

@@ -63,19 +63,29 @@ public readonly struct Canvas
 
 static class Gdi
 {
-    public const string TextFont = "Segoe UI Variable Text";
+    const string WindowsFont = "Segoe UI Variable Text";
+    static string textFont = WindowsFont;
     public const uint OneLine = 0x20 | 0x800 | 0x8000; // DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS
 
     static bool HasRightToLeft(string text) => text.AsSpan().IndexOfAnyInRange('\u0590', '\u08FF') >= 0 || text.AsSpan().IndexOfAnyInRange('\uFB1D', '\uFEFC') >= 0; // Hebrew, Arabic and their relatives
 
     /// <summary>The normal font has no Arabic or Hebrew letters, and what Windows takes instead is too small.</summary>
-    public static string FontFor(string text) => HasRightToLeft(text) ? "Segoe UI" : TextFont;
+    public static string FontFor(string text) => HasRightToLeft(text) ? "Segoe UI" : textFont;
+
+    /// <summary>
+    /// How many times larger to draw a text before it is made small. Here Windows puts every letter on whole pixels, which its
+    /// own font is made for. Others get uneven gaps.
+    /// </summary>
+    public static int Fineness(string text) => FontFor(text) is WindowsFont or "Segoe UI" ? 1 : 4;
+
+    /// <param name="face">Or null for Windows' own.</param>
+    public static void UseFont(string? face) => textFont = face ?? WindowsFont;
 
     /// <summary>For a mix of words and numbers, or of two languages, in the right order. An English name stays as it is.</summary>
     public static uint Reading(string text) => Words.RightToLeft && HasRightToLeft(text) ? 0x20000u : 0; // DT_RTLREADING
 
     public static nint CreateFont(int pixelHeight, string face, uint quality) =>
-        CreateFontW(-pixelHeight, 0, 0, 0, face is TextFont or "Segoe UI" ? 500 : 400, 0, 0, 0, 1, 0, 0, quality, 0, face);
+        CreateFontW(-pixelHeight, 0, 0, 0, face == textFont || face == "Segoe UI" ? 500 : 400, 0, 0, 0, 1, 0, 0, quality, 0, face);
 
     [DllImport("gdi32", CharSet = CharSet.Unicode)] static extern nint CreateFontW(int h, int w, int esc, int orient, int weight, uint italic, uint underline, uint strike, uint charset, uint precision, uint clip, uint quality, uint pitch, string face);
     [DllImport("gdi32")] public static extern nint CreateCompatibleDC(nint dc);

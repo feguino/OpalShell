@@ -14,6 +14,6 @@ public static class Licences
     public static IReadOnlyList<Licence> List(string folder) => new Licence[]
     {
         new("OpalShell", "opalshell.txt"), new("MacDock", "macdock.txt"), new(".NET", "dotnet.txt"), new(Words.Of("about.notices"), "dotnet-notices.txt"),
-        new("C#/WinRT", "cswinrt.txt"), new("Windows SDK for .NET", "windows-sdk.txt"),
+        new("Inter", "inter.txt"), new("DM Sans", "dm-sans.txt"), new("C#/WinRT", "cswinrt.txt"), new("Windows SDK for .NET", "windows-sdk.txt"),
     }.Select(l => l with { File = Path.Combine(folder, l.File) }).Where(l => File.Exists(l.File)).ToList();
 }

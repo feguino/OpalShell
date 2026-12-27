@@ -302,6 +302,17 @@
                             <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                                 <StackPanel>
                                     <DockPanel Style="{StaticResource Row}">
+                                        <ComboBox x:Name="FontBox" DockPanel.Dock="Right" MinWidth="180" AutomationProperties.LabeledBy="{Binding ElementName=FontLabel}" SelectionChanged="FontChosen">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Font.Name}" FontFamily="{Binding Family}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Label x:Name="FontLabel" Content="{local:Word settings.font}" Target="{Binding ElementName=FontBox}" />
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel Style="{StaticResource Row}">
                                         <ComboBox x:Name="IconsBox" DockPanel.Dock="Right" MinWidth="180" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=IconsLabel}" SelectionChanged="IconsChosen" />
                                         <Label x:Name="IconsLabel" Content="{local:Word settings.icons}" Target="{Binding ElementName=IconsBox}" />
                                     </DockPanel>
@@ -313,6 +324,25 @@
                                 </StackPanel>
                             </Border>
                             <TextBlock Style="{StaticResource Below}" Text="{local:Word settings.icons.note}" />
+
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.background}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <StackPanel x:Name="BackgroundSliders" Margin="14,8" Grid.IsSharedSizeScope="True" />
+                                    <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="BlurBox" AutomationProperties.Name="{local:Word settings.background.blur}" Checked="BlurChanged" Unchecked="BlurChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.background.blur}" />
+                                            <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.background.blur.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <Button x:Name="BackgroundResetButton" DockPanel.Dock="Right" Content="{local:Word settings.background.reset}" Margin="12,0,0,0" Click="BackgroundResetClicked" />
+                                        <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="{local:Word settings.size.note}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
 
                         <StackPanel x:Name="DockPage">

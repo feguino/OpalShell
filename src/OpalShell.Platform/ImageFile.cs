@@ -34,8 +34,8 @@ public static class ImageFile
             // Oriented: a photo taken with the camera on its side is turned upright.
             double longest = Math.Max(frame.PixelWidth, frame.PixelHeight), width = frame.OrientedPixelWidth / longest, height = frame.OrientedPixelHeight / longest;
             int w = Math.Max(1, (int)(Sample * width)), h = Math.Max(1, (int)(Sample * height));
-            var (left, top, right, bottom) = Visible(Pixels(frame, w, h, 0, 0, w, h), w, h);
-            double part = Math.Max(right - left, bottom - top) / (double)Sample * 1.04; // a little room for soft edges
+            var (left, top, right, bottom) = Picture.Visible(Pixels(frame, w, h, 0, 0, w, h), w, h);
+            double part = Math.Max(right - left, bottom - top) / (double)Sample * Picture.Room;
             int fullWidth = Math.Max(1, (int)Math.Round(size / part * width)), fullHeight = Math.Max(1, (int)Math.Round(size / part * height));
             int x = (int)Math.Round((left + right) / 2.0 / w * fullWidth - size / 2.0), y = (int)Math.Round((top + bottom) / 2.0 / h * fullHeight - size / 2.0);
 
@@ -59,19 +59,5 @@ public static class ImageFile
         };
         return frame.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb)
             .AsTask().GetAwaiter().GetResult().DetachPixelData();
-    }
-
-    /// <summary>The box around everything at least half opaque, so faint shadows don't count.</summary>
-    static (int Left, int Top, int Right, int Bottom) Visible(byte[] pixels, int width, int height)
-    {
-        int left = width, top = height, right = 0, bottom = 0;
-        for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-                if (pixels[(y * width + x) * 4 + 3] >= 128)
-                {
-                    left = Math.Min(left, x); right = Math.Max(right, x + 1);
-                    top = Math.Min(top, y); bottom = Math.Max(bottom, y + 1);
-                }
-        return right > left ? (left, top, right, bottom) : (0, 0, width, height);
     }
 }

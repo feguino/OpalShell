@@ -55,6 +55,8 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Settings window with a sidebar: General, Appearance, Dock, Menu bar, App launcher and About. Open it from the right-click menu or by starting OpalShell again.
 - An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the menu of the Dock's empty parts.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
+- Font: Inter, DM Sans or Windows' own, for the Dock, launcher, menu bar and Settings. Inter is the default.
+- Background: sliders for the transparency of the Dock and of the menu bar, and a switch for the blur behind them. Themes can turn the blur off too.
 - Spanish and French, besides English. OpalShell follows Windows' language, and **Language** in the right-click menu or in Settings changes it at once.
 - Your own translations: a language is one text file, and anything missing from it appears in English.
 - Languages written from right to left: the Dock, launcher, menu bar and Settings are laid out the other way round.
@@ -64,8 +66,13 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
 - Roadmap, contributing guide, security policy, translation guide and icon pack guide.
 
+### Changed
+
+- Icons on the Dock are 40 pixels in every theme, a little smaller than before. A size of your own stays as it is.
+
 ### Fixed
 
+- Apps' own icons had rough, bright edges, and some were small or off centre. They are now smooth, centred and the same size.
 - The title of the Settings window could be above the edge of a screen that is lower than the main one.
 
 ### Security

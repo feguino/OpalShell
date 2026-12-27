@@ -55,6 +55,7 @@ fr.KeepSettings=Voulez-vous conserver vos paramètres d'OpalShell ?%n%nIls compr
 
 [InstallDelete]
 ; What an older version had and this one doesn't would still be offered. The user's own are in the settings folder.
+Type: filesandordirs; Name: "{app}\fonts"
 Type: filesandordirs; Name: "{app}\icons\opalshell"
 Type: filesandordirs; Name: "{app}\languages"
 Type: filesandordirs; Name: "{app}\licences"

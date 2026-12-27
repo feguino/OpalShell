@@ -38,6 +38,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, with dark versions for dark themes. **Icons** in the right-click menu or in Settings switches to another icon pack, or to apps' own icons
 - Make your own icon pack with **Icons > New icon pack...**: a folder of images, no code. The [guide](docs/ICON-PACKS.md) explains how
 - **Settings...** in either menu opens a window with all these options in pages, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
+- Choose the font: Inter, DM Sans or Windows' own. Make the background of the Dock and the menu bar more or less transparent, with or without blur. Both are under **Appearance** in Settings
 - Export your pinned apps and theme as a profile, and import one
 
 ## The menu bar
@@ -81,7 +82,7 @@ Restart OpalShell after changing `settings.json` by hand. If the file can't be r
 
 - **Pinned apps:** easiest from the Dock itself. They are stored in `%APPDATA%\OpalShell\settings.json`, under `pins`. Use the path of a program, file or folder, a web address, or `shell:AppsFolder\` followed by an `AppID` from the PowerShell command `Get-StartApps`. In JSON, write each `\` as `\\`.
 - **Start with Windows:** right-click the dock. If you move the OpalShell folder, turn it on again. If you use the zip, turn it off before deleting the folder; the uninstaller does that for you. It is also in Settings.
-- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. `barTint` and `barBorder` are optional colours for the menu bar, and `vertical` runs colours from top to bottom, as in `onyx.json`. It appears in the **Theme** menu. After an edit, choose it again to see the change.
+- **Themes:** copy `themes\opal.json` from the `OpalShell.exe` folder to `%APPDATA%\OpalShell\themes`, give it a new file name and `name`, and edit its sizes, colours, magnification and animation speed. `barTint` and `barBorder` are optional colours for the menu bar, and `vertical` runs colours from top to bottom, as in `onyx.json`. `"blur": false` shows what is behind without blurring it. It appears in the **Theme** menu. After an edit, choose it again to see the change.
 - **Languages:** add or change one with a text file in `%APPDATA%\OpalShell\languages`. The [translation guide](docs/TRANSLATING.md) explains how.
 - **An icon for one app:** right-click it and choose **Choose icon...**. PNG, ICO, JPG, WebP, BMP and GIF work; a square image of 256 pixels or more with a transparent background looks best. OpalShell keeps a copy in `%APPDATA%\OpalShell\chosen-icons`, so you can move the original. **Use original icon** goes back. Profiles don't include these images.
 - **Your own icons by name:** put a PNG or ICO in `%APPDATA%\OpalShell\icons`, named after the program: `zoom.png` for `Zoom.exe`. It is used with every icon pack. For a whole set that you can switch to, make an [icon pack](docs/ICON-PACKS.md).
@@ -96,6 +97,7 @@ OpalShell makes no network connections.
 |---|---|
 | `languages` | All text that people see, one file for each language |
 | `icons` | The icon pack that comes with OpalShell |
+| `fonts` | The fonts that come with OpalShell |
 | `logo` | The logo, and the icon made from it |
 | `installer` | The installer, for [Inno Setup](https://jrsoftware.org/isinfo.php) |
 | `src/OpalShell.Core` | Layout, dock items, settings, themes and languages. No Windows calls. |

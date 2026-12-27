@@ -46,6 +46,8 @@ public sealed partial class SettingsWindow : Window
             FitScreen();
             (Pages.SelectedItem as UIElement)?.Focus();
         };
+        AddSlider(Adjustable.Transparency, "settings.background.dock", 1, v => Words.Of("settings.unit.percent", $"{v:0}"));
+        AddSlider(Adjustable.BarTransparency, "settings.background.bar", 1, v => Words.Of("settings.unit.percent", $"{v:0}"));
         AddSlider(Adjustable.IconSize, "settings.size.icon", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
         AddSlider(Adjustable.Spacing, "settings.size.spacing", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
         AddSlider(Adjustable.Magnification, "settings.size.magnification", 0.05, v => v == 1 ? Words.Of("off") : Words.Of("settings.unit.percent", $"{v * 100:0}"));
@@ -121,6 +123,7 @@ public sealed partial class SettingsWindow : Window
     /// <param name="name">Of its text.</param>
     void AddSlider(Adjustable measure, string name, double step, Func<double, string> show)
     {
+        bool background = IsBackground(measure);
         var (min, max) = Theme.Range(measure);
         var slider = new Slider { Minimum = min, Maximum = max, TickFrequency = step, SmallChange = step, LargeChange = step * 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
         slider.SetBinding(AutomationProperties.NameProperty, LiveWords.Bind(name));
@@ -132,7 +135,7 @@ public sealed partial class SettingsWindow : Window
             value.Text = show(e.NewValue);
             if (showing) return;
             unsaved[measure] = e.NewValue;
-            ResetButton.IsEnabled = true;
+            (background ? BackgroundResetButton : ResetButton).IsEnabled = true;
             tryOut(measure, e.NewValue);
             saving.Stop(); // saved once the slider has been still for a moment
             saving.Start();
@@ -147,9 +150,11 @@ public sealed partial class SettingsWindow : Window
             Grid.SetColumn(part, row.Children.Count);
             row.Children.Add(part);
         }
-        Sliders.Children.Add(row);
+        (background ? BackgroundSliders : Sliders).Children.Add(row);
         sliders.Add((measure, slider, () => value.Text = show(slider.Value)));
     }
+
+    static bool IsBackground(Adjustable measure) => measure is Adjustable.Transparency or Adjustable.BarTransparency;
 
     void SaveSliders()
     {
@@ -165,8 +170,38 @@ public sealed partial class SettingsWindow : Window
 
     void ResetClicked(object sender, RoutedEventArgs e)
     {
-        unsaved.Clear();
-        Change(() => preferences.SetAdjustments(new()));
+        foreach (Adjustable measure in unsaved.Keys.Where(m => !IsBackground(m)).ToList()) unsaved.Remove(measure);
+        Change(() => preferences.SetAdjustments(preferences.Adjustments.WithoutSizes()));
+    }
+
+    void BackgroundResetClicked(object sender, RoutedEventArgs e)
+    {
+        foreach (Adjustable measure in unsaved.Keys.Where(IsBackground).ToList()) unsaved.Remove(measure);
+        Change(() => preferences.SetAdjustments(preferences.Adjustments.WithoutBackground()));
+    }
+
+    void BlurChanged(object sender, RoutedEventArgs e) => Set(BlurBox, on => preferences.SetAdjustments(preferences.Adjustments with { Blur = on }));
+
+    // ---------- font ----------
+
+    sealed record FontEntry(AppFont Font, FontFamily Family) { public override string ToString() => Font.Name; } // read out by screen readers
+
+    static readonly FontFamily windowsFont = new("Segoe UI Variable Text, Segoe UI");
+
+    static FontFamily Family(AppFont font) => font.Family == null ? windowsFont
+        : new(new Uri(Path.Combine(AppContext.BaseDirectory, "fonts") + Path.DirectorySeparatorChar), $"./#{font.Family}, {windowsFont.Source}"); // the second one is for letters it doesn't have
+
+    void ShowFont()
+    {
+        List<FontEntry> fonts = AppFont.All.Select(f => new FontEntry(f, Family(f))).ToList();
+        FontBox.ItemsSource = fonts;
+        FontBox.SelectedIndex = fonts.FindIndex(f => f.Font == preferences.Font);
+        FontFamily = fonts[FontBox.SelectedIndex].Family;
+    }
+
+    void FontChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (FontBox.SelectedItem is FontEntry chosen) Change(() => preferences.SetFont(chosen.Font));
     }
 
     // ---------- everything else ----------
@@ -210,6 +245,8 @@ public sealed partial class SettingsWindow : Window
             LanguageBox.ItemsSource = choices;
             LanguageBox.SelectedIndex = choices.FindIndex(l => l.Id.Equals(preferences.Language, StringComparison.OrdinalIgnoreCase));
             ShowThemes();
+            ShowFont();
+            BlurBox.IsChecked = preferences.Theme.Blur;
             MatchBox.IsChecked = preferences.MatchWindows;
             string pack = packs.InUse(preferences.IconPack);
             List<IconPackEntry> iconChoices = [new("", Words.Of("menu.icons.own")), .. packs.List()];
@@ -231,7 +268,8 @@ public sealed partial class SettingsWindow : Window
             LauncherButtonBox.IsChecked = preferences.Pins.Any(PinTarget.IsLauncher);
             StartupBox.IsChecked = Startup.Enabled;
             foreach (var (measure, slider, _) in sliders) slider.Value = preferences.Theme.Get(measure);
-            ResetButton.IsEnabled = preferences.Adjustments.Any;
+            ResetButton.IsEnabled = preferences.Adjustments.WithoutBackground().Any;
+            BackgroundResetButton.IsEnabled = preferences.Adjustments.WithoutSizes().Any;
         }
         finally { showing = false; }
     }

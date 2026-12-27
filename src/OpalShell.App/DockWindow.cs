@@ -155,7 +155,8 @@ sealed class DockWindow : IDisposable, IReadable
         SetWindowPos(hwnd, -1, at.X, at.Y, at.Width, at.Height, SWP_NOACTIVATE);
         SetClickArea(Enlarged);
 
-        var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * theme.Magnification), preferences.IconPack, theme.IsDark, preferences.IconEdition);
+        var style = keepIcons ? iconStyle : new IconStyle((int)Math.Ceiling(geometry.IconSize * Math.Max(2, theme.Magnification)), // halved, an icon stays sharp
+             preferences.IconPack, theme.IsDark, preferences.IconEdition);
         List<string> targets = model.Items.Select(i => i.Target).ToList();
         // In a new style every icon is loaded again; the old ones stay visible until then.
         List<string> missing = targets.Where(t => style != iconStyle || !renderer.HasIcon(t)).ToList();

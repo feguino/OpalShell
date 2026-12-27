@@ -71,7 +71,7 @@ sealed class MenuBar : IDisposable
         {
             BarWindow? bar = bars.Find(b => b.Screen.Id == screen.Id);
             if (bar == null) bars.Add(bar = new BarWindow(this, screen));
-            bar.Place(screen, docks.Theme);
+            bar.Place(screen, docks.Theme, preferences.Font.Id);
         }
         var needed = new IconStyle((int)Math.Ceiling(18 * bars.Max(b => b.Scale)), preferences.IconPack, docks.Theme.IsDark, preferences.IconEdition);
         if (needed != style)
