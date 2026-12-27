@@ -107,7 +107,7 @@ Use these as a reference for behavior, not as code to copy.
 | Drawing | `Anim.cs`, `GpuSurface.cs`, `LiveBlur.cs`, `Typography.cs` | Replace with one GPU path; `LiveBlur.cs` is a useful reference |
 | Installer | `installer/`, `Updater.cs` | Needs your own identity and signature checks |
 
-Later, if wanted: the island (`Island*.cs`), Control Center (`Cc*.cs`, `Panels.cs`), desktop widgets (`Desk*.cs`) and minimize animation (`Genie*.cs`).
+Later, if wanted: the island (`Island*.cs`), Control Center (`Cc*.cs`, `Panels.cs`) and desktop widgets (`Desk*.cs`). The minimize animation (`Genie*.cs`) is planned for 1.0.
 
 ## What to drop
 

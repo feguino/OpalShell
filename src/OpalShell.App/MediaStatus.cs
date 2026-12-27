@@ -5,10 +5,6 @@ using Windows.System;
 
 namespace OpalShell.App;
 
-/// <param name="Small">For the bar.</param>
-/// <param name="Large">For the panel.</param>
-sealed record MediaCover(IconImage Small, IconImage Large);
-
 /// <summary>Follows what is playing, on a thread of its own, as players can be slow to answer.</summary>
 sealed class MediaStatus : IDisposable
 {
@@ -16,25 +12,26 @@ sealed class MediaStatus : IDisposable
     readonly ShellWorker worker = new(Log.Error);
     readonly DispatcherQueueTimer gone, rest;
     readonly Action changed;
-    readonly int small, large;
+    readonly int size;
     Media? media; // these three belong to the worker
     byte[]? file;
-    MediaCover? cover;
+    IconImage? cover;
     volatile bool pending, disposed;
     long wantedPlace = -1; // still to be set
 
     /// <summary>Null while nothing is playing or paused.</summary>
     public MediaState? State { get; private set; }
-    public MediaCover? Cover { get; private set; }
-    /// <summary>It has been paused for a while, so the cover alone is enough.</summary>
+    /// <summary>For the panel.</summary>
+    public IconImage? Cover { get; private set; }
+    /// <summary>It has been paused for a while, so the wave at rest is enough.</summary>
     public bool Compact { get; private set; }
 
-    /// <param name="small">The size of the cover in the bar, in pixels.</param>
+    /// <param name="size">Of the cover, in pixels.</param>
     /// <param name="inUse">Whether the user is just looking at it, so that it has to stay as it is.</param>
     /// <param name="changed">Called when there is something new to show.</param>
-    public MediaStatus(int small, int large, Func<bool> inUse, Action changed)
+    public MediaStatus(int size, Func<bool> inUse, Action changed)
     {
-        (this.small, this.large, this.changed) = (small, large, changed);
+        (this.size, this.changed) = (size, changed);
         gone = queue.CreateTimer();
         gone.Interval = TimeSpan.FromSeconds(2); // some players say for a moment, between two tracks, that they have none
         gone.IsRepeating = false;
@@ -62,7 +59,7 @@ sealed class MediaStatus : IDisposable
         });
     }
 
-    public bool Fits(int small, int large) => (this.small, this.large) == (small, large);
+    public bool Fits(int size) => this.size == size;
 
     void Read()
     {
@@ -72,9 +69,9 @@ sealed class MediaStatus : IDisposable
         if (now != null && !(media!.Cover ?? []).AsSpan().SequenceEqual(file ?? []))
         {
             file = media.Cover;
-            cover = file != null && ImageFile.Cover(file, small, large) is [var one, var two] ? new(one, two) : null;
+            cover = file != null && ImageFile.Cover(file, size) is [var one] ? one : null;
         }
-        MediaCover? its = cover;
+        IconImage? its = cover;
         queue.TryEnqueue(() => Log.Guard(() =>
         {
             if (disposed) return;

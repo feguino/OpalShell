@@ -192,14 +192,14 @@ sealed class MenuBar : IDisposable
             bluetooth = IsOn(BarItem.Bluetooth) ? new BluetoothStatus(BluetoothChanged) : null;
         }
         double most = bars.Max(b => b.Scale);
-        int small = (int)Math.Round(18 * most), large = (int)Math.Round(72 * most); // the sizes of the cover
-        if (media != null && !(IsOn(BarItem.Island) && media.Fits(small, large)))
+        int cover = (int)Math.Round(72 * most);
+        if (media != null && !(IsOn(BarItem.Island) && media.Fits(cover)))
         {
             if (panel is MediaPanel) ClosePanel();
             media.Dispose();
             media = null;
         }
-        if (IsOn(BarItem.Island)) media ??= new MediaStatus(small, large, () => panel is MediaPanel || bars.Any(b => b.IsOn(IslandKey)), MediaChanged);
+        if (IsOn(BarItem.Island)) media ??= new MediaStatus(cover, () => panel is MediaPanel || bars.Any(b => b.IsOn(IslandKey)), MediaChanged);
         bool wantsLyrics = IsOn(BarItem.Island) && preferences.BarLyrics;
         if (wantsLyrics != (lyrics != null))
         {
@@ -582,7 +582,7 @@ sealed class MenuBar : IDisposable
         if (media?.State is { } playing)
         {
             string? sung = playing.Playing && lyrics?.Line is { Length: > 0 } words ? words : null; // the title in between
-            island.Add(new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), media.Compact ? "" : sung ?? playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true, Room: sung == null ? 260 : 420));
+            island.Add(new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), media.Compact ? "" : sung ?? playing.Text, Faint: !playing.Playing, Pill: true, Wave: playing.Playing, Room: sung == null ? 260 : 420));
         }
         foreach (BarWindow bar in bars) bar.Show(app, island, right);
     }

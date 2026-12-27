@@ -15,7 +15,7 @@ sealed class MediaPanel : ControlPanel
     readonly Action<bool> mute;
     readonly DispatcherQueueTimer clock, seek;
     MediaState now;
-    MediaCover? cover;
+    IconImage? cover;
     VolumeState volume;
     (string Before, string Now, string After)? words; // of the song
     ContainerVisual? wordsPlace;
@@ -59,7 +59,7 @@ sealed class MediaPanel : ControlPanel
         Box art = Turn(new(Px(Pad), Px(Pad), Px(Art), Px(Art)));
         if (cover != null)
         {
-            SpriteVisual picture = Compositor.Picture(Surfaces, cover.Large);
+            SpriteVisual picture = Compositor.Picture(Surfaces, cover);
             picture.Size = new(art.Width, art.Height);
             picture.Offset = new(art.X, art.Y, 0);
             picture.Clip = Compositor.Rounded(picture.Size, Px(10));
