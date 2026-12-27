@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
@@ -6,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using OpalShell.Core;
 using OpalShell.Platform;
@@ -82,12 +84,36 @@ public sealed partial class SettingsWindow : Window
 
     void PageChosen(object sender, SelectionChangedEventArgs e)
     {
-        foreach (var (tab, page) in new[] { (GeneralTab, GeneralPage), (AppearanceTab, AppearancePage), (DockTab, DockPage), (BarTab, BarPage), (LauncherTab, LauncherPage) })
+        foreach (var (tab, page) in new[] { (GeneralTab, GeneralPage), (AppearanceTab, AppearancePage), (DockTab, DockPage), (BarTab, BarPage), (LauncherTab, LauncherPage), (AboutTab, AboutPage) })
         {
             page.Visibility = tab.IsSelected ? Visibility.Visible : Visibility.Collapsed;
             if (tab.IsSelected) PageTitle.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding { Source = tab, Path = new(AutomationProperties.NameProperty) });
         }
         Scroller.ScrollToTop();
+        if (AboutTab.IsSelected) Try(ShowAbout);
+    }
+
+    void ShowAbout()
+    {
+        Assembly program = typeof(Licences).Assembly; // all of OpalShell has the same version
+        VersionText.Text = Words.Of("about.version", program.GetName().Version!.ToString(3));
+        if (Logo.Source == null)
+        {
+            ProductName.Text = program.GetCustomAttribute<AssemblyProductAttribute>()?.Product;
+            CopyrightText.Text = program.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright;
+            using Stream icon = Application.GetResourceStream(new("/OpalShell.Settings;component/opalshell.ico", UriKind.Relative)).Stream;
+            Logo.Source = BitmapDecoder.Create(icon, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.MaxBy(f => f.PixelWidth); // the largest of its sizes
+        }
+        int chosen = Math.Max(LicenceBox.SelectedIndex, 0);
+        LicenceBox.ItemsSource = Licences.List(Path.Combine(AppContext.BaseDirectory, "licences")); // again each time, as a name follows the language
+        LicenceBox.SelectedIndex = chosen;
+    }
+
+    void LicenceChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (LicenceBox.SelectedItem is not Licence licence) return;
+        Try(() => LicenceText.Text = File.ReadAllText(licence.File).Trim());
+        LicenceText.ScrollToHome();
     }
 
     // ---------- sliders ----------

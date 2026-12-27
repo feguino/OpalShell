@@ -7,6 +7,7 @@
     <NoWarn>$(NoWarn);WPF0001</NoWarn> <!-- the Windows 11 style is still marked experimental in .NET 10 -->
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="..\..\logo\opalshell.ico" Link="opalshell.ico" />
     <ProjectReference Include="..\OpalShell.Core\OpalShell.Core.csproj" />
     <ProjectReference Include="..\OpalShell.Platform\OpalShell.Platform.csproj" />
   </ItemGroup>

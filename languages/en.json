@@ -243,5 +243,12 @@
   "settings.bar.item.left": "Move {0} left",
   "settings.bar.item.right": "Move {0} right",
   "settings.bar.shortcut": "Go to the _menu bar with the keyboard",
-  "settings.bar.shortcut.note": "Then use the arrow keys, Enter and Esc. Backspace turns the shortcut off."
+  "settings.bar.shortcut.note": "Then use the arrow keys, Enter and Esc. Backspace turns the shortcut off.",
+
+  "settings.about": "About",
+  "about.version": "Version {0}",
+  "about.licence": "Free and open source, under the MIT licence.",
+  "about.licences": "Licences",
+  "about.licences.note": "OpalShell uses work by others. Choose one to read its licence.",
+  "about.notices": ".NET, parts by others"
 }

@@ -37,7 +37,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Theme > Match Windows** follows Windows' light and dark mode, using the last light and last dark theme you chose
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, with dark versions for dark themes. **Icons** in the right-click menu or in Settings switches to another icon pack, or to apps' own icons
 - Make your own icon pack with **Icons > New icon pack...**: a folder of images, no code. The [guide](docs/ICON-PACKS.md) explains how
-- **Settings...** in either menu opens a window with all these options in five pages, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
+- **Settings...** in either menu opens a window with all these options in pages, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
 - Export your pinned apps and theme as a profile, and import one
 
 ## The menu bar
@@ -109,4 +109,4 @@ OpalShell makes no network connections.
 - [Plan](docs/PLAN.md): goals, design and measurements
 
 ## Licence
-[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md). The logo was designed for OpalShell with ChatGPT, then redrawn as SVG.
+[MIT](LICENSE). Parts are adapted from MacDock; see [third-party notices](THIRD-PARTY-NOTICES.md). The **About** page in Settings shows every licence. The logo was designed for OpalShell with ChatGPT, then redrawn as SVG.

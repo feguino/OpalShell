@@ -52,12 +52,13 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - The settings file has a backup, used by itself if the file is damaged.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
 - Live window previews, with switching and closing. They can be turned off.
-- Settings window with a sidebar: General, Appearance, Dock, Menu bar and App launcher. Open it from the right-click menu or by starting OpalShell again.
+- Settings window with a sidebar: General, Appearance, Dock, Menu bar, App launcher and About. Open it from the right-click menu or by starting OpalShell again.
 - An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the menu of the Dock's empty parts.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
 - Spanish and French, besides English. OpalShell follows Windows' language, and **Language** in the right-click menu or in Settings changes it at once.
 - Your own translations: a language is one text file, and anything missing from it appears in English.
 - Languages written from right to left: the Dock, launcher, menu bar and Settings are laid out the other way round.
+- About page in Settings, with the version, and the licences of OpalShell and of everything that comes with it.
 - `dev.ps1`, with commands to build, test, run, package and clean.
 - GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
 - Roadmap, contributing guide, security policy, translation guide and icon pack guide.

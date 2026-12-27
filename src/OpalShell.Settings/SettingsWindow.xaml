@@ -235,6 +235,12 @@
                     <TextBlock Style="{StaticResource PageName}" Text="{local:Word menu.add.launcher}" />
                 </DockPanel>
             </ListBoxItem>
+            <ListBoxItem x:Name="AboutTab" AutomationProperties.Name="{local:Word settings.about}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#4A6FA5"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE946;" /></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word settings.about}" />
+                </DockPanel>
+            </ListBoxItem>
         </ListBox>
 
         <Border Grid.Column="1" BorderThickness="1,0,0,0" Background="{DynamicResource LayerFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
@@ -432,6 +438,30 @@
                                 </StackPanel>
                             </Border>
                             <TextBlock x:Name="LauncherNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="AboutPage">
+                            <Border Style="{StaticResource Card}">
+                                <DockPanel Margin="18,16">
+                                    <Image x:Name="Logo" Width="64" Height="64" Margin="0,0,18,0" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="ProductName" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="VersionText" Margin="0,2,0,4" />
+                                        <TextBlock Style="{StaticResource Note}" Text="{local:Word about.licence}" />
+                                        <TextBlock x:Name="CopyrightText" Style="{StaticResource Note}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word about.licences}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <ComboBox x:Name="LicenceBox" DockPanel.Dock="Right" MinWidth="220" Margin="12,0,0,0" VerticalAlignment="Center" DisplayMemberPath="Name" AutomationProperties.Name="{local:Word about.licences}" SelectionChanged="LicenceChosen" />
+                                        <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="{local:Word about.licences.note}" />
+                                    </DockPanel>
+                                    <TextBox x:Name="LicenceText" Margin="14,0,14,14" Height="270" IsReadOnly="True" TextWrapping="Wrap" FlowDirection="LeftToRight" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.LabeledBy="{Binding ElementName=LicenceBox}" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>

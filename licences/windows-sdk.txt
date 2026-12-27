@@ -1,0 +1,6 @@
+Windows SDK for .NET
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+OpalShell comes with Microsoft.Windows.SDK.NET.dll, which lets it use parts of Windows. It is under Microsoft's terms for the Windows SDK, not under an open-source licence:
+
+https://aka.ms/WinSDKLicenseURL

@@ -11,28 +11,16 @@ Parts of OpalShell are adapted from [MacDock](https://github.com/gadgetcue/MacDo
 
 The Settings window's arrangement, a sidebar beside groups of rows, follows MacDock's. Its code is OpalShell's own.
 
-MacDock's licence:
+MacDock is under the MIT licence: see [`licences/macdock.txt`](licences/macdock.txt).
 
-```
-MIT License
+## Included in the package
 
-Copyright (c) 2026 gadgetcue
+The package of OpalShell contains these, so that you don't have to install them. The source code doesn't.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+| What | Licence |
+|---|---|
+| .NET, with its libraries for desktop apps | MIT. When the package is made, `dotnet.txt` and `dotnet-notices.txt` are copied from the version of .NET that is in it |
+| C#/WinRT (`WinRT.Runtime.dll`) | MIT: [`licences/cswinrt.txt`](licences/cswinrt.txt) |
+| Windows SDK for .NET (`Microsoft.Windows.SDK.NET.dll`) | Microsoft's own terms: [`licences/windows-sdk.txt`](licences/windows-sdk.txt) |
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+All these texts are in the `licences` folder of the package, and on the **About** page of the Settings window.

@@ -17,10 +17,10 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
 | [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; a laptop and a day of use open |
-| [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | Not started |
+| [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
 
-**Next up:** finish the open tasks in phase 2, then show third-party licences in the app (phase 8).
+**Next up:** finish the open tasks in phase 2, then write the installer (phase 8).
 
 ## Phase 1: Foundation
 
@@ -145,7 +145,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
 - [ ] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. The workflow is written; tick this once it has made a draft release on GitHub.
 - [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. This would be OpalShell's only network use.
-- [ ] **Show third-party licences in the app.** An About page with the version, licence and credits.
+- [x] **Show third-party licences in the app.** An About page with the version, licence and credits. The package now also has the licences of .NET, which comes with it.
+- [ ] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source licence. Read them before publishing a release that contains it.
 - [ ] **Review security.** Settings, themes, profiles and language files from strangers, plus the updater and installer.
 - [ ] **Test on other PCs.** Different graphics cards, supported Windows 11 versions, several monitors and laptops with batteries.
 - [ ] **Write the user guide.** Installing, everyday use, customising and common problems, with screenshots.

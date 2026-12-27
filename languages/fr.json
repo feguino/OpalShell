@@ -243,5 +243,12 @@
   "settings.bar.item.left": "Déplacer {0} vers la gauche",
   "settings.bar.item.right": "Déplacer {0} vers la droite",
   "settings.bar.shortcut": "Aller à la barre de _menus avec le clavier",
-  "settings.bar.shortcut.note": "Utilisez ensuite les touches de direction, Entrée et Échap. Retour arrière désactive le raccourci."
+  "settings.bar.shortcut.note": "Utilisez ensuite les touches de direction, Entrée et Échap. Retour arrière désactive le raccourci.",
+
+  "settings.about": "À propos",
+  "about.version": "Version {0}",
+  "about.licence": "Gratuit et open source, sous licence MIT.",
+  "about.licences": "Licences",
+  "about.licences.note": "OpalShell utilise le travail d'autres personnes. Choisissez-en un pour lire sa licence.",
+  "about.notices": ".NET, parties d'autres auteurs"
 }

@@ -243,5 +243,12 @@
   "settings.bar.item.left": "Mover {0} a la izquierda",
   "settings.bar.item.right": "Mover {0} a la derecha",
   "settings.bar.shortcut": "Ir a la barra de _menús con el teclado",
-  "settings.bar.shortcut.note": "Después usa las teclas de dirección, Entrar y Esc. Retroceso desactiva el atajo."
+  "settings.bar.shortcut.note": "Después usa las teclas de dirección, Entrar y Esc. Retroceso desactiva el atajo.",
+
+  "settings.about": "Acerca de",
+  "about.version": "Versión {0}",
+  "about.licence": "Gratuito y de código abierto, con la licencia MIT.",
+  "about.licences": "Licencias",
+  "about.licences.note": "OpalShell usa trabajo de otros. Elige uno para leer su licencia.",
+  "about.notices": ".NET, partes de otros"
 }
