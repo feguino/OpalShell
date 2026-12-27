@@ -169,7 +169,7 @@ Ideas, not promises. Each needs its own small plan before work starts.
   - [x] **Device alerts.** Bluetooth devices, the charger, a low battery and the sound output.
   - [x] **Microphone and camera.** Show while an app uses them, and which one.
   - [x] **More for music.** Shuffle, repeat and volume in the panel. Scroll on the island to change track, middle-click to pause.
-  - [ ] **Compact and animated.** Only the cover while nothing plays, and smooth changes of size.
+  - [x] **Compact and animated.** Only the cover while nothing plays, and smooth changes of size.
   - [ ] **Lyrics.** They need the network, so they would be off by default.
 - [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. All but Wi-Fi now have a panel each in the menu bar.
 - [ ] **Window overview.** See and arrange all open windows at once.

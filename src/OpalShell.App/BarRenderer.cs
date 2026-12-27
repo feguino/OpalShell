@@ -24,8 +24,13 @@ sealed class BarRenderer : IDisposable
     readonly ContainerVisual root, background, marks, content;
     readonly Dictionary<string, SpriteVisual> pieces = []; // of texts with numbers
     int digitWidth;
-    readonly Dictionary<string, SpriteVisual> plates = []; // behind the parts of the island, by key
-    readonly HashSet<Box> pills = []; // where they are
+    readonly Dictionary<string, Pill> pills = []; // the parts of the island, by key
+    bool disposed;
+
+    /// <summary>The frame of a part of the island. It stays while what is in it is drawn again, so that it can change its size smoothly.</summary>
+    /// <param name="Frame">Its zero is where reading starts: at the right for languages written from right to left.</param>
+    /// <param name="Edge">Cuts the plate and the text to the size of now.</param>
+    sealed record Pill(ContainerVisual Frame, SpriteVisual Plate, RectangleClip Edge) { public Box? Place { get; set; } }
     readonly Dictionary<string, (BarButton Button, ContainerVisual Visual)> drawn = []; // by key; a button that stays the same isn't drawn again
 
     public BarRenderer(nint hwnd, Theme theme, int width, int height, double scale)
@@ -63,64 +68,139 @@ sealed class BarRenderer : IDisposable
     public BarLayout Show(BarButton? app, IReadOnlyList<BarButton> middle, IReadOnlyList<BarButton> right)
     {
         List<BarButton> all = app == null ? [.. middle, .. right] : [app, .. middle, .. right];
-        foreach (string gone in drawn.Keys.Except(all.Select(b => b.Key)).ToList()) Remove(gone);
+        bool animate = drawn.Count > 0 && DockWindow.Animations;
+        foreach (string gone in drawn.Keys.Except(all.Select(b => b.Key)).ToList())
+        {
+            if (pills.Remove(gone, out Pill? its)) { drawn.Remove(gone); Leave(its.Frame, animate, whole: true); }
+            else Remove(gone, false);
+        }
         foreach (BarButton button in all)
         {
+            bool fade = animate && button.Pill && !button.Numbers; // numbers change too often
             if (drawn.TryGetValue(button.Key, out var old))
             {
                 if (old.Button with { Hint = button.Hint } == button) continue;
-                Remove(button.Key);
+                Remove(button.Key, fade);
             }
             ContainerVisual visual = Draw(button);
             drawn[button.Key] = (button, visual);
-            content.Children.InsertAtTop(visual);
+            if (!button.Pill) { content.Children.InsertAtTop(visual); continue; }
+            if (!pills.TryGetValue(button.Key, out Pill? pill))
+            {
+                pills[button.Key] = pill = new(compositor.CreateContainerVisual(), compositor.CreateSpriteVisual(), compositor.Rounded(default, PillHeight / 2f));
+                pill.Plate.Size = new(root.Size.X, root.Size.Y); // more than is ever seen of it
+                pill.Plate.Offset = new(Words.RightToLeft ? -root.Size.X : 0, 0, 0);
+                (pill.Edge.Top, pill.Edge.Bottom) = (Px(2), Px(2) + PillHeight);
+                pill.Frame.Clip = pill.Edge;
+                pill.Frame.Children.InsertAtTop(pill.Plate);
+                content.Children.InsertAtTop(pill.Frame);
+            }
+            pill.Plate.Brush = compositor.Paint(button.Strong ? theme.ActiveIndicator with { A = 255 } : theme.Label with { A = 0x1C });
+            visual.Offset = new(Words.RightToLeft ? -visual.Size.X : 0, 0, 0);
+            pill.Frame.Children.InsertAtTop(visual);
+            if (fade) Animate(visual, "Opacity", 0, 1);
         }
         int width = (int)root.Size.X;
         BarLayout layout = BarLayout.Create(width, scale, app == null ? null : (app.Key, Width(app)), right.Select(b => (b.Key, Width(b))).ToList(), Words.RightToLeft, middle.Select(b => (b.Key, Width(b))).ToList());
-        pills.Clear();
         foreach (var (key, (_, visual)) in drawn)
         {
             Box? box = layout.Find(key);
+            if (pills.TryGetValue(key, out Pill? pill)) { Move(pill, box, animate); continue; }
             visual.IsVisible = box != null;
             if (box is not { } b) continue;
             visual.Offset = new(b.X, 0, 0);
             visual.Clip = visual.Size.X > b.Width ? compositor.Rounded(new(b.Width, b.Height), 0) : null;
-            if (!plates.TryGetValue(key, out SpriteVisual? plate)) continue;
-            pills.Add(b);
-            Box inside = Inside(b with { X = 0 });
-            plate.Offset = new(inside.X, inside.Y, 0);
-            plate.Size = new(inside.Width, inside.Height);
-            plate.Clip = compositor.Rounded(plate.Size, inside.Height / 2f);
         }
         return layout;
 
         int Width(BarButton b) => (int)drawn[b.Key].Visual.Size.X;
     }
 
-    void Remove(string key)
+    int PillHeight => (int)root.Size.Y - 2 * Px(2) - 1;
+
+    /// <summary>Gives a part of the island its place. Windows moves it there, from wherever it is just now.</summary>
+    void Move(Pill pill, Box? to, bool animate)
     {
-        plates.Remove(key); // it goes with the rest of the button
+        if (to == pill.Place) return;
+        bool isNew = pill.Place == null;
+        pill.Place = to;
+        pill.Frame.IsVisible = to != null;
+        if (to is not { } b) return;
+        if (isNew) // it opens from its middle
+        {
+            int small = animate ? Math.Min(PillHeight, b.Width) : b.Width;
+            Set(new(b.X + (b.Width - small) / 2, 0, small, b.Height), false);
+            if (!animate) return;
+            Animate(pill.Frame, "Opacity", 0, 1);
+        }
+        Set(b, animate);
+
+        void Set(Box box, bool smooth)
+        {
+            float start = Words.RightToLeft ? box.Right : box.X, end = Words.RightToLeft ? -box.Width : box.Width;
+            string side = Words.RightToLeft ? "Left" : "Right";
+            if (smooth)
+            {
+                Animate(pill.Frame, "Offset.X", null, start);
+                Animate(pill.Edge, side, null, end);
+                return;
+            }
+            pill.Frame.StopAnimation("Offset.X");
+            pill.Edge.StopAnimation(side);
+            pill.Frame.Offset = new(start, 0, 0);
+            if (Words.RightToLeft) pill.Edge.Left = end; else pill.Edge.Right = end;
+        }
+    }
+
+    /// <param name="from">Null for the value it has now, even in the middle of another animation.</param>
+    void Animate(CompositionObject what, string property, float? from, float to)
+    {
+        var change = compositor.CreateScalarKeyFrameAnimation();
+        if (from is { } first) change.InsertKeyFrame(0, first);
+        change.InsertKeyFrame(1, to, compositor.Ease());
+        change.Duration = TimeSpan.FromMilliseconds(260);
+        what.StartAnimation(property, change);
+    }
+
+    void Remove(string key, bool fade)
+    {
         ContainerVisual old = drawn[key].Visual;
-        content.Children.Remove(old);
-        Visuals.Clear(old);
-        old.Dispose();
         drawn.Remove(key);
+        Leave(old, fade);
+    }
+
+    /// <summary>Takes something off the bar, at once or by fading.</summary>
+    /// <param name="whole">The frame of a part of the island, with buttons in it.</param>
+    void Leave(ContainerVisual old, bool fade, bool whole = false)
+    {
+        if (!fade) { Free(); return; }
+        var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        Animate(old, "Opacity", null, 0);
+        batch.Completed += (_, _) => { if (!disposed) Log.Guard(Free); };
+        batch.End();
+
+        void Free()
+        {
+            old.Parent?.Children.Remove(old);
+            if (whole) // what is deeper than its buttons is shared: see Piece
+                foreach (ContainerVisual button in old.Children.OfType<ContainerVisual>().Where(v => v is not SpriteVisual)) Visuals.Clear(button);
+            Visuals.Clear(old);
+            old.Dispose();
+        }
     }
 
     ContainerVisual Draw(BarButton button)
     {
         var visual = compositor.CreateContainerVisual();
         int height = (int)root.Size.Y, side = Px(button.Pill ? 10 : 6), x = side;
-        SpriteVisual? plate = null;
-        if (button.Pill) visual.Children.InsertAtBottom(plates[button.Key] = plate = compositor.Plate(new(0, 0, 1, 1), 0, button.Strong ? theme.ActiveIndicator with { A = 255 } : theme.Label with { A = 0x1C }));
         Argb ink = button.Strong ? theme.OnAccent : theme.Label;
         SpriteVisual? picture = button.Image != null ? compositor.Picture(surfaces, button.Image) : button.Symbol != "" ? compositor.Text(surfaces, button.Symbol, Px(16), 2 * height, ink, Visuals.Symbols) : null;
         if (button.Faint) picture!.Opacity = 0.45f;
-        if (button.Image != null) picture!.Size = new(Px(button.Text == "" ? 16 : 18));
+        if (button.Image != null) picture!.Size = new(Px(button.Text == "" && !button.Pill ? 16 : 18));
         if (button.Image != null && button.Pill) picture!.Clip = compositor.Rounded(picture.Size, Px(5));
         if (button.Text == "")
         {
-            int width = Px(24); // the icons stand close together
+            int width = button.Pill ? (int)picture!.Size.X + 2 * side : Px(24); // the icons stand close together
             picture?.Centre(new(0, 0, width, height));
             visual.Size = new(width, height);
         }
@@ -135,7 +215,7 @@ sealed class BarRenderer : IDisposable
             visual.Size = new((x + (int)text.Size.X + side + step - 1) / step * step, height);
         }
         if (picture != null) visual.Children.InsertAtTop(picture);
-        if (Words.RightToLeft) foreach (Visual part in visual.Children) if (part != plate) part.Offset = part.Offset with { X = visual.Size.X - part.Offset.X - part.Size.X };
+        if (Words.RightToLeft) foreach (Visual part in visual.Children) part.Offset = part.Offset with { X = visual.Size.X - part.Offset.X - part.Size.X };
         return visual;
     }
 
@@ -197,11 +277,11 @@ sealed class BarRenderer : IDisposable
         ring.Offset = new(at.X, at.Y, 0);
         marks.Children.InsertAtTop(ring);
 
-        float Radius(Box box) => pills.Contains(box) ? Inside(box).Height / 2f : Px(6);
+        float Radius(Box box) => pills.Values.Any(p => p.Place == box) ? Inside(box).Height / 2f : Px(6);
     }
 
     /// <summary>The part of a button that is lit.</summary>
     Box Inside(Box box) => new(box.X, Px(2), box.Width, (int)root.Size.Y - 2 * Px(2) - 1);
 
-    public void Dispose() { target.Dispose(); surfaces.Dispose(); compositor.Dispose(); }
+    public void Dispose() { disposed = true; target.Dispose(); surfaces.Dispose(); compositor.Dispose(); }
 }

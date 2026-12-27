@@ -198,7 +198,7 @@ sealed class MenuBar : IDisposable
             media.Dispose();
             media = null;
         }
-        if (IsOn(BarItem.Island)) media ??= new MediaStatus(small, large, MediaChanged);
+        if (IsOn(BarItem.Island)) media ??= new MediaStatus(small, large, () => panel is MediaPanel || bars.Any(b => b.IsOn(IslandKey)), MediaChanged);
         bool wantsNotices = IsOn(BarItem.Island) && preferences.BarNotices;
         if (wantsNotices != (notices != null))
         {
@@ -564,7 +564,7 @@ sealed class MenuBar : IDisposable
         if (notices?.Current is { } notice)
             island.Add(new(NoticeKey, notice.App == "" ? notice.Text : $"{notice.App}: {notice.Text}", notice.Text, notices.Icon == null ? Bell : "", notices.Icon?.Small, Pill: true));
         if (media?.State is { } playing)
-            island.Add(new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true));
+            island.Add(new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), media.Compact ? "" : playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true));
         foreach (BarWindow bar in bars) bar.Show(app, island, right);
     }
 

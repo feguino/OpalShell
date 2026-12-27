@@ -121,6 +121,8 @@ Without opening anything:
 - turn the mouse wheel down on the title for the next track, and up for the previous one
 - middle-click the title to pause, and again to go on
 
+After three seconds of pause, only the cover stays. Rest the pointer on it to see the title. The title comes back when the music does.
+
 If something else is playing when you pause, the bar goes over to that, and the next click is for that player.
 
 ### See new notifications
