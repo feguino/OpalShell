@@ -87,10 +87,10 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 | Item | What it does |
 |---|---|
 | Active app | Click to maximise, minimise or close its window, or move it to the next screen |
-| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) shows here too |
+| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |
-| System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details |
+| System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details. Choose in Settings which of them to show |
 | Bluetooth | Click to turn it on or off, and to see what is connected |
 | Sound, brightness | Click for a slider, or turn the mouse wheel over the icon |
 | Network, battery | Click for Windows' quick settings |
@@ -111,6 +111,12 @@ In Settings you can turn items off, change their order, and choose the screens t
 The time left shows in the middle of the bar. Click it to pause, add a minute or cancel. When the time is up, the island says so and Windows' alarm sound plays for up to 30 seconds. Click the island to stop it.
 
 There is one timer at a time. It is lost if you close OpalShell or turn off the menu bar.
+
+### See new notifications
+
+A new notification shows in the middle of the bar for a few seconds. Rest the pointer on it to keep it there. Click it to read all of it, open the app that sent it, or dismiss it. Dismissing also removes it from Windows' own list.
+
+Windows still shows its own message in the corner of the screen. While Do Not Disturb is on, the bar shows no notifications. To turn them off in the bar, untick **New notifications** in **Settings... > Menu bar**.
 
 ### Hide the Windows taskbar
 
@@ -180,6 +186,8 @@ If you use the zip, write the path of your own `OpalShell.exe` instead.
 **Tray icons are missing from the menu bar.** Look behind the arrow first. Right-click the arrow to choose in Windows which icons stay visible. A Windows update can also stop them from working, because Microsoft doesn't document how they work. If that happens, turn off **Hide the Windows taskbar** to use the taskbar's own, and [tell us](https://github.com/feguino/OpalShell/issues).
 
 **The brightness icon, or one of the screens, is missing.** OpalShell can change a separate screen only if that has DDC/CI. Look for it in the screen's own menu, and turn it on. Some screens, cables and docks don't have it.
+
+**No notifications show in the menu bar.** Turn off Do Not Disturb, and look in Windows' **Settings > Privacy & security > Notifications** whether apps may read them.
 
 **The keyboard language doesn't change.** The menu bar can't change it for a program that runs as administrator. Press Windows+Space instead.
 

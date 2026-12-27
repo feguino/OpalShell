@@ -17,10 +17,11 @@ public sealed class Notices : IDisposable
     const string Delivered = "*[System[(EventID=3052)]]";
     static readonly TimeSpan patience = TimeSpan.FromSeconds(3);
 
-    readonly UserNotificationListener listener = UserNotificationListener.Current;
     readonly Callback told; // kept for as long as Windows may call it
     readonly nint subscription;
     HashSet<uint> seen = [];
+
+    static UserNotificationListener Listener => UserNotificationListener.Current;
 
     /// <summary>There may be a new one. Called on a thread of Windows.</summary>
     public event Action? Changed;
@@ -28,7 +29,6 @@ public sealed class Notices : IDisposable
     /// <exception cref="Win32Exception">Windows doesn't let this program listen.</exception>
     public Notices()
     {
-        if (IsAllowed) seen = All().Select(n => n.Id).ToHashSet(); // what is there already isn't news
         told = (action, _, _) =>
         {
             if (action == 1) Changed?.Invoke(); // EvtSubscribeActionDeliver
@@ -38,16 +38,16 @@ public sealed class Notices : IDisposable
         if (subscription == 0) throw new Win32Exception();
     }
 
-    bool IsAllowed => listener.GetAccessStatus() == UserNotificationListenerAccessStatus.Allowed;
+    static bool IsAllowed => Listener.GetAccessStatus() == UserNotificationListenerAccessStatus.Allowed;
 
     /// <summary>False if the user has turned this off in Windows' privacy settings.</summary>
-    public static bool CanRead() => UserNotificationListener.Current.GetAccessStatus() != UserNotificationListenerAccessStatus.Denied;
+    public static bool CanRead() => Listener.GetAccessStatus() != UserNotificationListenerAccessStatus.Denied;
 
     /// <summary>Whether Windows still has to ask the user.</summary>
-    public bool MustAsk => listener.GetAccessStatus() == UserNotificationListenerAccessStatus.Unspecified;
+    public static bool MustAsk => Listener.GetAccessStatus() == UserNotificationListenerAccessStatus.Unspecified;
 
     /// <summary>Lets Windows ask. Only on a thread with windows.</summary>
-    public static void Ask() => _ = UserNotificationListener.Current.RequestAccessAsync();
+    public static void Ask() => _ = Listener.RequestAccessAsync();
 
     /// <summary>The latest one that wasn't there at the last reading, or null. Also null while the user doesn't want to be disturbed.</summary>
     /// <exception cref="COMException">Windows' notifications don't answer.</exception>
@@ -64,7 +64,7 @@ public sealed class Notices : IDisposable
         return Notice.From(its.Id, name, its.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric)?.GetTextElements().Select(t => t.Text) ?? [], target, its.CreationTime);
     }
 
-    IReadOnlyList<UserNotification> All() => Wait(listener.GetNotificationsAsync(NotificationKinds.Toast));
+    static IReadOnlyList<UserNotification> All() => Wait(Listener.GetNotificationsAsync(NotificationKinds.Toast));
 
     /// <summary>Windows 11 can say so since version 22H2.</summary>
     static bool DoNotDisturb => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) && ToastNotificationManager.GetDefault().NotificationMode != ToastNotificationMode.Unrestricted;
@@ -80,9 +80,9 @@ public sealed class Notices : IDisposable
     }
 
     /// <summary>Takes one off Windows' own list.</summary>
-    public void Remove(uint id)
+    public static void Remove(uint id)
     {
-        try { listener.RemoveNotification(id); }
+        try { Listener.RemoveNotification(id); }
         catch (Exception ex) when (ex is COMException or ArgumentException) { } // it has gone already
     }
 

@@ -23,10 +23,10 @@ sealed class NoticeStatus : IDisposable
     /// <summary>The icon of the app, for the bar and for the panel. Null if it has none.</summary>
     public (IconImage Small, IconImage Large)? Icon { get; private set; }
 
-    /// <param name="load">Finds the icons of an app. Called on another thread.</param>
+    /// <param name="load">Finds the icons of an app, and gives them back later on this thread.</param>
     /// <param name="inUse">Whether the user is just looking at it, so that it has to stay.</param>
     /// <param name="changed">Called when there is something new to show.</param>
-    public NoticeStatus(Func<string, (IconImage, IconImage)> load, Func<bool> inUse, Action changed)
+    public NoticeStatus(Action<string, Action<(IconImage, IconImage)>> load, Func<bool> inUse, Action changed)
     {
         this.changed = changed;
         gone = queue.CreateTimer();
@@ -40,7 +40,6 @@ sealed class NoticeStatus : IDisposable
         worker.Run(() => Try(() =>
         {
             notices = new Notices();
-            if (notices.MustAsk) queue.TryEnqueue(() => Log.Guard(Notices.Ask));
             notices.Changed += () =>
             {
                 if (pending) return; // several can come at once
@@ -52,6 +51,7 @@ sealed class NoticeStatus : IDisposable
                     Try(() => Read(load));
                 });
             };
+            if (Notices.MustAsk) queue.TryEnqueue(() => Log.Guard(Notices.Ask));
         }));
     }
 
@@ -61,18 +61,23 @@ sealed class NoticeStatus : IDisposable
         catch (Exception ex) when (ex is COMException or TimeoutException or Win32Exception) { Log.Write($"notifications: {ex.Message}"); }
     }
 
-    void Read(Func<string, (IconImage, IconImage)> load)
+    void Read(Action<string, Action<(IconImage, IconImage)>> load)
     {
         if (disposed || notices!.Read() is not { } notice) return;
-        (IconImage, IconImage)? icon = notice.Target == null ? null : load(notice.Target);
         queue.TryEnqueue(() => Log.Guard(() =>
+        {
+            if (disposed) return;
+            if (notice.Target == null) Show(null); else load(notice.Target, icons => Show(icons));
+        }));
+
+        void Show((IconImage, IconImage)? icon)
         {
             if (disposed) return;
             gone.Stop();
             Set(notice, icon);
             gone.Interval = moment;
             gone.Start();
-        }));
+        }
     }
 
     void Set(Notice? notice, (IconImage, IconImage)? icon)
@@ -84,7 +89,7 @@ sealed class NoticeStatus : IDisposable
     /// <summary>The user is done with it: Windows may forget it too.</summary>
     public void Remove(Notice notice)
     {
-        worker.Run(() => notices?.Remove(notice.Id));
+        worker.Run(() => Try(() => Notices.Remove(notice.Id)));
         if (Current?.Id != notice.Id) return; // another has come meanwhile
         gone.Stop();
         Set(null, null);

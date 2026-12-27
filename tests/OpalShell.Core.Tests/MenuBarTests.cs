@@ -71,7 +71,57 @@ public sealed class MenuBarTests
         Assert.Equal([BarItem.App, BarItem.Island, BarItem.Clock, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
             BarItems.From([new("app"), new("clock"), new("tray"), new("network"), new("sound"), new("battery")]).Select(i => i.Item));
 
+    // ---------- notifications ----------
+
+    [Theory]
+    [InlineData("Ana|Lunch at one?", "Ana", "Lunch at one?", "Ana · Lunch at one?")]
+    [InlineData("|Done", "Done", "", "Done")]
+    [InlineData("Build|two\r\nlines|more", "Build", "two lines more", "Build · two lines more")]
+    [InlineData("abc\u202Edef", "abcdef", "", "abcdef")] // can't reverse what follows it
+    public void A_notification_has_a_title_and_a_text(string texts, string title, string body, string line)
+    {
+        Notice notice = Notice.From(1, null, texts.Split('|'), null, Now)!;
+        Assert.Equal((title, body, line, ""), (notice.Title, notice.Body, notice.Text, notice.App));
+    }
+
+    [Fact]
+    public void A_notification_without_text_is_not_shown() => Assert.Null(Notice.From(1, "App", ["", null, "\n"], null, Now));
+
+    [Fact]
+    public void Only_the_latest_new_notification_is_shown()
+    {
+        DateTimeOffset now = Now;
+        (uint, DateTimeOffset)[] all = [(1, now), (2, now.AddSeconds(-5)), (3, now.AddSeconds(-2)), (4, now.AddMinutes(-1))];
+        Assert.Equal(3u, Notice.Latest(all, new HashSet<uint> { 1 }, now)?.Id);
+        Assert.Null(Notice.Latest(all, new HashSet<uint> { 1, 2, 3 }, now)); // the other is old news
+        Assert.Null(Notice.Latest([], new HashSet<uint>(), now));
+    }
+
     // ---------- system information ----------
+
+    [Fact]
+    public void Chooses_the_parts_of_the_system_information()
+    {
+        string dir = Directory.CreateTempSubdirectory("opalshell-test").FullName;
+        try
+        {
+            Preferences Open() => new(dir, dir, () => false, _ => { });
+            Preferences first = Open();
+            Assert.Equal((SystemParts.All, true), (first.SystemParts, first.BarNotices));
+            first.SetBarNotices(false);
+            first.SetSystemPart(SystemParts.Processor, false);
+            first.SetSystemPart(SystemParts.Drive, false);
+            Assert.Equal((SystemParts.Memory, false), (Open().SystemParts, Open().BarNotices));
+            Assert.Contains((BarItem.System, true), Open().BarItems);
+            first.SetSystemPart(SystemParts.Memory, false); // the last one takes the item with it
+            Assert.Equal(SystemParts.Memory, Open().SystemParts);
+            Assert.Contains((BarItem.System, false), Open().BarItems);
+            File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "version": 1, "barProcessor": false, "barMemory": false, "barDrive": false }""");
+            Assert.Equal(SystemParts.All, Open().SystemParts);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 
     [Theory]
     [InlineData(100, 200, 150, 300, 50)] // half of the time idle

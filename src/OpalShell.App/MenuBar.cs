@@ -343,12 +343,16 @@ sealed class MenuBar : IDisposable
 
     Choice TimerChoice(BarWindow bar) => new(Words.Of("bar.menu.timer"), TimerSymbol, () => OpenTimer(bar, false));
 
-    /// <summary>For the bar and for the panel. Called on another thread.</summary>
-    (IconImage, IconImage) NoticeIcons(string target)
+    /// <summary>For the bar and for the panel.</summary>
+    void NoticeIcons(string target, Action<(IconImage, IconImage)> give)
     {
         IconStyle its = style;
         string? chosen = preferences.ChosenIcon(target);
-        return (icons.Load(target, its, chosen), icons.Load(target, its with { Pixels = its.Pixels * 16 / 9 }, chosen)); // 18 and 32
+        docks.Shell.Run(() =>
+        {
+            var both = (icons.Load(target, its, chosen), icons.Load(target, its with { Pixels = its.Pixels * 16 / 9 }, chosen)); // 18 and 32
+            queue.TryEnqueue(() => Log.Guard(() => give(both)));
+        });
     }
 
     void OpenNotice(Notice notice)
@@ -533,7 +537,7 @@ sealed class MenuBar : IDisposable
     static string SystemDrive => SystemInfo.Drive.TrimEnd('\\');
 
     /// <summary>With a wide space before a single digit, so that the text doesn't move at each change.</summary>
-    static string SystemText(SystemParts shown, SystemLoad load) => string.Join("  ", new[] { (SystemParts.Processor, '\uEEA1', load.Processor), (SystemParts.Memory, '\uEEA0', load.MemoryPart), (SystemParts.Drive, '\uEDA2', load.DrivePart) }
+    static string SystemText(SystemParts shown, SystemLoad load) => string.Join("   ", new[] { (SystemParts.Processor, '\uEEA1', load.Processor), (SystemParts.Memory, '\uEEA0', load.MemoryPart), (SystemParts.Drive, '\uEDA2', load.DrivePart) }
         .Where(p => shown.HasFlag(p.Item1)).Select(p => p.Item2 + Words.Of("settings.unit.percent", p.Item3.ToString().PadLeft(2, '\u2007'))));
 
     IEnumerable<TrayPicture> ShownIcons => trayIcons.Where(i => i.Shown).Take(MostTrayIcons);

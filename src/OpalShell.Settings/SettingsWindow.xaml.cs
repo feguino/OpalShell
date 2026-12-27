@@ -105,7 +105,7 @@ public sealed partial class SettingsWindow : Window
         if (AboutTab.IsSelected) Try(ShowAbout);
         if (!BarTab.IsSelected || looked) return;
         looked = true;
-        LookForHardware();
+        Dispatcher.BeginInvoke(LookForHardware); // once the window runs: before that, it would go on in another thread
     }
 
     void ShowAbout()
