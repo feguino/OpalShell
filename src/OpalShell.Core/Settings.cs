@@ -13,6 +13,7 @@ namespace OpalShell.Core;
 [JsonSerializable(typeof(Theme))]
 [JsonSerializable(typeof(Profile))]
 [JsonSerializable(typeof(IconPack))]
+[JsonSerializable(typeof(LyricsAnswer))]
 [JsonSerializable(typeof(Dictionary<string, AppUse.Use?>), TypeInfoPropertyName = "Uses")]
 [JsonSerializable(typeof(Dictionary<string, string[]?>), TypeInfoPropertyName = "IconMap")]
 [JsonSerializable(typeof(Dictionary<string, string>), TypeInfoPropertyName = "Texts")]
@@ -74,6 +75,8 @@ public sealed record Settings
     public bool BarDevices { get; set; } = true;
     /// <summary>Show there which apps are using the microphone or the camera.</summary>
     public bool BarCapture { get; set; } = true;
+    /// <summary>Show the lyrics of the song there. They come from the internet, so this is off until the user wants it.</summary>
+    public bool BarLyrics { get; set; }
     /// <summary>Moves the keyboard to the menu bar while there is one. Empty for none.</summary>
     public string BarShortcut { get; set; } = "Ctrl+Alt+B";
     /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>

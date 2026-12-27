@@ -10,8 +10,9 @@ namespace OpalShell.App;
 /// <param name="Faint">Turned off.</param>
 /// <param name="Pill">On a rounded plate of its own, with its picture cut to match: the status island.</param>
 /// <param name="Strong">In the theme's own color, to be noticed. Only for a pill.</param>
+/// <param name="Room">Longer text is cut.</param>
 /// <param name="Numbers">The text has numbers that change often. Each has the same room whatever its digits, and no digit is drawn twice. It can also have symbols.</param>
-sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false);
+sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false, int Room = 260);
 
 /// <summary>Draws the menu bar.</summary>
 sealed class BarRenderer : IDisposable
@@ -207,7 +208,7 @@ sealed class BarRenderer : IDisposable
         else
         {
             if (picture != null) { picture.Centre(new(x, 0, (int)picture.Size.X, height)); x += (int)picture.Size.X + Px(8); }
-            Visual text = button.Numbers ? Numbers(button.Text) : compositor.Text(surfaces, button.Text, Px(13), Px(260), ink);
+            Visual text = button.Numbers ? Numbers(button.Text) : compositor.Text(surfaces, button.Text, Px(13), Px(button.Room), ink);
             if (button.Pill && button.Faint) text.Opacity = 0.7f;
             text.Centre(new(x, 0, (int)text.Size.X, height));
             visual.Children.InsertAtTop(text);

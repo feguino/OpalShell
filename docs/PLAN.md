@@ -44,7 +44,7 @@ Rules:
 - Use Windows events before timers. MacDock creates timers in about 197 places.
 - No slow work on the UI thread.
 - No empty `catch` blocks. MacDock has about 500.
-- No network access in version 1, except an update check the user can turn off.
+- No network access in version 1, except an update check the user can turn off, and lyrics, which are off until the user turns them on.
 
 ### Settings and themes
 
@@ -213,13 +213,14 @@ MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes 
 - **Music** comes from the player that Windows' own media keys go to. Windows says when something changes, so nothing is read on a timer. While the panel is open and music plays, a timer counts the seconds. If you pause while another player is playing, Windows goes to that one, and so does the island.
 - **Shuffle and repeat** show only if the player tells Windows that it has them. Many don't. The volume in the panel is the PC's, as in the sound panel: Windows doesn't say which sound belongs to which player. One turn of the wheel is one track, until it has rested for 0.3 s, because a touchpad goes on turning after the fingers have left it.
 - **Size and movement.** After 3 s of pause only the cover is left, but not while the pointer, the keyboard or the panel is on it. Each part of the island has a frame that stays while its text is drawn again. Windows' compositor moves and resizes it from wherever it is, so a change in the middle of another one doesn't jump, and OpalShell itself draws nothing while it moves. The seconds of the timer change without fading.
+- **Lyrics** come from LRCLIB, which is free and needs no account. They are off by default, because the service learns what is played. It gets the artist, title and length, 2 s after a track has begun, so skipped tracks are not sent. Tracks without an album are not sent either: browsers report the title of every video, but only songs have an album. A few music apps give no album and so get no lyrics. Only lyrics with times are used. The next line is waited for with one timer, so nothing is polled. Up to 50 answers are kept in memory, and after an error it asks nothing for a while.
 - **The timer** is set from the calendar or a right-click on the bar, because the island is hidden while it has nothing to show. It wakes up once a second while it runs, and not at all while it is paused. It is kept in memory only, so it ends with OpalShell. The timer comes before the music: if the middle of the bar gets narrow, the title of the music shrinks first.
 - **Notifications** are read through Windows' own listener, which the user can turn off in the privacy settings. Its event for new ones fails with "Element not found" in a program without a package. So OpalShell listens to the log Windows keeps of delivered notifications, which has no text in it, and then reads the new one. In a test the island showed it about 0.25 s after it was sent. If a Windows update changes that log, notifications stop showing here, and nothing else is affected.
 - A notification can only be opened by opening its app: Windows doesn't let another program press its buttons. Nothing is saved, and nothing in it is written to the log.
 - **Device alerts** use Windows' own events, so nothing is polled. One shows at a time, for 4 seconds, and at most three wait. The same device doesn't say the same again within a minute, for connections that come and go. The battery level of Bluetooth devices isn't shown yet.
 - **Microphone and camera.** Windows' registry has a list of when each app last used them, but Windows build 26300 no longer fills it in. So OpalShell asks the sound service which recordings are running, and Media Foundation's activity monitor which cameras are. Both say when something changes, so nothing is polled, no sound is heard and no camera is opened. In a test the island showed a recording about 0.3 s after it began. Every recording input counts, also one that isn't a microphone, such as "Stereo Mix". A program that always listens, such as a voice changer, shows all the time. The camera part has not been tried with a real camera yet.
 - **No moving bars** beside the title, as in MacDock: the screen would be drawn again all the time while music plays.
-- **Left out:** everything under [What to drop](#what-to-drop), and lyrics, which need the network.
+- **Left out:** everything under [What to drop](#what-to-drop).
 
 ### Startup
 

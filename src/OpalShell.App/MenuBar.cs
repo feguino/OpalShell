@@ -50,6 +50,7 @@ sealed class MenuBar : IDisposable
     ScreenBrightness? brightness;
     BluetoothStatus? bluetooth;
     MediaStatus? media;
+    LyricsStatus? lyrics;
     readonly TrackWheel trackWheel = new();
     NoticeStatus? notices;
     DeviceStatus? devices;
@@ -199,6 +200,14 @@ sealed class MenuBar : IDisposable
             media = null;
         }
         if (IsOn(BarItem.Island)) media ??= new MediaStatus(small, large, () => panel is MediaPanel || bars.Any(b => b.IsOn(IslandKey)), MediaChanged);
+        bool wantsLyrics = IsOn(BarItem.Island) && preferences.BarLyrics;
+        if (wantsLyrics != (lyrics != null))
+        {
+            lyrics?.Dispose();
+            lyrics = wantsLyrics ? new LyricsStatus(LyricsChanged) : null;
+            lyrics?.Follow(media?.State);
+            LyricsChanged();
+        }
         bool wantsNotices = IsOn(BarItem.Island) && preferences.BarNotices;
         if (wantsNotices != (notices != null))
         {
@@ -435,8 +444,15 @@ sealed class MenuBar : IDisposable
         return new(CaptureKey, HintOf(uses), apps.Count == 1 ? NameOf(apps[0]) : $"{NameOf(apps[0])} +{apps.Count - 1}", string.Join(" ", new[] { uses.Camera ? CameraSymbol : "", uses.Microphone ? MicrophoneSymbol : "" }.Where(s => s != "")), Pill: true);
     }
 
+    void LyricsChanged()
+    {
+        (panel as MediaPanel)?.Update(lyrics?.Lines);
+        DrawSoon();
+    }
+
     void MediaChanged()
     {
+        lyrics?.Follow(media?.State);
         (panel as MediaPanel)?.Update();
         DrawSoon();
     }
@@ -564,7 +580,10 @@ sealed class MenuBar : IDisposable
         if (notices?.Current is { } notice)
             island.Add(new(NoticeKey, notice.App == "" ? notice.Text : $"{notice.App}: {notice.Text}", notice.Text, notices.Icon == null ? Bell : "", notices.Icon?.Small, Pill: true));
         if (media?.State is { } playing)
-            island.Add(new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), media.Compact ? "" : playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true));
+        {
+            string? sung = playing.Playing && lyrics?.Line is { Length: > 0 } words ? words : null; // the title in between
+            island.Add(new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), media.Compact ? "" : sung ?? playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true, Room: sung == null ? 260 : 420));
+        }
         foreach (BarWindow bar in bars) bar.Show(app, island, right);
     }
 
@@ -664,7 +683,7 @@ sealed class MenuBar : IDisposable
         else if (key == NoticeKey && notices?.Current is { } notice)
             Open(bar, key, keys, NoticePanel.Create(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, notice, notices.Icon?.Large,
                 notice.Target == null ? null : () => OpenNotice(notice), () => notices?.Remove(notice), () => Open(Words.Of("bar.notifications"), Notifications)));
-        else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player, volumeState, SetVolume, Mute));
+        else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player, volumeState, SetVolume, Mute, lyrics?.Lines));
         else if (key == SystemKey)
         {
             Open(bar, key, keys, new SystemPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, load, () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage)));
@@ -796,6 +815,11 @@ sealed class MenuBar : IDisposable
             new(Words.Of("panel.media.previous"), "\uE892", () => media?.Previous(), Off: !state.CanPrevious),
             Line,
             TimerChoice(bar),
+            .. lyrics == null ? [] : new Choice[] { Line, new(Words.Of("bar.menu.lyrics.off"), "\uED1A", () =>
+            {
+                preferences.SetBarLyrics(false);
+                queue.TryEnqueue(() => Log.Guard(Follow));
+            }) },
         ],
         TimerKey when timer?.Current is { } its =>
         [
@@ -915,6 +939,7 @@ sealed class MenuBar : IDisposable
         brightness?.Dispose();
         bluetooth?.Dispose();
         media?.Dispose();
+        lyrics?.Dispose();
         timer?.Dispose();
         notices?.Dispose();
         devices?.Dispose();

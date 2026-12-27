@@ -19,7 +19,7 @@ public sealed class Media : IDisposable
     readonly GlobalSystemMediaTransportControlsSessionManager manager;
     GlobalSystemMediaTransportControlsSession? session;
     volatile bool otherSession = true, otherTrack = true;
-    string title = "", artist = "";
+    string title = "", artist = "", album = "";
 
     /// <summary>There is something new to read.</summary>
     public event Action? Changed;
@@ -70,7 +70,7 @@ public sealed class Media : IDisposable
             GlobalSystemMediaTransportControlsSessionMediaProperties? track;
             try { track = Wait(its.TryGetMediaPropertiesAsync()); }
             catch { otherTrack = true; throw; } // asked again next time
-            (title, artist) = (MediaState.Tidy(track?.Title), MediaState.Tidy(track?.Artist));
+            (title, artist, album) = (MediaState.Tidy(track?.Title), MediaState.Tidy(track?.Artist), MediaState.Tidy(track?.AlbumTitle));
             Cover = track?.Thumbnail is { } picture ? Load(picture) : null;
         }
         var playback = its.GetPlaybackInfo();
@@ -79,7 +79,7 @@ public sealed class Media : IDisposable
         return new(title, artist, playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
             line.EndTime - line.StartTime, line.Position - line.StartTime, line.LastUpdatedTime, playback.PlaybackRate ?? 1)
         {
-            CanToggle = can.IsPlayPauseToggleEnabled || can.IsPlayEnabled || can.IsPauseEnabled, CanPrevious = can.IsPreviousEnabled, CanNext = can.IsNextEnabled, CanSeek = can.IsPlaybackPositionEnabled,
+            Album = album, CanToggle = can.IsPlayPauseToggleEnabled || can.IsPlayEnabled || can.IsPauseEnabled, CanPrevious = can.IsPreviousEnabled, CanNext = can.IsNextEnabled, CanSeek = can.IsPlaybackPositionEnabled,
             CanShuffle = can.IsShuffleEnabled, Shuffle = playback.IsShuffleActive == true, CanRepeat = can.IsRepeatEnabled,
             Repeat = playback.AutoRepeatMode switch { MediaPlaybackAutoRepeatMode.List => MediaRepeat.All, MediaPlaybackAutoRepeatMode.Track => MediaRepeat.One, _ => MediaRepeat.Off },
         };

@@ -8,7 +8,7 @@ namespace OpalShell.App;
 /// <summary>What is playing: its cover, title and place, the buttons of the player, and the PC's volume. Opens below the status island.</summary>
 sealed class MediaPanel : ControlPanel
 {
-    const int Art = 72, Pad = 16, Line = 34, Buttons = 48;
+    const int Art = 72, Pad = 16, Line = 34, Buttons = 48, Words3 = 88;
     const string Slider = "position", Level = "volume";
     readonly MediaStatus media;
     readonly Action<int> set;
@@ -17,16 +17,18 @@ sealed class MediaPanel : ControlPanel
     MediaState now;
     MediaCover? cover;
     VolumeState volume;
+    (string Before, string Now, string After)? words; // of the song
+    ContainerVisual? wordsPlace;
     TextSpot? passed;
     TimeSpan? chosen; // by the user, and the player hasn't followed yet
 
-    static int High(MediaState state, VolumeState volume) => Pad + Art + 10 + (state.HasSlider ? Line : 0) + Buttons + (volume.Available ? SliderRow : 0) + 8;
+    static int High(MediaState state, VolumeState volume, bool words) => Pad + Art + 10 + (words ? Words3 : 0) + (state.HasSlider ? Line : 0) + Buttons + (volume.Available ? SliderRow : 0) + 8;
 
     /// <param name="set">Sets the volume.</param>
-    public MediaPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, MediaStatus media, VolumeState volume, Action<int> set, Action<bool> mute)
-        : base(theme, scale, High(media.State!, volume), below, screen, cameFrom)
+    public MediaPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, MediaStatus media, VolumeState volume, Action<int> set, Action<bool> mute, (string, string, string)? words)
+        : base(theme, scale, High(media.State!, volume, words != null), below, screen, cameFrom)
     {
-        (this.media, now, cover, this.volume, this.set, this.mute) = (media, media.State!, media.Cover, volume, set, mute);
+        (this.media, now, cover, this.volume, this.set, this.mute, this.words) = (media, media.State!, media.Cover, volume, set, mute, words);
         DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
         clock = queue.CreateTimer();
         clock.Interval = TimeSpan.FromSeconds(1);
@@ -73,6 +75,14 @@ sealed class MediaPanel : ControlPanel
         if (now.Artist != "") AddText(now.Artist, 13, Turn(new(Px(left), Px(Pad + 38), Px(room), Px(24))), centred: false, colour: Theme.Label with { A = 0xB8 });
 
         int y = Pad + Art + 10;
+        wordsPlace = null;
+        if (words != null)
+        {
+            wordsPlace = AddPlace();
+            wordsPlace.Offset = new(0, Px(y), 0);
+            DrawWords();
+            y += Words3;
+        }
         passed = null;
         if (now.HasSlider)
         {
@@ -115,6 +125,34 @@ sealed class MediaPanel : ControlPanel
         }
     }
 
+    void DrawWords()
+    {
+        if (wordsPlace == null || words is not { } w) return;
+        Visuals.Clear(wordsPlace);
+        Put(w.Before, 12, 0, 20, 0x80, 1);
+        Put(w.Now, 14, 20, 44, 0xFF, 2);
+        Put(w.After, 12, 64, 20, 0x80, 1);
+
+        void Put(string text, int size, int top, int high, byte ink, int lines)
+        {
+            if (text == "") return;
+            Box box = new(Px(Pad), Px(top), Px(Wide - 2 * Pad), Px(high));
+            SpriteVisual visual = Compositor.Text(Surfaces, text, Px(size), box.Width, Theme.Label with { A = 255 }, lines: lines);
+            visual.Opacity = ink / 255f;
+            visual.Centre(box);
+            wordsPlace.Children.InsertAtTop(visual);
+        }
+    }
+
+    /// <summary>Another line is sung, or there are no lyrics now.</summary>
+    public void Update((string, string, string)? words)
+    {
+        if (words == this.words) return;
+        bool resize = words == null != (this.words == null);
+        this.words = words;
+        if (resize) Resize(Wide, High(now, volume, words != null)); else DrawWords();
+    }
+
     /// <summary>Where the slider stands: exactly while the player moves it, and by its value while the user does.</summary>
     TimeSpan Place(int part) => chosen == null && !Holds(Slider) ? now.PositionAt(DateTimeOffset.Now) : now.PlaceOf(part);
 
@@ -139,11 +177,11 @@ sealed class MediaPanel : ControlPanel
         if (media.State is not { } next) { Close(true); return; }
         bool sameTrack = (next.Title, next.Artist, next.Length) == (now.Title, now.Artist, now.Length);
         bool same = sameTrack && media.Cover == cover && next with { Position = now.Position, At = now.At, Rate = now.Rate } == now;
-        bool resize = High(next, volume) != High(now, volume);
+        bool resize = High(next, volume, words != null) != High(now, volume, words != null);
         (now, cover) = (next, media.Cover);
         if (!sameTrack) { chosen = null; seek.Stop(); }
         Pace();
-        if (resize) Resize(Wide, High(next, volume)); // which also draws it
+        if (resize) Resize(Wide, High(next, volume, words != null)); // which also draws it
         else if (!same) Refill();
         else ShowPlace();
     }
@@ -153,7 +191,7 @@ sealed class MediaPanel : ControlPanel
     {
         bool resize = state.Available != volume.Available, same = SoundPanel.Symbol(state) == SoundPanel.Symbol(volume) && state.Muted == volume.Muted;
         volume = state;
-        if (resize) Resize(Wide, High(now, volume));
+        if (resize) Resize(Wide, High(now, volume, words != null));
         else if (same || SliderHeld) ShowSlider(Level, state.Level);
         else Refill();
     }

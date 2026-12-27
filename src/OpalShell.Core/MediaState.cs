@@ -7,6 +7,7 @@ public enum MediaRepeat { Off, All, One }
 /// <param name="At">Players tell only now and then. The default if this one didn't say when.</param>
 public sealed record MediaState(string Title, string Artist, bool Playing, TimeSpan Length = default, TimeSpan Position = default, DateTimeOffset At = default, double Rate = 1)
 {
+    public string Album { get; init; } = "";
     public bool CanToggle { get; init; }
     public bool CanPrevious { get; init; }
     public bool CanNext { get; init; }

@@ -185,13 +185,14 @@ public sealed class MenuBarTests
         {
             Preferences Open() => new(dir, dir, () => false, _ => { });
             Preferences first = Open();
-            Assert.Equal((SystemParts.All, true, true, true), (first.SystemParts, first.BarNotices, first.BarDevices, first.BarCapture));
+            Assert.Equal((SystemParts.All, true, true, true, false), (first.SystemParts, first.BarNotices, first.BarDevices, first.BarCapture, first.BarLyrics));
             first.SetBarNotices(false);
             first.SetBarDevices(false);
             first.SetBarCapture(false);
+            first.SetBarLyrics(true);
             first.SetSystemPart(SystemParts.Processor, false);
             first.SetSystemPart(SystemParts.Drive, false);
-            Assert.Equal((SystemParts.Memory, false, false, false), (Open().SystemParts, Open().BarNotices, Open().BarDevices, Open().BarCapture));
+            Assert.Equal((SystemParts.Memory, false, false, false, true), (Open().SystemParts, Open().BarNotices, Open().BarDevices, Open().BarCapture, Open().BarLyrics));
             Assert.Contains((BarItem.System, true), Open().BarItems);
             first.SetSystemPart(SystemParts.Memory, false); // the last one takes the item with it
             Assert.Equal(SystemParts.Memory, Open().SystemParts);
@@ -315,6 +316,34 @@ public sealed class MenuBarTests
     [InlineData(187, "3:07")]
     [InlineData(3765, "1:02:45")]
     public void Times_are_short(int seconds, string text) => Assert.Equal(text, MediaState.Clock(TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public void Finds_the_line_that_is_sung()
+    {
+        Lyrics words = Lyrics.Parse("[ar:Band]\r\n[00:10.50] First\r\n[00:20.00][01:00.00]Again <00:20.50>and\u202E again\r\n[00:30]\r\nno time\r\n[00:05.00] Early")!;
+        string At(double seconds) => words[words.IndexAt(TimeSpan.FromSeconds(seconds))];
+        Assert.Equal(["", "Early", "First", "Again and again", "", "Again and again"], new[] { 0, 5, 10.5, 29.9, 30, 5000 }.Select(At));
+        Assert.Equal(TimeSpan.FromSeconds(5), words.Start(words.IndexAt(TimeSpan.Zero) + 1));
+        Assert.Null(words.Start(5));
+        Assert.Null(Lyrics.Parse(null));
+        Assert.Null(Lyrics.Parse("only words"));
+        Assert.Null(Lyrics.Parse("[00:10.00] "));
+        Assert.Equal("Hi", Lyrics.FromAnswer("""{ "id": 1, "plainLyrics": "x", "syncedLyrics": "[00:01.00] Hi" }""")?[0]);
+        Assert.Null(Lyrics.FromAnswer("""{ "instrumental": true, "syncedLyrics": null }"""));
+        Assert.Throws<System.Text.Json.JsonException>(() => Lyrics.FromAnswer("<html>"));
+    }
+
+    [Fact]
+    public void Asks_for_lyrics_of_songs_only()
+    {
+        var song = new MediaState("Me & You?", "The B/and", true, TimeSpan.FromSeconds(200.6)) { Album = "One" };
+        Assert.Equal("https://lrclib.net/api/get?artist_name=The%20B%2Fand&track_name=Me%20%26%20You%3F&duration=201", Lyrics.Address(song)?.AbsoluteUri);
+        Assert.Null(Lyrics.Address(null));
+        Assert.Null(Lyrics.Address(song with { Album = "" })); // a video in a browser
+        Assert.Null(Lyrics.Address(song with { Artist = "" }));
+        Assert.Null(Lyrics.Address(song with { Length = default })); // live
+        Assert.Null(Lyrics.Address(song with { Length = TimeSpan.FromHours(2) }));
+    }
 
     [Fact]
     public void Repeat_goes_round()

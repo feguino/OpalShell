@@ -125,6 +125,12 @@ After three seconds of pause, only the cover stays. Rest the pointer on it to se
 
 If something else is playing when you pause, the bar goes over to that, and the next click is for that player.
 
+#### Lyrics
+
+The bar can show the line that is being sung in place of the title, and the panel shows the lines around it. Turn on **Lyrics of the song** in **Settings... > Menu bar**, below the status island.
+
+It is off at first, because the lyrics come from the internet. While it is on, OpalShell sends the title, artist and length of each song you play to [lrclib.net](https://lrclib.net). It does that only for tracks that name an album, so not for videos. Not every song has lyrics there.
+
 ### See new notifications
 
 A new notification shows in the middle of the bar for a few seconds. Rest the pointer on it to keep it there. Click it to read all of it, open the app that sent it, or dismiss it. Dismissing also removes it from Windows' own list.

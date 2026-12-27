@@ -150,7 +150,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Write the installer.** Installs for the current user without administrator rights, and uses the icon in `logo/`. An update closes OpalShell first. Uninstalling removes the startup entry and asks whether to keep settings. `.\dev.ps1 publish -TestData` makes one to try, apart from the real OpalShell.
 - [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
 - [x] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. Pushing a tag such as `v0.1.0` makes a draft release, which stays private until it is published.
-- [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. It needs its own security review. This would be OpalShell's only network use.
+- [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. It needs its own security review. Besides the lyrics, which are off by default, this would be OpalShell's only network use.
 - [x] **Show third-party licenses in the app.** An About page with the version, license and credits. The package now also has the licenses of .NET, which comes with it, and the installer asks you to accept Microsoft's terms for the files that aren't open source.
 - [x] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source license. They allow sharing it as part of a program, but only unmodified, so it is no longer compiled ahead of time, and publishing stops if it differs from Microsoft's file. Starting takes about 0.04 seconds longer. The full terms are in the package.
 - [x] **Review security.** Settings, themes, profiles, icon packs, pictures and language files from strangers, messages from other programs, and the installer. Tried with thousands of damaged files and some made to deceive; the [changelog](../CHANGELOG.md) lists what was fixed. The updater is reviewed when it is written.
@@ -170,7 +170,7 @@ Ideas, not promises. Each needs its own small plan before work starts.
   - [x] **Microphone and camera.** Show while an app uses them, and which one.
   - [x] **More for music.** Shuffle, repeat and volume in the panel. Scroll on the island to change track, middle-click to pause.
   - [x] **Compact and animated.** Only the cover while nothing plays, and smooth changes of size.
-  - [ ] **Lyrics.** They need the network, so they would be off by default.
+  - [x] **Lyrics.** They need the network, so they are off by default.
 - [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. All but Wi-Fi now have a panel each in the menu bar.
 - [ ] **Window overview.** See and arrange all open windows at once.
 - [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.
