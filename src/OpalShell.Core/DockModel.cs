@@ -5,7 +5,7 @@ public readonly record struct AppWindow(nint Handle, string Target)
 {
     /// <summary>The window in use, for a bar that shows its app.</summary>
     /// <param name="front">The one that has the keyboard, which may belong to no app, such as a menu.</param>
-    /// <param name="last">The one that was in use before, or 0 once it is minimised.</param>
+    /// <param name="last">The one that was in use before, or 0 once it is minimized.</param>
     /// <param name="desktop">The desktop is in use, so no app is.</param>
     public static AppWindow? InUse(IReadOnlyList<AppWindow> windows, nint front, nint last, bool desktop)
     {
@@ -194,7 +194,7 @@ public sealed class DockModel(IEnumerable<string> pins)
         return !pins.SequenceEqual(d.Pins, Same);
     }
 
-    /// <summary>Closed: launch. In the background: bring to front. In front: minimise, or go to the app's next window.</summary>
+    /// <summary>Closed: launch. In the background: bring to front. In front: minimize, or go to the app's next window.</summary>
     public static ClickAction Click(DockItem item, nint foreground)
     {
         if (!item.Running) return new(ClickKind.Launch);

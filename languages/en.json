@@ -97,7 +97,7 @@
   "error.picture.file": "The picture's file is larger than {0} MB.",
   "error.picture.size": "The picture is larger than {0} x {0} pixels.",
 
-  "preview.minimised": "Minimised",
+  "preview.minimised": "Minimized",
 
   "launcher.title.all": "OpalShell Apps, all apps, type to search",
   "launcher.title.pinned": "OpalShell Apps, pinned, type to search",
@@ -173,7 +173,7 @@
   "bar.notifications": "Notifications",
   "bar.app.restore": "Restore",
   "bar.app.maximise": "Maximise",
-  "bar.app.minimise": "Minimise",
+  "bar.app.minimise": "Minimize",
   "bar.app.move": "Move to next screen",
   "bar.app.close": "Close window",
   "bar.menu.icons": "Choose which icons show...",

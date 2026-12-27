@@ -33,7 +33,7 @@ sealed class MenuBar : IDisposable
     nint active;
     string? activeTarget;
     IReadOnlyList<AppWindow> windows = []; // front-most first
-    BarWindow? leaving; // its menu has just closed or minimised the window that had the keyboard
+    BarWindow? leaving; // its menu has just closed or minimized the window that had the keyboard
     readonly Dictionary<string, (string Name, IconImage? Image)> apps = new(StringComparer.OrdinalIgnoreCase); // those that have been active
     readonly HashSet<string> asked = new(StringComparer.OrdinalIgnoreCase);
     IconStyle style;

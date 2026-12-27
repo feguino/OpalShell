@@ -155,7 +155,7 @@ public class ModelTests
         Assert.Equal(known ? path : null, StartLink.Program(path, arguments));
 
     [Fact]
-    public void Click_launches_activates_minimises_or_cycles()
+    public void Click_launches_activates_minimizes_or_cycles()
     {
         Assert.Equal(new(ClickKind.Launch), DockModel.Click(new("a", true, [], false), 9));
         Assert.Equal(new(ClickKind.Activate, 1), DockModel.Click(new("a", true, [1, 2], false), 9));

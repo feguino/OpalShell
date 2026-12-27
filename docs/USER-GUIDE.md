@@ -32,7 +32,7 @@ The Dock appears at the bottom of your main screen, just above the Windows taskb
 | To | Do this |
 |---|---|
 | Open an app | Click its icon |
-| Go to an app that is open | Click its icon. Click again to minimise it, or to go to its next window if it has several |
+| Go to an app that is open | Click its icon. Click again to minimize it, or to go to its next window if it has several |
 | Keep an open app on the Dock | Right-click it and choose **Pin to Dock** |
 | Take an app off the Dock | Right-click it and choose **Unpin from Dock** |
 | Change the order | Drag the icons |
@@ -86,7 +86,7 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 
 | Item | What it does |
 |---|---|
-| Active app | Click to maximise, minimise or close its window, or move it to the next screen |
+| Active app | Click to maximise, minimize or close its window, or move it to the next screen |
 | Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |

@@ -13,7 +13,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 ## What works
 - Pinned apps, plus any other running apps after a separator
 - Dots under running apps, and a wider mark under the active one
-- Click to open an app, bring it to the front, minimise it, or go to its next window
+- Click to open an app, bring it to the front, minimize it, or go to its next window
 - Magnification drawn by the Windows compositor
 - Hides while a full-screen app is open
 - **Position**, in the right-click menu, puts the Dock at the bottom, left or right of the screen
@@ -50,7 +50,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 
 Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in Settings. It takes a thin strip at the top of the screen, which other windows keep clear of, and hides while a full-screen app is open.
 
-- **Active app:** click its name to maximise, minimise or close its window, or move it to the next screen
+- **Active app:** click its name to maximise, minimize or close its window, or move it to the next screen
 - **Status island:** in the middle, the cover and title of what is playing in a music app or a browser. Click it for the position and the player's buttons. It shows only while a player is open. A timer has its place there too: set it from the calendar, and see the time left in the bar. New notifications show there for a few seconds
 - **Tray icons:** the icons other programs put beside the Windows clock. The ones Windows hides are behind the arrow. Windows' own settings decide which are which: right-click the arrow to choose
 - **Keyboard language:** shows the one you are typing in, such as EN. Click to change it. It appears when you have added more than one to Windows, and can't change it for a program that runs as administrator

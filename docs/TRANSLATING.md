@@ -47,7 +47,7 @@ If you speak one of these, please read it through and tell us what sounds wrong.
 
 ## Writing well
 
-- Use the words Windows uses in your language, for example for "pin", "window" and "minimise".
+- Use the words Windows uses in your language, for example for "pin", "window" and "minimize".
 - Keep menu items short, and say what happens when you choose them.
 - Write naturally instead of word for word.
 - Don't translate names: OpalShell, Dock, Opal, Pearl, Onyx and Windows.

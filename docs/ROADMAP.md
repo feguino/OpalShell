@@ -41,7 +41,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 **Done when:** the Dock has been used daily for a week without a crash, it beats MacDock's measurements, and the decision to continue is written down.
 
 - [x] **Show pinned and running apps.** Pinned apps first, then other running apps after a separator, with marks for running and active ones.
-- [x] **Open and switch apps by clicking.** One click opens an app, brings it forward, minimises it or goes to its next window.
+- [x] **Open and switch apps by clicking.** One click opens an app, brings it forward, minimizes it or goes to its next window.
 - [x] **Magnify icons under the pointer.** Windows' compositor runs the animation, so the app does very little work.
 - [x] **Hide for full-screen apps.** The Dock leaves the screen to games and videos, then comes back.
 - [x] **Reorder, pin and unpin.** Drag to reorder, drag across the separator to pin, or use the right-click menu.
@@ -130,7 +130,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 - [x] **Add the bar.** A thin bar at the top that reserves its space, follows the theme and hides for full-screen apps. Off by default, on the main screen or on all of them, and usable from the keyboard with Ctrl+Alt+B.
 - [x] **Show the clock and calendar.** Date and time in the user's regional format, with a small calendar on click. The calendar has a button for Windows' notifications.
-- [x] **Show the active app.** Its name and icon, with commands to maximise, minimise, move and close its window.
+- [x] **Show the active app.** Its name and icon, with commands to maximise, minimize, move and close its window.
 - [x] **Show status icons.** Network, sound and battery, updated by Windows events rather than by checking repeatedly.
 - [x] **Add sound and brightness sliders.** OpalShell's own, by pointer, wheel and keyboard. Brightness works for each screen that lets programs change it.
 - [x] **Add Bluetooth and system information.** Turn Bluetooth on or off and see what is connected. Processor, memory and the Windows drive, read every five seconds, or every second while their panel is open.
@@ -149,7 +149,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 - [x] **Write the installer.** Installs for the current user without administrator rights, and uses the icon in `logo/`. An update closes OpalShell first. Uninstalling removes the startup entry and asks whether to keep settings. `.\dev.ps1 publish -TestData` makes one to try, apart from the real OpalShell.
 - [ ] **Sign the program.** So Windows can show who published it. Look for signing services that are free for open source.
-- [ ] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. The workflow is written; tick this once it has made a draft release on GitHub.
+- [x] **Build releases on GitHub.** From a version tag, with a checksum, so every download can be traced to its source code. Pushing a tag such as `v0.1.0` makes a draft release, which stays private until it is published.
 - [ ] **Offer updates.** An optional check that can be turned off, and that verifies a download before installing it. It needs its own security review. This would be OpalShell's only network use.
 - [x] **Show third-party licences in the app.** An About page with the version, licence and credits. The package now also has the licences of .NET, which comes with it, and the installer asks you to accept Microsoft's terms for the files that aren't open source.
 - [x] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source licence. They allow sharing it as part of a program, but only unmodified, so it is no longer compiled ahead of time, and publishing stops if it differs from Microsoft's file. Starting takes about 0.04 seconds longer. The full terms are in the package.
