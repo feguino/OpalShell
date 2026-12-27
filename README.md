@@ -6,6 +6,10 @@ A fast, customisable dock for Windows 11. Free and open source.
 
 **Status:** early prototype. It works, but expect rough edges and missing features.
 
+![The Dock, with the pointer on Terminal](docs/images/dock.png)
+
+New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, everyday use, customising and common problems.
+
 ## What works
 - Pinned apps, plus any other running apps after a separator
 - Dots under running apps, and a wider mark under the active one
@@ -17,7 +21,7 @@ A fast, customisable dock for Windows 11. Free and open source.
 - **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
 - **Hide the Windows taskbar**, in the right-click menu, leaves the Dock on its own (off by default). See [below](#the-windows-taskbar)
 - Drag to reorder. Drag a running app across the separator to pin it
-- Right-click an app to pin or unpin it, choose its icon, or go to one of its windows. For the options of the Dock itself, right-click a gap between icons or the line beside them, or open **Settings...**. Below, "the right-click menu" means that one
+- Right-click an app to pin or unpin it, choose its icon, or go to one of its windows. For the options of the Dock itself, right-click its left or right end or the thin line before the open apps, or open **Settings...**. Below, "the right-click menu" means that one
 - Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
 - Works with screen readers and with Windows' contrast themes
 - In English, Spanish and French. It follows Windows' language, or choose one under **Language** in the right-click menu. The translations have not been checked by a fluent speaker yet
@@ -107,6 +111,7 @@ OpalShell makes no network connections.
 | `tests/OpalShell.Core.Tests` | Tests for the core |
 
 ## More
+- [User guide](docs/USER-GUIDE.md)
 - [Roadmap](docs/ROADMAP.md): what is done and what comes next
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md), [translating](docs/TRANSLATING.md) and [making icon packs](docs/ICON-PACKS.md)

@@ -53,7 +53,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
 - Live window previews, with switching and closing. They can be turned off.
 - Settings window with a sidebar: General, Appearance, Dock, Menu bar, App launcher and About. Open it from the right-click menu or by starting OpalShell again.
-- An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the menu of the Dock's empty parts.
+- An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the menu of the Dock's two ends and the thin line.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
 - Font: Inter, DM Sans, Windows' own, or with **Other font...** any font on your PC, for the Dock, launcher, menu bar and Settings. Inter is the default.
 - Background: sliders for the transparency of the Dock and of the menu bar, and a switch for the blur behind them. Themes can turn the blur off too.
@@ -65,6 +65,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - The installer asks you to accept Microsoft's terms for the few files in the package that aren't open source. An update doesn't ask again.
 - `dev.ps1`, with commands to build, test, run, package and clean.
 - GitHub checks every change by building, testing and packaging it. A version tag prepares a draft release with a checksum.
+- User guide, with screenshots: installing, everyday use, customising and common problems.
 - Roadmap, contributing guide, security policy, translation guide and icon pack guide.
 
 ### Changed

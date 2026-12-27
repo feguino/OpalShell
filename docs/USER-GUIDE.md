@@ -1,0 +1,180 @@
+# User guide
+
+OpalShell adds a dock to Windows 11: a bar with your favourite apps. It can also show an app launcher and a menu bar at the top of the screen. Everything runs on your PC, without an account.
+
+![The Dock, with the pointer on Terminal](images/dock.png)
+
+- [Install OpalShell](#install-opalshell)
+- [Use the Dock](#use-the-dock)
+- [Open any app with the launcher](#open-any-app-with-the-launcher)
+- [Add the menu bar](#add-the-menu-bar)
+- [Make it yours](#make-it-yours)
+- [Use it from the keyboard](#use-it-from-the-keyboard)
+- [Solve common problems](#solve-common-problems)
+- [Update or uninstall](#update-or-uninstall)
+
+## Install OpalShell
+
+You need a 64-bit PC with Windows 11. You don't need administrator rights.
+
+> The first version isn't published yet. Until then, you can [build OpalShell yourself](../README.md#build-and-run).
+
+1. Download the file that ends in `-setup.exe` from the [releases page](https://github.com/feguino/OpalShell/releases).
+2. Open it. Windows may say **Windows protected your PC**, because the file isn't signed yet. If you downloaded it from the page above, choose **More info**, then **Run anyway**.
+3. Read and accept Microsoft's terms for the few files in OpalShell that aren't open source, then choose **Install**.
+
+The Dock appears at the bottom of your main screen, just above the Windows taskbar. To have it there each time you sign in, open **Settings... > General** and turn on **Start with Windows**.
+
+**Without installing:** download the `.zip` file instead, unpack it, and open `OpalShell.exe`. By using it you accept the same terms: [.NET Library](../licences/dotnet-library.txt) and [Windows SDK](../licences/windows-sdk.txt).
+
+## Use the Dock
+
+| To | Do this |
+|---|---|
+| Open an app | Click its icon |
+| Go to an app that is open | Click its icon. Click again to minimise it, or to go to its next window if it has several |
+| Keep an open app on the Dock | Right-click it and choose **Pin to Dock** |
+| Take an app off the Dock | Right-click it and choose **Unpin from Dock** |
+| Change the order | Drag the icons |
+| Open a file with an app | Drop the file on the middle of the app's icon |
+| Pin an app, file, folder or web link | Drop it between two icons |
+
+A dot under an icon means that the app is open. A wider mark shows the one you are using. Open apps that you haven't pinned are at the end, after a thin line.
+
+**See an app's windows.** Rest the pointer on an open app. Click a window to go to it, or its cross to close it.
+
+![A preview of the Calculator window above the Dock](images/preview.png)
+
+**See what is new.** A badge shows the number of unread messages, for apps that put it in their window title. A dot means that an app wants your attention.
+
+### The Dock's own menu
+
+Right-click the left or right end of the Dock, or the thin line before the open apps. Right-clicking an icon, or the space around it, opens that app's menu instead.
+
+![The Dock's menu](images/menu.png)
+
+From **Add to Dock** you can pin a file, a folder, a web link that you have copied, the app launcher, or the Recycle Bin. Drop files on the Recycle Bin to move them there.
+
+Most options are also in Settings: right-click any icon and choose **Settings...**.
+
+## Open any app with the launcher
+
+The launcher shows all your apps. It is off until you add a way to open it. In **Settings... > App launcher**, do one or both:
+
+- turn on **Show a button on the Dock**
+- choose a keyboard shortcut, such as Ctrl+Alt+A
+
+![The app launcher with pinned apps](images/launcher.png)
+
+**Find an app:** open the launcher and type. Small typing mistakes are fine, and so are initials: "vsc" finds Visual Studio Code. Press Enter to open the selected app.
+
+**Pin the apps you use most:** choose **All apps**, right-click an app and choose **Pin to launcher**. The launcher then opens with your pinned apps. Drag them to change the order. These pins are separate from the Dock's.
+
+**Group pinned apps:** drag one onto the middle of another, then type a name for the folder.
+
+**More for one app:** right-click it to pin it to the Dock, run it as administrator, or open its file location.
+
+At the bottom are your account, OpalShell's settings, your user folder, and the power menu to lock, sign out, sleep, restart or shut down.
+
+## Add the menu bar
+
+The menu bar is a thin strip at the top of the screen. It is off at first. Turn it on in **Settings... > Menu bar**.
+
+![The right end of the menu bar, with the calendar open](images/menu-bar.png)
+
+| Item | What it does |
+|---|---|
+| Active app | Click to maximise, minimise or close its window, or move it to the next screen |
+| Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
+| Keyboard language | Click to change it. Shown if you have more than one |
+| Network, sound, battery | Click for Windows' quick settings. Turn the mouse wheel over the sound to change the volume |
+| Date and time | Click for a calendar, and for your notifications |
+
+In Settings you can turn items off, change their order, and choose the screens that have the bar.
+
+### Hide the Windows taskbar
+
+With the Dock and the menu bar on, you may not need the taskbar. Turn on **Hide the Windows taskbar** in **Settings... > Dock**. The Windows key still opens Start, Windows+A opens quick settings, and Windows+N opens notifications. The taskbar comes back when OpalShell closes.
+
+## Make it yours
+
+Right-click any icon and choose **Settings...**. Changes show at once.
+
+![The Appearance page in Settings](images/settings.png)
+
+**Appearance**
+- **Theme:** Opal is dark, Pearl is light and Onyx is dark glass. **Match Windows** switches between your last light and dark themes when Windows does.
+- **Font:** choose one from the list, or any font on your PC with **Other font...**.
+- **Icons:** use OpalShell's icons, apps' own icons, or a pack of your own. See [how to make an icon pack](ICON-PACKS.md).
+- **Background:** make the Dock and the menu bar more or less transparent, with or without blur.
+
+**Dock**
+- **Size and motion:** set the icon size, the spacing, how much icons grow under the pointer, and the animation time.
+- **Position on screen:** put the Dock at the bottom, left or right. With several screens, choose which one has it, or show it on all.
+- **Hide automatically:** the Dock slides away when you aren't using it. Rest the pointer at the edge of the screen to bring it back.
+
+**One app's icon:** right-click the app and choose **Choose icon...**. A square picture with a transparent background looks best. **Use original icon** goes back.
+
+**Language:** OpalShell is in English, Spanish and French, and follows the language of Windows. Choose another in **Settings... > General**, or [add your own](TRANSLATING.md).
+
+**Keep or share your setup:** **Export...** in **Settings... > General** saves your pinned apps and theme in one file, called a profile. **Import...** replaces yours with those in a file, after showing you what it contains. Your setup from before is saved, and the question tells you where. Import that file to go back.
+
+You can also [write your own theme](../README.md#settings).
+
+## Use it from the keyboard
+
+| Press | To |
+|---|---|
+| Ctrl+Alt+D | Go to the Dock |
+| Ctrl+Alt+B | Go to the menu bar, if it is on |
+| Your own shortcut | Open the launcher |
+| Arrow keys | Move between items |
+| Enter | Open the item |
+| Menu key or Shift+F10 | Open the item's menu |
+| A letter, on the Dock | Go to the next app that starts with it |
+| Ctrl+arrow, on the Dock | Move the app. In the launcher, Ctrl+Left and Ctrl+Right move a pinned app |
+| Tab, in the launcher | Go to **All apps**, or to the buttons at the bottom |
+| F2, in the launcher | Rename the selected folder |
+| Esc | Go back |
+
+You can change the three shortcuts in Settings. OpalShell also works with screen readers and with Windows' contrast themes.
+
+## Solve common problems
+
+**The taskbar hasn't come back.** It returns by itself, even after a crash. If it doesn't, press Windows+R, paste this and press Enter:
+
+```
+"%LOCALAPPDATA%\Programs\OpalShell\OpalShell.exe" --restore-taskbar
+```
+
+If you use the zip, write the path of your own `OpalShell.exe` instead.
+
+**I can't see the Dock.** It hides while an app fills the whole screen. If you chose **Hide automatically**, rest the pointer at the edge of the screen, or just beside the taskbar if that is on the same edge. Otherwise, open OpalShell from the Start menu: that starts it, or opens its Settings if it is already running.
+
+**I can't find the Dock's menu.** It opens only from the two ends of the Dock and the thin line. Settings has the same options, and is in the menu of every icon.
+
+**A keyboard shortcut does nothing.** Another program may be using it. Choose a different one in Settings, which tells you if a shortcut is taken.
+
+**An app has no badge.** Windows doesn't let OpalShell see the badges on the taskbar. It can show a number only when the app puts one in its window title, such as "(3) Discord".
+
+**Tray icons are missing from the menu bar.** Look behind the arrow first. Right-click the arrow to choose in Windows which icons stay visible. A Windows update can also stop them from working, because Microsoft doesn't document how they work. If that happens, turn off **Hide the Windows taskbar** to use the taskbar's own, and [tell us](https://github.com/feguino/OpalShell/issues).
+
+**The keyboard language doesn't change.** The menu bar can't change it for a program that runs as administrator. Press Windows+Space instead.
+
+**An app shows its own icon, not a matching one.** OpalShell has icons only for some of Windows' own apps. Choose a picture for the app, or make an icon pack.
+
+**OpalShell doesn't start with Windows.** Turn **Start with Windows** on again in Settings. This is needed if you use the zip and have moved its folder.
+
+**I want to start again with the default settings.** Quit OpalShell, press Windows+R, and open `%APPDATA%\OpalShell`. Move `settings.json` to another folder, then open OpalShell.
+
+**Something else is wrong.** [Report it](https://github.com/feguino/OpalShell/issues), with the version from **Settings... > About** and what you did. The log helps too: press Windows+R and open `%LOCALAPPDATA%\OpalShell\opalshell.log`. It can contain your Windows user name, so read it before you share it. Report security problems [privately](../SECURITY.md).
+
+## Update or uninstall
+
+**Close OpalShell:** choose **Quit OpalShell** in the Dock's menu, or in **Settings... > General**.
+
+**Update:** OpalShell doesn't look for updates itself. Download the newer setup file and open it. It closes OpalShell, and keeps your settings.
+
+**Uninstall:** in Windows, open **Settings > Apps > Installed apps**, find OpalShell and choose **Uninstall**. It asks whether to keep your settings.
+
+**Remove the zip version:** turn off **Start with Windows**, quit OpalShell, and delete its folder. Your settings are in `%APPDATA%\OpalShell`; delete that too if you don't want to keep them.

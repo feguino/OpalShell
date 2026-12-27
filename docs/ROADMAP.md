@@ -151,8 +151,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Check the terms for the Windows SDK library.** `Microsoft.Windows.SDK.NET.dll` is under Microsoft's own terms, not an open-source licence. They allow sharing it as part of a program, but only unmodified, so it is no longer compiled ahead of time, and publishing stops if it differs from Microsoft's file. Starting takes about 0.04 seconds longer. The full terms are in the package.
 - [x] **Review security.** Settings, themes, profiles, icon packs, pictures and language files from strangers, messages from other programs, and the installer. Tried with thousands of damaged files and some made to deceive; the [changelog](../CHANGELOG.md) lists what was fixed. The updater is reviewed when it is written.
 - [ ] **Test on other PCs.** Different graphics cards, supported Windows 11 versions, several monitors and laptops with batteries.
-- [ ] **Write the user guide.** Installing, everyday use, customising and common problems, with screenshots.
-- [ ] **Publish 1.0.** Release notes, screenshots and a tidy issue list.
+- [x] **Write the user guide.** The [guide](USER-GUIDE.md) covers installing, everyday use, customising and common problems, with screenshots.
+- [ ] **Publish 1.0.** Release notes, screenshots and a tidy issue list. With the first download, take the note that nothing is published yet out of the user guide.
 
 ## Phase 9: After 1.0
 
