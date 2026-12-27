@@ -12,9 +12,9 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", DeviceKey = "device", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
-    const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth";
+    const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth", PowerSettings = "ms-settings:powersleep";
     const string Storage = "ms-settings:storagesense", TaskManager = "taskmgr.exe";
     /// <summary>The symbol for music without a cover.</summary>
     public const string Note = "\uE8D6", TimerSymbol = "\uE916", Bell = "\uEA8F";
@@ -51,6 +51,7 @@ sealed class MenuBar : IDisposable
     BluetoothStatus? bluetooth;
     MediaStatus? media;
     NoticeStatus? notices;
+    DeviceStatus? devices;
     BarTimer? timer; // from the first time it is opened
     DispatcherQueueTimer? meter;
     SystemInfo? system;
@@ -126,12 +127,19 @@ sealed class MenuBar : IDisposable
                 TimeChanged();
             }
         }
-        if (IsOn(BarItem.Battery) != (battery != null))
+        bool wantsDevices = IsOn(BarItem.Island) && preferences.BarDevices, wantsBattery = IsOn(BarItem.Battery) || wantsDevices;
+        if (wantsDevices != (devices != null))
+        {
+            devices?.Dispose();
+            devices = wantsDevices ? new DeviceStatus(() => bars.Any(b => b.IsOn(DeviceKey)), DevicesChanged) : null;
+            devices?.Power(batteryState = Battery.Read()); // to start from
+        }
+        if (wantsBattery != (battery != null))
         {
             battery?.Dispose();
             battery = null;
         }
-        if (IsOn(BarItem.Battery) && (battery == null || batteryWindow != bars[0].Handle)) // the first time, or that screen's bar has gone
+        if (wantsBattery && (battery == null || batteryWindow != bars[0].Handle)) // the first time, or that screen's bar has gone
         {
             battery?.Dispose();
             battery = new Battery(batteryWindow = bars[0].Handle);
@@ -259,6 +267,7 @@ sealed class MenuBar : IDisposable
     {
         if (battery == null) return;
         batteryState = Battery.Read();
+        devices?.Power(batteryState);
         DrawSoon();
     }
 
@@ -359,6 +368,37 @@ sealed class MenuBar : IDisposable
     {
         Open(notice.App, notice.Target!);
         notices?.Remove(notice);
+    }
+
+    void DevicesChanged()
+    {
+        if (devices?.Current is { } alert) foreach (BarWindow bar in bars) bar.Say(TextOf(alert));
+        DrawSoon();
+    }
+
+    static string TextOf(DeviceAlert alert) => alert.Event switch
+    {
+        DeviceEvent.Connected => Words.Of("bar.device.connected", alert.Name),
+        DeviceEvent.Disconnected => Words.Of("bar.device.disconnected", alert.Name),
+        DeviceEvent.PluggedIn => Words.Of("bar.device.pluggedIn", alert.Level),
+        DeviceEvent.OnBattery => Words.Of("bar.device.onBattery", alert.Level),
+        DeviceEvent.LowBattery => Words.Of("bar.device.lowBattery", alert.Level),
+        _ => Words.Of("bar.device.sound", alert.Name),
+    };
+
+    /// <summary>The page of Windows' settings that an alert is about.</summary>
+    static (string Name, string Symbol, string Page) PageOf(DeviceAlert alert) => alert.Event switch
+    {
+        DeviceEvent.Connected or DeviceEvent.Disconnected => (Words.Of("bar.menu.bluetooth"), "\uE702", BluetoothSettings),
+        DeviceEvent.SoundOutput => (Words.Of("bar.menu.sound"), "\uE767", SoundSettings),
+        _ => (Words.Of("bar.menu.power"), BatterySymbol(alert.Level, alert.Event == DeviceEvent.PluggedIn), PowerSettings),
+    };
+
+    void OpenDevice(DeviceAlert alert)
+    {
+        var (name, _, page) = PageOf(alert);
+        Open(name, page);
+        if (devices?.Current == alert) devices.Next();
     }
 
     void MediaChanged()
@@ -484,6 +524,8 @@ sealed class MenuBar : IDisposable
             island.Add(timer.IsOver ? new(TimerKey, Words.Of("bar.timer.over"), Words.Of("bar.timer.over"), TimerSymbol, Pill: true, Strong: true)
                 : new(TimerKey, Words.Of(left.Paused ? "bar.timer.paused" : "bar.timer", time), time, TimerSymbol, Faint: left.Paused, Numbers: true, Pill: true));
         }
+        if (devices?.Current is { } alert)
+            island.Add(new(DeviceKey, TextOf(alert), TextOf(alert), PageOf(alert).Symbol, Pill: true, Strong: alert.Event == DeviceEvent.LowBattery));
         if (notices?.Current is { } notice)
             island.Add(new(NoticeKey, notice.App == "" ? notice.Text : $"{notice.App}: {notice.Text}", notice.Text, notices.Icon == null ? Bell : "", notices.Icon?.Small, Pill: true));
         if (media?.State is { } playing)
@@ -524,14 +566,19 @@ sealed class MenuBar : IDisposable
                     Symbol: SoundPanel.Symbol(v));
                 break;
             case BarItem.Battery when batteryState is { } b:
-                int tenth = (int)Math.Round(b.Level / 10.0);
-                char symbol = (tenth, b.PluggedIn) switch { (10, false) => '\uE83F', (10, true) => '\uEA93', (9, true) => '\uE83E', (_, true) => (char)('\uE85A' + tenth), _ => (char)('\uE850' + tenth) };
-                yield return new(BatteryKey, b.PluggedIn ? Words.Of("bar.battery.pluggedIn", b.Level) : Words.Of("bar.battery", b.Level), Symbol: symbol.ToString());
+                yield return new(BatteryKey, b.PluggedIn ? Words.Of("bar.battery.pluggedIn", b.Level) : Words.Of("bar.battery", b.Level), Symbol: BatterySymbol(b.Level, b.PluggedIn));
                 break;
             case BarItem.Clock:
                 yield return new(ClockKey, $"{BarClock.LongDate(now, region)}, {BarClock.Time(now, region)}", $"{BarClock.Date(now, region)}   {BarClock.Time(now, region)}");
                 break;
         }
+    }
+
+    static string BatterySymbol(int level, bool pluggedIn)
+    {
+        int tenth = (int)Math.Round(level / 10.0);
+        char symbol = (tenth, pluggedIn) switch { (10, false) => '\uE83F', (10, true) => '\uEA93', (9, true) => '\uE83E', (_, true) => (char)('\uE85A' + tenth), _ => (char)('\uE850' + tenth) };
+        return symbol.ToString();
     }
 
     static string SystemDrive => SystemInfo.Drive.TrimEnd('\\');
@@ -577,6 +624,7 @@ sealed class MenuBar : IDisposable
             its.Watch(true);
         }
         else if (key == TimerKey) OpenTimer(bar, keys);
+        else if (key == DeviceKey) { if (devices?.Current is { } alert) OpenDevice(alert); }
         else if (key == NoticeKey && notices?.Current is { } notice)
             Open(bar, key, keys, NoticePanel.Create(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, notice, notices.Icon?.Large,
                 notice.Target == null ? null : () => OpenNotice(notice), () => notices?.Remove(notice), () => Open(Words.Of("bar.notifications"), Notifications)));
@@ -715,6 +763,16 @@ sealed class MenuBar : IDisposable
                 new(Words.Of("panel.timer.cancel"), "\uE711", timer.Cancel),
             ],
         ],
+        DeviceKey when devices?.Current is { } alert =>
+        [
+            new(PageOf(alert).Name, "\uE713", () => OpenDevice(alert)),
+            Line,
+            new(Words.Of("bar.menu.devices.off"), "\uED1A", () =>
+            {
+                preferences.SetBarDevices(false);
+                queue.TryEnqueue(() => Log.Guard(Follow));
+            }),
+        ],
         NoticeKey when notices?.Current is { } notice =>
         [
             new(Words.Of("panel.notice.open"), "\uE8A7", () => OpenNotice(notice), Off: notice.Target == null),
@@ -748,7 +806,7 @@ sealed class MenuBar : IDisposable
         BatteryKey =>
         [
             Page(Words.Of("bar.menu.saver"), "\uE863", "ms-settings:batterysaver"),
-            Page(Words.Of("bar.menu.power"), "\uE713", "ms-settings:powersleep"),
+            Page(Words.Of("bar.menu.power"), "\uE713", PowerSettings),
         ],
         ClockKey =>
         [
@@ -804,6 +862,7 @@ sealed class MenuBar : IDisposable
         media?.Dispose();
         timer?.Dispose();
         notices?.Dispose();
+        devices?.Dispose();
         tray?.Dispose();
         if (sound) worker?.Run(StopSound);
         worker?.Dispose();

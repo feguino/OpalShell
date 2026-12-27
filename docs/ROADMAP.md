@@ -166,6 +166,11 @@ Ideas, not promises. Each needs its own small plan before work starts.
   - [x] **Music.** The cover and title of what is playing, with the position and the player's buttons on click.
   - [x] **Timer.** Set one from the calendar or the right-click menu, and see the time left in the bar.
   - [x] **Notifications.** Show new ones for a moment.
+  - [x] **Device alerts.** Bluetooth devices, the charger, a low battery and the sound output.
+  - [ ] **Microphone and camera.** Show while an app uses them, and which one.
+  - [ ] **More for music.** Shuffle, repeat and volume in the panel. Scroll on the island to change track, middle-click to pause.
+  - [ ] **Compact and animated.** Only the cover while nothing plays, and smooth changes of size.
+  - [ ] **Lyrics.** They need the network, so they would be off by default.
 - [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. All but Wi-Fi now have a panel each in the menu bar.
 - [ ] **Window overview.** See and arrange all open windows at once.
 - [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.

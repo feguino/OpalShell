@@ -428,12 +428,16 @@ public sealed partial class SettingsWindow : Window
             if (i > 0) BarItemList.Children.Add(new Border { Style = (Style)FindResource("Line") });
             BarItemList.Children.Add(ItemRow(i));
             var (item, on) = preferences.BarItems[i];
-            if (item == BarItem.Island) AddPart(Words.Of(found is { Notices: false } ? "settings.bar.notices.denied" : "settings.bar.notices"), "notices", on, preferences.BarNotices, preferences.SetBarNotices);
+            if (item == BarItem.Island)
+            {
+                AddPart(Words.Of(found is { Notices: false } ? "settings.bar.notices.denied" : "settings.bar.notices"), "notices", on, preferences.BarNotices, preferences.SetBarNotices);
+                AddPart(Words.Of("settings.bar.devices"), "devices", on, preferences.BarDevices, preferences.SetBarDevices);
+            }
             if (item != BarItem.System) continue;
             foreach (var (part, name) in new[] { (SystemParts.Processor, Words.Of("panel.processor")), (SystemParts.Memory, Words.Of("panel.memory")), (SystemParts.Drive, Words.Of("panel.drive", SystemInfo.Drive.TrimEnd('\\', ':'))) })
                 AddPart(name, part, on, preferences.SystemParts.HasFlag(part), now => preferences.SetSystemPart(part, now));
         }
-        if (had is not (BarItem or (BarItem, int) or SystemParts or "notices")) return;
+        if (had is not (BarItem or (BarItem, int) or SystemParts or "notices" or "devices")) return;
         List<Control> controls = BarItemList.Children.OfType<DockPanel>().SelectMany(r => r.Children.OfType<Control>()).ToList();
         Control? same = controls.Find(c => had.Equals(c.Tag));
         if (same is { IsEnabled: false }) same = controls.Find(c => c.IsEnabled && c.Tag is (BarItem item, int) && had is (BarItem before, int) && item == before); // at the end: the other direction

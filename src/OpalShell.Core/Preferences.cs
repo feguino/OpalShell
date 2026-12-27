@@ -45,6 +45,7 @@ public sealed class Preferences
     public SystemParts SystemParts { get; private set; } = SystemParts.All;
     /// <summary>The status island shows new notifications.</summary>
     public bool BarNotices { get; private set; }
+    public bool BarDevices { get; private set; }
     /// <summary>Moves the keyboard to the menu bar. Null for none.</summary>
     public Shortcut? BarShortcut { get; private set; }
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
@@ -86,7 +87,7 @@ public sealed class Preferences
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
         SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0);
-        (SystemParts, BarNotices) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices);
+        (SystemParts, BarNotices, BarDevices) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices, settings.BarDevices);
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
         LauncherLook = new LauncherLook(settings.LauncherColumns, settings.LauncherRowSpace, settings.LauncherNames).Limited();
         Shortcut? Read(string text)
@@ -279,6 +280,12 @@ public sealed class Preferences
     {
         BarNotices = on;
         Save(s => s with { BarNotices = on });
+    }
+
+    public void SetBarDevices(bool on)
+    {
+        BarDevices = on;
+        Save(s => s with { BarDevices = on });
     }
 
     public void SetBarShortcut(Shortcut? shortcut)

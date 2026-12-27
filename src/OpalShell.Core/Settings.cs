@@ -70,6 +70,8 @@ public sealed record Settings
     public bool BarDrive { get; set; } = true;
     /// <summary>Show new notifications in the status island.</summary>
     public bool BarNotices { get; set; } = true;
+    /// <summary>Show there when a device connects, the power changes or the sound moves to another device.</summary>
+    public bool BarDevices { get; set; } = true;
     /// <summary>Moves the keyboard to the menu bar while there is one. Empty for none.</summary>
     public string BarShortcut { get; set; } = "Ctrl+Alt+B";
     /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>

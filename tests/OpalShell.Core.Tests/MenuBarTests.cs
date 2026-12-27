@@ -97,6 +97,59 @@ public sealed class MenuBarTests
         Assert.Null(Notice.Latest([], new HashSet<uint>(), now));
     }
 
+    // ---------- device alerts ----------
+
+    static string[] Devices(DeviceAlerts alerts, long at, params string[] names) => alerts.Devices(names, at).Select(a => $"{a.Event} {a.Name}").ToArray();
+
+    [Fact]
+    public void Tells_which_devices_come_and_go()
+    {
+        var alerts = new DeviceAlerts();
+        Assert.Empty(Devices(alerts, 0, "Mouse")); // there from the start
+        Assert.Equal(["Connected Headphones"], Devices(alerts, 1000, "Mouse", "Headphones"));
+        Assert.Empty(Devices(alerts, 2000, "Headphones", "Mouse", " "));
+        Assert.Equal(["Disconnected Headphones", "Disconnected Mouse"], Devices(alerts, 3000));
+    }
+
+    [Fact]
+    public void A_poor_connection_is_not_told_again_and_again()
+    {
+        var alerts = new DeviceAlerts();
+        Devices(alerts, 0);
+        Assert.Single(Devices(alerts, 1000, "Mouse"));
+        Assert.Single(Devices(alerts, 2000));
+        Assert.Empty(Devices(alerts, 3000, "Mouse"));
+        Assert.Empty(Devices(alerts, 4000));
+        Assert.Single(Devices(alerts, 61_000, "Mouse"));
+    }
+
+    [Fact]
+    public void Tells_of_the_power_and_once_of_a_low_battery()
+    {
+        var alerts = new DeviceAlerts();
+        DeviceEvent? Say(int level, bool pluggedIn) => alerts.Battery(level, pluggedIn)?.Event;
+        Assert.Null(Say(50, true)); // as it is at first
+        Assert.Equal(DeviceEvent.OnBattery, Say(50, false));
+        Assert.Null(Say(21, false));
+        Assert.Equal(DeviceEvent.LowBattery, Say(20, false));
+        Assert.Null(Say(21, false));
+        Assert.Null(Say(19, false));
+        Assert.Equal(DeviceEvent.PluggedIn, Say(19, true));
+        Assert.Equal(DeviceEvent.LowBattery, Say(19, false)); // matters more than the plug
+        Assert.Null(new DeviceAlerts().Battery(5, false));
+    }
+
+    [Fact]
+    public void Tells_where_the_sound_goes()
+    {
+        var alerts = new DeviceAlerts();
+        Assert.Null(alerts.Sound(null));
+        Assert.Equal(new DeviceAlert(DeviceEvent.SoundOutput, "Speakers"), alerts.Sound("Speakers"));
+        Assert.Null(alerts.Sound("Speakers"));
+        Assert.Null(alerts.Sound(null)); // unplugged, with nothing else
+        Assert.Equal("Head\u00ADphones", alerts.Sound("\u202EHead\u00ADphones\n")?.Name);
+    }
+
     // ---------- system information ----------
 
     [Fact]
@@ -107,11 +160,12 @@ public sealed class MenuBarTests
         {
             Preferences Open() => new(dir, dir, () => false, _ => { });
             Preferences first = Open();
-            Assert.Equal((SystemParts.All, true), (first.SystemParts, first.BarNotices));
+            Assert.Equal((SystemParts.All, true, true), (first.SystemParts, first.BarNotices, first.BarDevices));
             first.SetBarNotices(false);
+            first.SetBarDevices(false);
             first.SetSystemPart(SystemParts.Processor, false);
             first.SetSystemPart(SystemParts.Drive, false);
-            Assert.Equal((SystemParts.Memory, false), (Open().SystemParts, Open().BarNotices));
+            Assert.Equal((SystemParts.Memory, false, false), (Open().SystemParts, Open().BarNotices, Open().BarDevices));
             Assert.Contains((BarItem.System, true), Open().BarItems);
             first.SetSystemPart(SystemParts.Memory, false); // the last one takes the item with it
             Assert.Equal(SystemParts.Memory, Open().SystemParts);

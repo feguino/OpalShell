@@ -87,7 +87,7 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 | Item | What it does |
 |---|---|
 | Active app | Click to maximize, minimize or close its window, or move it to the next screen |
-| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too |
+| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too, and [device alerts](#see-what-happens-to-your-devices) |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details. Choose in Settings which of them to show |
@@ -117,6 +117,17 @@ There is one timer at a time. It is lost if you close OpalShell or turn off the 
 A new notification shows in the middle of the bar for a few seconds. Rest the pointer on it to keep it there. Click it to read all of it, open the app that sent it, or dismiss it. Dismissing also removes it from Windows' own list.
 
 Windows still shows its own message in the corner of the screen. While Do Not Disturb is on, the bar shows no notifications. To turn them off in the bar, untick **New notifications** in **Settings... > Menu bar**.
+
+### See what happens to your devices
+
+The middle of the bar says for a few seconds when:
+
+- a Bluetooth device connects or disconnects
+- you plug in the charger or unplug it
+- the battery is down to 20%
+- the sound moves to another device, such as your headphones
+
+Click the message for the matching page of Windows' settings. To turn these off, untick **Devices** in **Settings... > Menu bar**, below the status island.
 
 ### Hide the Windows taskbar
 
