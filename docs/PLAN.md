@@ -205,6 +205,15 @@ How it works, where that isn't obvious:
 - **System information.** Windows has no event for it, so this is the one item that is read on a timer. Counted in processor cycles, the whole bar used about 0.1% of one core with it on. Windows' own CPU time showed up to 1.4%: it counts in steps of 16 ms, and the timer starts just after a step.
 - **Menus.** They are Windows' own, so the keyboard and screen readers work as usual, but OpalShell draws what is in them.
 
+### Status island
+
+MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes the idea and none of the code, and adds one use at a time: music, then a timer, then notifications.
+
+- **It is an item of the menu bar**, not a window of its own above everything. So it reserves no extra space, hides for full-screen apps, and works with the keyboard and screen readers like the other items. It shows only when there is something to show.
+- **Music** comes from the player that Windows' own media keys go to. Windows says when something changes, so nothing is read on a timer. While the panel is open and music plays, a timer counts the seconds. If you pause while another player is playing, Windows goes to that one, and so does the island.
+- **No moving bars** beside the title, as in MacDock: the screen would be drawn again all the time while music plays.
+- **Left out:** everything under [What to drop](#what-to-drop), and lyrics, which need the network.
+
 ### Startup
 
 Measured on 26 December 2026 on the same PC. The time is from the start of the program to a visible Dock, the middle of five runs.

@@ -441,7 +441,7 @@ public sealed partial class SettingsWindow : Window
         var (item, on) = items[index];
         string name = item switch
         {
-            BarItem.App => Words.Of("settings.bar.app"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.System => Words.Of("settings.bar.system"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
+            BarItem.App => Words.Of("settings.bar.app"), BarItem.Island => Words.Of("settings.bar.island"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.System => Words.Of("settings.bar.system"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
             BarItem.Bluetooth => Words.Of("settings.bar.bluetooth"), BarItem.Network => Words.Of("settings.bar.network"), BarItem.Sound => Words.Of("settings.bar.sound"), BarItem.Brightness => Words.Of("settings.bar.brightness"),
             BarItem.Battery => Words.Of("settings.bar.battery"), _ => Words.Of("settings.bar.clock"),
         };

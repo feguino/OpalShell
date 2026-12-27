@@ -43,6 +43,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.
 - Sound and brightness in the menu bar, each with OpalShell's own slider. The wheel over the icon works too, and each screen has its own brightness.
 - Bluetooth in the menu bar: turn it on or off, and see the connected devices.
+- Status island in the middle of the menu bar: the cover and title of what is playing. Click it for the position, previous, pause and next.
 - System information in the menu bar: processor, memory and the drive with Windows, with the details one click away.
 - Every menu bar item has a right-click menu with what goes with it, and can be hidden from there.
 - Tray icons behind the arrow stay open after a right click, so you can use several.

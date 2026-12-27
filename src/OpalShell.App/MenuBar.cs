@@ -12,10 +12,12 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", IslandKey = "island", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
     const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth";
     const string Storage = "ms-settings:storagesense", TaskManager = "taskmgr.exe";
+    /// <summary>The symbol for music without a cover.</summary>
+    public const string Note = "\uE8D6";
     const int MostTrayIcons = 12; // on the bar itself
 
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
@@ -47,6 +49,7 @@ sealed class MenuBar : IDisposable
     int wantedVolume = -1; // still to be set
     ScreenBrightness? brightness;
     BluetoothStatus? bluetooth;
+    MediaStatus? media;
     DispatcherQueueTimer? meter;
     SystemInfo? system;
     SystemLoad load;
@@ -169,6 +172,15 @@ sealed class MenuBar : IDisposable
             bluetooth?.Dispose();
             bluetooth = IsOn(BarItem.Bluetooth) ? new BluetoothStatus(BluetoothChanged) : null;
         }
+        double most = bars.Max(b => b.Scale);
+        int small = (int)Math.Round(18 * most), large = (int)Math.Round(72 * most); // the sizes of the cover
+        if (media != null && !(IsOn(BarItem.Island) && media.Fits(small, large)))
+        {
+            if (panel is MediaPanel) ClosePanel();
+            media.Dispose();
+            media = null;
+        }
+        if (IsOn(BarItem.Island)) media ??= new MediaStatus(small, large, MediaChanged);
         if (IsOn(BarItem.System) != (meter != null))
         {
             meter?.Stop();
@@ -311,6 +323,12 @@ sealed class MenuBar : IDisposable
         DrawSoon();
     }
 
+    void MediaChanged()
+    {
+        (panel as MediaPanel)?.Update();
+        DrawSoon();
+    }
+
     static readonly TimeSpan MeterPace = TimeSpan.FromSeconds(5), OpenMeterPace = TimeSpan.FromSeconds(1); // while its panel is open
 
     void Pace(TimeSpan pace)
@@ -421,7 +439,10 @@ sealed class MenuBar : IDisposable
         var right = new List<BarButton>();
         foreach (var (item, on) in preferences.BarItems)
             if (on) right.AddRange(Buttons(item));
-        foreach (BarWindow bar in bars) bar.Show(app, right);
+        BarButton? island = null;
+        if (media?.State is { } playing)
+            island = new(IslandKey, Words.Of(playing.Playing ? "bar.island.playing" : "bar.island.paused", playing.Text), playing.Text, media.Cover == null ? Note : "", media.Cover?.Small, Faint: !playing.Playing, Pill: true);
+        foreach (BarWindow bar in bars) bar.Show(app, island, right);
     }
 
     IEnumerable<BarButton> Buttons(BarItem item)
@@ -509,6 +530,7 @@ sealed class MenuBar : IDisposable
             panel!.Closed += () => its.Watch(false);
             its.Watch(true);
         }
+        else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player));
         else if (key == SystemKey)
         {
             Open(bar, key, keys, new SystemPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, load, () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage)));
@@ -625,6 +647,12 @@ sealed class MenuBar : IDisposable
             Line,
             Page(Words.Of("bar.menu.bluetooth"), "\uE713", BluetoothSettings),
         ],
+        IslandKey when media?.State is { } state =>
+        [
+            new(Words.Of(state.Playing ? "panel.media.pause" : "panel.media.play"), state.Playing ? "\uE769" : "\uE768", () => media?.Toggle(), Off: !state.CanToggle),
+            new(Words.Of("panel.media.next"), "\uE893", () => media?.Next(), Off: !state.CanNext),
+            new(Words.Of("panel.media.previous"), "\uE892", () => media?.Previous(), Off: !state.CanPrevious),
+        ],
         NetworkKey =>
         [
             Page(Words.Of("bar.menu.networks"), "\uE701", "ms-availablenetworks:"),
@@ -658,7 +686,7 @@ sealed class MenuBar : IDisposable
 
     static BarItem? ItemOf(string? key) => key switch
     {
-        AppKey => BarItem.App, ArrowKey => BarItem.Tray, SystemKey => BarItem.System, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
+        AppKey => BarItem.App, IslandKey => BarItem.Island, ArrowKey => BarItem.Tray, SystemKey => BarItem.System, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
         SoundKey => BarItem.Sound, BrightnessKey => BarItem.Brightness, BatteryKey => BarItem.Battery, ClockKey => BarItem.Clock, _ => null,
     };
 
@@ -698,6 +726,7 @@ sealed class MenuBar : IDisposable
         meter?.Stop();
         brightness?.Dispose();
         bluetooth?.Dispose();
+        media?.Dispose();
         tray?.Dispose();
         if (sound) worker?.Run(StopSound);
         worker?.Dispose();

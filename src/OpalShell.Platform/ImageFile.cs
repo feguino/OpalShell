@@ -21,9 +21,7 @@ public static class ImageFile
         byte[] file = File.ReadAllBytes(path);
         try
         {
-            using var stream = new InMemoryRandomAccessStream();
-            stream.WriteAsync(file.AsBuffer()).AsTask().GetAwaiter().GetResult();
-            stream.Seek(0);
+            using InMemoryRandomAccessStream stream = Open(file);
             BitmapDecoder decoder = BitmapDecoder.CreateAsync(stream).AsTask().GetAwaiter().GetResult();
             BitmapFrame frame = decoder.GetFrameAsync(0).AsTask().GetAwaiter().GetResult();
             for (uint i = 1; i < Math.Min(decoder.FrameCount, MaxFrames); i++) // an .ico holds several sizes
@@ -50,6 +48,32 @@ public static class ImageFile
         {
             throw new IOException(Words.Of("error.picture", Path.GetFileName(path)), ex);
         }
+    }
+
+    /// <summary>The middle of a picture, filling a square of each size, or null if it can't be read. Slow: call it from ShellWorker.</summary>
+    public static IconImage[]? Cover(byte[] file, params int[] sizes)
+    {
+        try
+        {
+            using InMemoryRandomAccessStream stream = Open(file);
+            BitmapFrame frame = BitmapDecoder.CreateAsync(stream).AsTask().GetAwaiter().GetResult().GetFrameAsync(0).AsTask().GetAwaiter().GetResult();
+            uint width = frame.OrientedPixelWidth, height = frame.OrientedPixelHeight, shortest = Math.Min(width, height);
+            if (shortest == 0 || Math.Max(width, height) > MaxSide) return null;
+            return sizes.Select(size =>
+            {
+                int w = (int)Math.Ceiling((double)width / shortest * size), h = (int)Math.Ceiling((double)height / shortest * size);
+                return new IconImage(size, size, Pixels(frame, w, h, (w - size) / 2, (h - size) / 2, size, size));
+            }).ToArray();
+        }
+        catch (Exception) { return null; } // a damaged file can give almost any error
+    }
+
+    static InMemoryRandomAccessStream Open(byte[] file)
+    {
+        var stream = new InMemoryRandomAccessStream();
+        stream.WriteAsync(file.AsBuffer()).AsTask().GetAwaiter().GetResult();
+        stream.Seek(0);
+        return stream;
     }
 
     static byte[] Pixels(BitmapFrame frame, int width, int height, int x, int y, int cutWidth, int cutHeight)

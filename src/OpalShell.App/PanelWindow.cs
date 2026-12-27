@@ -181,7 +181,13 @@ abstract class PanelWindow : IReadable
     protected void AddSlider(string key, string name, Box box, int value, Action<int> set, Box number)
     {
         var text = new TextSpot(this, Px(13), number);
-        var slider = new PanelSlider(Compositor, Theme, Scale, box, value, set, v => text.Set(Words.Of("settings.unit.percent", v)));
+        AddSlider(key, name, box, value, set, v => text.Set(Words.Of("settings.unit.percent", v)));
+    }
+
+    /// <param name="shown">Called with each value it shows, to write it somewhere.</param>
+    protected void AddSlider(string key, string name, Box box, int value, Action<int> set, Action<int> shown)
+    {
+        var slider = new PanelSlider(Compositor, Theme, Scale, box, value, set, shown);
         Add(slider.Visual);
         AddButton(new(key, name, box, _ => { }) { Slider = slider });
     }

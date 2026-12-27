@@ -31,12 +31,13 @@ public sealed class MenuBarTests
     public void Order_and_choices_survive_the_file()
     {
         var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, -1), BarItem.Network, false);
-        Assert.Equal([BarItem.App, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
+        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
         Assert.Equal(items, BarItems.From(BarItems.Write(items)));
     }
 
     [Theory]
     [InlineData(BarItem.App, 1)]
+    [InlineData(BarItem.Island, 1)]
     [InlineData(BarItem.Tray, -1)]
     [InlineData(BarItem.Clock, 1)]
     public void The_active_app_stays_first_and_nothing_leaves_the_bar(BarItem item, int by) =>
@@ -67,7 +68,7 @@ public sealed class MenuBarTests
 
     [Fact]
     public void Settings_from_before_an_item_get_it_where_it_belongs() =>
-        Assert.Equal([BarItem.App, BarItem.Clock, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
+        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Clock, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
             BarItems.From([new("app"), new("clock"), new("tray"), new("network"), new("sound"), new("battery")]).Select(i => i.Item));
 
     // ---------- system information ----------
@@ -130,6 +131,60 @@ public sealed class MenuBarTests
         BarLayout tiny = BarLayout.Create(190, 1, ("app", 300), [("sound", 50), ("clock", 150)]);
         Assert.Equal(["clock"], tiny.Cells.Select(c => c.Key));
     }
+
+    [Fact]
+    public void Island_is_in_the_middle_while_there_is_room()
+    {
+        BarLayout bar = BarLayout.Create(1000, 1, ("app", 200), [("clock", 150)], middle: ("island", 300));
+        Assert.Equal(new Box(350, 0, 300, 32), bar.Find("island"));
+        Assert.Equal(["app", "island", "clock"], bar.Cells.Select(c => c.Key)); // for the keyboard
+
+        bar = BarLayout.Create(1000, 1, ("app", 500), [("clock", 450)], middle: ("island", 300)); // moves aside, and the app gets shorter
+        Assert.Equal(new Box(238, 0, 300, 32), bar.Find("island"));
+        Assert.Equal(new Box(6, 0, 226, 32), bar.Find("app"));
+
+        Assert.Null(BarLayout.Create(300, 1, ("app", 200), [("clock", 150)], middle: ("island", 300)).Find("island"));
+        Assert.Equal(350, BarLayout.Create(1000, 1, null, [("clock", 150)], true, ("island", 300)).Find("island")!.Value.X);
+    }
+
+    [Fact]
+    public void Bar_buttons_never_overlap()
+    {
+        foreach (double scale in new[] { 1, 1.25, 1.5, 2 })
+            for (int width = 100; width <= 2000; width += 37)
+                for (int island = 40; island <= 400; island += 60)
+                {
+                    var cells = BarLayout.Create(width, scale, ("app", 180), [("sound", 40), ("clock", 150)], middle: ("island", island)).Cells;
+                    for (int i = 0; i < cells.Count; i++) Assert.True(cells[i].Box.X >= (i == 0 ? 0 : cells[i - 1].Box.Right) && cells[i].Box.Right <= width);
+                }
+    }
+
+    // ---------- status island ----------
+
+    [Fact]
+    public void Music_goes_on_between_two_reports_of_the_player()
+    {
+        DateTimeOffset at = new(Now);
+        var song = new MediaState("Song", "Band", true, TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(50), at) { CanSeek = true };
+        Assert.Equal(60, song.PositionAt(at.AddSeconds(10)).TotalSeconds);
+        Assert.Equal(30, song.PartAt(at.AddSeconds(10)));
+        Assert.Equal(200, song.PositionAt(at.AddHours(1)).TotalSeconds); // not beyond the end
+        Assert.Equal(50, song.PositionAt(at.AddHours(-1)).TotalSeconds); // the PC's clock was changed
+        Assert.Equal(50, (song with { Playing = false }).PositionAt(at.AddSeconds(10)).TotalSeconds);
+        Assert.Equal(50, (song with { At = default }).PositionAt(at).TotalSeconds); // the player didn't say when
+        Assert.Equal(50, (song with { Rate = double.NaN }).PositionAt(at.AddSeconds(10)).TotalSeconds);
+        Assert.Equal(100, song.PlaceOf(50).TotalSeconds);
+        Assert.True(song.HasSlider);
+        Assert.False((song with { Length = default }).HasSlider); // live
+        Assert.Equal(0, (song with { Length = default }).PartAt(at));
+        Assert.Equal(("Song \u00B7 Band", "Song"), (song.Text, (song with { Artist = "" }).Text));
+    }
+
+    [Theory]
+    [InlineData(0, "0:00")]
+    [InlineData(187, "3:07")]
+    [InlineData(3765, "1:02:45")]
+    public void Times_are_short(int seconds, string text) => Assert.Equal(text, MediaState.Clock(TimeSpan.FromSeconds(seconds)));
 
     // ---------- clock and calendar ----------
 

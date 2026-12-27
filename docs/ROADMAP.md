@@ -18,7 +18,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
 | [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; a laptop and a day of use open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
-| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Not started |
+| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island started |
 
 **Next up:** finish the open tasks in phase 2, then sign the program (phase 8).
 
@@ -162,7 +162,10 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 Ideas, not promises. Each needs its own small plan before work starts.
 
-- [ ] **Status island.** A small area for music, timers and notifications.
+- [ ] **Status island.** A small area in the middle of the menu bar. The steps, and what is left out, are in the [plan](PLAN.md#status-island).
+  - [x] **Music.** The cover and title of what is playing, with the position and the player's buttons on click.
+  - [ ] **Timer.** Set one from the island, and see the time left in the bar.
+  - [ ] **Notifications.** Show new ones for a moment.
 - [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. All but Wi-Fi now have a panel each in the menu bar.
 - [ ] **Window overview.** See and arrange all open windows at once.
 - [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.

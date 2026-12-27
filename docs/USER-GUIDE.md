@@ -87,6 +87,7 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 | Item | What it does |
 |---|---|
 | Active app | Click to maximise, minimise or close its window, or move it to the next screen |
+| Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip or move to another place. Shown while a player is open |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click to change it. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details |

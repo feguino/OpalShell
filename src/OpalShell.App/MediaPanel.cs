@@ -1,0 +1,131 @@
+using OpalShell.Core;
+using OpalShell.Platform;
+using Windows.System;
+using Windows.UI.Composition;
+
+namespace OpalShell.App;
+
+/// <summary>What is playing: its cover, title and place, and the buttons of the player. Opens below the status island.</summary>
+sealed class MediaPanel : ControlPanel
+{
+    const int Art = 72, Pad = 16, Line = 34, Buttons = 48;
+    const string Slider = "position";
+    readonly MediaStatus media;
+    readonly DispatcherQueueTimer clock, seek;
+    MediaState now;
+    MediaCover? cover;
+    TextSpot? passed;
+    TimeSpan? chosen; // by the user, and the player hasn't followed yet
+
+    static int High(MediaState state) => Pad + Art + 10 + (state.HasSlider ? Line : 0) + Buttons + 8;
+
+    public MediaPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, MediaStatus media) : base(theme, scale, High(media.State!), below, screen, cameFrom)
+    {
+        (this.media, now, cover) = (media, media.State!, media.Cover);
+        DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
+        clock = queue.CreateTimer();
+        clock.Interval = TimeSpan.FromSeconds(1);
+        clock.Tick += (_, _) => Log.Guard(ShowPlace);
+        seek = queue.CreateTimer(); // after the user has let go for a moment, or the sound would stutter
+        seek.Interval = TimeSpan.FromMilliseconds(250);
+        seek.IsRepeating = false;
+        seek.Tick += (_, _) => Log.Guard(() =>
+        {
+            if (SliderHeld) { seek.Start(); return; }
+            if (chosen is not { } place) return;
+            media.Seek(place);
+            now = now with { Position = place, At = DateTimeOffset.Now }; // until the player says so itself
+            chosen = null;
+        });
+        Closed += () => { clock.Stop(); seek.Stop(); };
+        Pace();
+    }
+
+    public override string Title => Words.Of("panel.media");
+    protected override int Columns => int.MaxValue;
+
+    /// <summary>Only counts while something moves.</summary>
+    void Pace() { if (now.Playing && now.HasSlider) clock.Start(); else clock.Stop(); }
+
+    protected override void Fill()
+    {
+        Box art = Turn(new(Px(Pad), Px(Pad), Px(Art), Px(Art)));
+        if (cover != null)
+        {
+            SpriteVisual picture = Compositor.Picture(Surfaces, cover.Large);
+            picture.Size = new(art.Width, art.Height);
+            picture.Offset = new(art.X, art.Y, 0);
+            picture.Clip = Compositor.Rounded(picture.Size, Px(10));
+            Add(picture);
+        }
+        else
+        {
+            Add(Compositor.Plate(art, Px(10), Theme.Label with { A = 0x1C }));
+            AddText(MenuBar.Note, 28, art, face: Visuals.Symbols);
+        }
+        int left = Pad + Art + 14, room = Wide - Pad - left;
+        AddText(now.Title, 15, Turn(new(Px(left), Px(Pad + (now.Artist == "" ? 22 : 10)), Px(room), Px(28))), centred: false);
+        if (now.Artist != "") AddText(now.Artist, 13, Turn(new(Px(left), Px(Pad + 38), Px(room), Px(24))), centred: false, colour: Theme.Label with { A = 0xB8 });
+
+        int y = Pad + Art + 10;
+        passed = null;
+        if (now.HasSlider)
+        {
+            const int time = 48;
+            Box start = Turn(new(Px(Pad - 4), Px(y), Px(time - 4), Px(Line))), end = Turn(new(Px(Wide - Pad - time + 4), Px(y), Px(time), Px(Line)));
+            passed = new TextSpot(this, Px(12), start);
+            AddText(MediaState.Clock(now.Length), 12, end);
+            AddSlider(Slider, Words.Of("panel.media.position"), Turn(new(Px(Pad + time - 4), Px(y), Px(Wide - 2 * Pad - 2 * time + 8), Px(Line))), now.PartAt(DateTimeOffset.Now), Choose, part => passed?.Set(MediaState.Clock(Place(part))));
+            ShowPlace();
+            y += Line;
+        }
+        const int side = 44, gap = 12;
+        int x = (Wide - 3 * side - 2 * gap) / 2; // these are in the same order in every language
+        Button("previous", "\uE892", Words.Of("panel.media.previous"), now.CanPrevious, media.Previous);
+        Button("toggle", now.Playing ? "\uE769" : "\uE768", Words.Of(now.Playing ? "panel.media.pause" : "panel.media.play"), now.CanToggle, media.Toggle);
+        Button("next", "\uE893", Words.Of("panel.media.next"), now.CanNext, media.Next);
+
+        void Button(string key, string symbol, string name, bool can, Action press)
+        {
+            Box box = new(Px(x), Px(y + 2), Px(side), Px(side));
+            x += side + gap;
+            AddText(symbol, key == "toggle" ? 24 : 18, box, face: Visuals.Symbols, colour: can ? null : Theme.Label with { A = 0x50 });
+            if (can) AddButton(new(key, name, box, _ => press()));
+        }
+    }
+
+    /// <summary>Where the slider stands: exactly while the player moves it, and by its value while the user does.</summary>
+    TimeSpan Place(int part) => chosen == null && !SliderHeld ? now.PositionAt(DateTimeOffset.Now) : now.PlaceOf(part);
+
+    void Choose(int part)
+    {
+        chosen = now.PlaceOf(part);
+        passed?.Set(MediaState.Clock(chosen.Value));
+        seek.Stop();
+        seek.Start();
+    }
+
+    void ShowPlace()
+    {
+        if (chosen != null || SliderHeld || !now.HasSlider) return;
+        ShowSlider(Slider, now.PartAt(DateTimeOffset.Now));
+        passed?.Set(MediaState.Clock(now.PositionAt(DateTimeOffset.Now)));
+    }
+
+    /// <summary>The player has told something new.</summary>
+    public void Update()
+    {
+        if (media.State is not { } next) { Close(true); return; }
+        bool sameTrack = (next.Title, next.Artist, next.Length) == (now.Title, now.Artist, now.Length);
+        bool same = sameTrack && media.Cover == cover && next with { Position = now.Position, At = now.At, Rate = now.Rate } == now;
+        bool resize = High(next) != High(now);
+        (now, cover) = (next, media.Cover);
+        if (!sameTrack) { chosen = null; seek.Stop(); }
+        Pace();
+        if (resize) Resize(Wide, High(next)); // which also draws it
+        else if (!same) Refill();
+        else ShowPlace();
+    }
+
+    protected override void Turned(int notches) => StepSlider(Slider, notches * 2);
+}

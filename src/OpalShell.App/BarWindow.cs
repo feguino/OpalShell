@@ -24,7 +24,7 @@ sealed class BarWindow : IReadable
     readonly FullScreenWatch fullScreen;
     BarRenderer? renderer;
     BarLayout layout = new(0, 0, []);
-    BarButton? app;
+    BarButton? app, middle;
     IReadOnlyList<BarButton> right = [];
     Box place; // reserved on the screen
     (Theme? Theme, string Font, Box Place, double Scale, bool Mirrored) drawnFor;
@@ -86,11 +86,11 @@ sealed class BarWindow : IReadable
         if (first) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
 
-    public void Show(BarButton? app, IReadOnlyList<BarButton> right)
+    public void Show(BarButton? app, BarButton? middle, IReadOnlyList<BarButton> right)
     {
-        if (closed || app == this.app && right.SequenceEqual(this.right)) return;
-        bool others = !right.Select(b => b.Key).SequenceEqual(this.right.Select(b => b.Key)) || app == null != (this.app == null);
-        (this.app, this.right) = (app, right);
+        if (closed || app == this.app && middle == this.middle && right.SequenceEqual(this.right)) return;
+        bool others = !right.Select(b => b.Key).SequenceEqual(this.right.Select(b => b.Key)) || app == null != (this.app == null) || middle == null != (this.middle == null);
+        (this.app, this.middle, this.right) = (app, middle, right);
         Draw();
         if (others && access != null) ScreenReader.ItemsChanged(access);
     }
@@ -98,14 +98,14 @@ sealed class BarWindow : IReadable
     void Draw()
     {
         if (renderer == null) return;
-        layout = renderer.Show(app, right);
+        layout = renderer.Show(app, middle, right);
         if (Focused != null && layout.Find(Focused) == null) Focused = layout.Cells.Count > 0 ? layout.Cells[0].Key : null;
         if (hovered != null && layout.Find(hovered) == null) hovered = null;
         Mark();
         ShowHint();
     }
 
-    BarButton? Button(string? key) => app?.Key == key ? app : right.FirstOrDefault(b => b.Key == key);
+    BarButton? Button(string? key) => app?.Key == key ? app : middle?.Key == key ? middle : right.FirstOrDefault(b => b.Key == key);
 
     /// <summary>Shows a button as open, or none.</summary>
     public void Light(string? key)
