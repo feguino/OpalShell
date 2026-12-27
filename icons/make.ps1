@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
     Makes a pack's PNG images from the SVG files in its "drawings" folder. Run it after changing one of them.
+    Drawings in its "light" and "dark" folders become the images for light and dark themes.
 .DESCRIPTION
     Microsoft Edge, which comes with Windows 11, draws them all on one page. Nothing is downloaded.
 .EXAMPLE
@@ -11,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $Pack = (Resolve-Path $Pack).Path
-$drawings = @(Get-ChildItem "$Pack\drawings\*.svg" | Sort-Object Name)
+$drawings = @(foreach ($kind in '', 'light\', 'dark\') { Get-ChildItem "$Pack\drawings\$kind*.svg" -ErrorAction Ignore | Sort-Object Name | Select-Object FullName, @{ n = 'Image'; e = { "$Pack\$kind$($_.BaseName).png" } } })
 if (-not $drawings) { throw "There are no SVG files in $Pack\drawings." }
 $edge = @(${env:ProgramFiles(x86)}, $env:ProgramFiles | ForEach-Object { "$_\Microsoft\Edge\Application\msedge.exe" } | Where-Object { Test-Path $_ })[0]
 if (-not $edge) { throw 'Microsoft Edge was not found.' }
@@ -39,7 +40,8 @@ try {
         $i = 0
         foreach ($file in $drawings) {
             $part = $page.Clone((New-Object Drawing.Rectangle ($i % $columns * $Size), ([math]::Floor($i / $columns) * $Size), $Size, $Size), [Drawing.Imaging.PixelFormat]::Format32bppArgb)
-            $part.Save("$Pack\$($file.BaseName).png", [Drawing.Imaging.ImageFormat]::Png)
+            New-Item -ItemType Directory (Split-Path $file.Image) -Force | Out-Null
+            $part.Save($file.Image, [Drawing.Imaging.ImageFormat]::Png)
             $part.Dispose()
             $i++
         }

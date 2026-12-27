@@ -80,4 +80,4 @@ If a pack doesn't appear in the menu, there is probably a typing mistake in its 
 
 ## The pack that comes with OpalShell
 
-It is in [`icons/opalshell`](../icons/opalshell). To change or add an icon, edit the SVG files in its `drawings` folder and run `.\icons\make.ps1`, which makes the PNG images. It works for your own pack too: `.\icons\make.ps1 -Pack <folder>`.
+It is in [`icons/opalshell`](../icons/opalshell). To change or add an icon, edit the SVG files in its `drawings` folder, or in `drawings/dark` for dark themes, and run `.\icons\make.ps1`, which makes the PNG images. It works for your own pack too: `.\icons\make.ps1 -Pack <folder>`.

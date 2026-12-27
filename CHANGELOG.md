@@ -43,7 +43,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 - Start with Windows, off by default.
 - Two themes, Opal and Pearl, that switch at once, and support for your own themes.
 - Match Windows: the theme can follow Windows' light and dark mode.
-- Matching icons for Windows' own apps, the launcher and the Recycle Bin, drawn for OpalShell.
+- Matching icons for Windows' own apps, the launcher and the Recycle Bin, drawn for OpalShell. With dark themes, nine of them have a dark version.
 - Icon packs: choose one under **Icons** in the right-click menu or in Settings, or use apps' own icons. **New icon pack...** makes a folder with instructions for a pack of your own.
 - Choose your own icon for any app from the right-click menu, and go back to the original.
 - The settings file has a backup, used by itself if the file is damaged.

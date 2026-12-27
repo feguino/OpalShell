@@ -167,10 +167,15 @@ public sealed class IconSetTests : IDisposable
         var names = IconSet.ReadNames(Path.Combine(icons, "names.json"), log.Add);
         string pack = Path.Combine(icons, IconPackStore.Default);
         Assert.NotNull(IconPack.TryRead(pack, log.Add));
-        string[] images = Directory.GetFiles(pack, "*.png").Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
+        string[] images = Names(pack, "*.png"), dark = Names(Path.Combine(pack, "dark"), "*.png");
         Assert.NotEmpty(images);
-        Assert.Equal(images, Directory.GetFiles(Path.Combine(pack, "drawings")).Select(f => Path.GetFileNameWithoutExtension(f)!));
+        Assert.Equal(images, Names(Path.Combine(pack, "drawings"), "*.svg"));
+        Assert.NotEmpty(dark);
+        Assert.Equal(dark, Names(Path.Combine(pack, "drawings", "dark"), "*.svg"));
+        Assert.Empty(dark.Except(images)); // or light themes would have none
         Assert.DoesNotContain(images, i => !names.ContainsKey(i) && i is not (IconSet.EmptyBin or IconSet.FullBin or IconSet.Launcher));
         Assert.Empty(log);
+
+        static string[] Names(string folder, string kind) => Directory.GetFiles(folder, kind).Select(f => Path.GetFileNameWithoutExtension(f)!).Order(StringComparer.Ordinal).ToArray();
     }
 }
