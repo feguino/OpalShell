@@ -51,7 +51,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Use it every day for a week.** Write down every crash, glitch and missing feature. **Next up.**
 - [ ] **Test starting at sign-in.** Turn on Start with Windows, sign out and back in, and check that the Dock appears.
 - [ ] **Measure startup after a restart.** The current numbers were taken with the program already in memory.
-- [ ] **Test other display scales.** Check sharpness, size and clicking at 125%, 150% and 200%. So far only 100% has been tested.
+- [ ] **Test other display scales.** Check sharpness, size and clicking at 125%, 150% and 200%. A test copy told to use these scales looked right and took clicks in the right places, after its Dock icons were moved to whole pixels. Tick this when Windows itself has been set to each scale, also while OpalShell runs, and Settings and the menu bar's hints have been checked.
 - [ ] **Decide whether to continue.** Write down the choice (continue, change approach or stop) and the reasons in the plan.
 
 ## Phase 3: Look and settings

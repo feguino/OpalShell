@@ -19,7 +19,8 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
     /// <param name="reachEdge">Make the window reach the edge of the screen, so the dock can slide out of sight there.</param>
     public static DockGeometry Create(Theme t, int pinned, int unpinned, double scale, DockPosition position = DockPosition.Bottom, bool reachEdge = false, bool mirrored = false)
     {
-        double icon = Math.Round(t.IconSize * scale), spacing = t.Spacing * scale, padding = t.Padding * scale;
+        // Whole pixels, so that every icon rests on them and stays sharp at 125% and 150% too.
+        double icon = Math.Round(t.IconSize * scale), spacing = Math.Round(t.Spacing * scale), padding = Math.Round(t.Padding * scale);
         var layout = new DockLayout(pinned, unpinned, icon, spacing, padding);
         var mag = new Magnifier(t.Magnification - 1, t.MagnificationRange * (icon + spacing));
         double rim = Math.Ceiling(2 * scale), dots = 5 * scale;
@@ -33,6 +34,20 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
         int edge = (int)(top + bar) + (int)(t.BottomMargin * scale), depth = (int)Math.Ceiling(top + bar + rim);
         return new(position, layout, mag, (float)scale, (float)icon, (float)left, (float)top, (float)bar, (float)(top + padding + icon),
             (int)Math.Ceiling(2 * left + layout.Width), reachEdge ? Math.Max(edge, depth) : depth, edge, (float)(rim + labelDepth), (float)labelHeight, (float)labelMax) { Mirrored = mirrored && position == DockPosition.Bottom };
+    }
+
+    /// <summary>As large as the scale asks for, or smaller if there are too many items for the screen.</summary>
+    /// <param name="work">The part of the screen that isn't taken by the taskbar.</param>
+    public static DockGeometry Fit(Box work, Theme t, int pinned, int unpinned, double scale, DockPosition position, bool reachEdge, bool mirrored)
+    {
+        DockGeometry g = Create(t, pinned, unpinned, scale, position, reachEdge, mirrored);
+        double room = g.Upright ? work.Height : work.Width, least = scale / 20;
+        while (g.Width > room && scale > least) // more than once if rounding makes it too wide again
+        {
+            scale *= room / g.Width * 0.99;
+            g = Create(t, pinned, unpinned, scale, position, reachEdge, mirrored);
+        }
+        return g;
     }
 
     /// <summary>The real x (at the sides) or y (at the bottom) of something this deep in the window.</summary>

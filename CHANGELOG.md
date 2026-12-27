@@ -83,6 +83,7 @@ Work towards the first release, 0.1.0. Nothing has been published yet.
 
 - Apps' own icons had rough, bright edges, and some were small or off centre. They are now smooth, centred and the same size.
 - The title of the Settings window could be above the edge of a screen that is lower than the main one.
+- At display scales such as 125%, some Dock icons and the separator were between two pixels, which made them less sharp.
 
 ### Security
 

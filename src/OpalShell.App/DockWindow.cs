@@ -145,10 +145,7 @@ sealed class DockWindow : IDisposable, IReadable
         SetWindowPos(hwnd, 0, work.X, work.Y, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that screen's
         double scale = GetDpiForWindow(hwnd) / 96.0;
         int pins = model.Pins.Count, others = model.Items.Count - pins;
-        geometry = DockGeometry.Create(theme, pins, others, scale, preferences.Position, preferences.AutoHide, Words.RightToLeft);
-        double room = geometry.Upright ? work.Height : work.Width;
-        if (geometry.Width > room) // too many apps: shrink everything to fit
-            geometry = DockGeometry.Create(theme, pins, others, scale * room / geometry.Width * 0.99, preferences.Position, preferences.AutoHide, Words.RightToLeft);
+        geometry = DockGeometry.Fit(work, theme, pins, others, scale, preferences.Position, preferences.AutoHide, Words.RightToLeft);
 
         Box at = geometry.OnScreen(work);
         placed = new RECT { Left = at.X, Top = at.Y, Right = at.Right, Bottom = at.Bottom };

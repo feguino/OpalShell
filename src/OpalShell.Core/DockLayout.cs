@@ -45,11 +45,11 @@ public sealed class DockLayout
         {
             if (i == pinned && pinned > 0 && (unpinned > 0 || keepSeparator))
             {
-                Separator = x + spacing / 2;
+                Separator = x + Math.Floor(spacing / 2);
                 x += spacing;
             }
             if (i == pinned + unpinned) break;
-            slots.Add(new DockSlot(x + step / 2, step));
+            slots.Add(new DockSlot(x + Math.Floor(spacing / 2) + iconSize / 2, step)); // the icon starts on a whole pixel
             x += step;
         }
         Slots = slots;

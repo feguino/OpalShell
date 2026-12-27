@@ -13,6 +13,35 @@ public class PositionTests
         return bar with { X = window.X + bar.X, Y = window.Y + bar.Y };
     }
 
+    [Fact]
+    public void Icons_rest_on_whole_pixels_at_every_scale()
+    {
+        foreach (double scale in new[] { 1, 1.25, 1.5, 1.75, 2, 2.25, 0.83 })
+            for (int spacing = 0; spacing <= 15; spacing++)
+            {
+                DockGeometry g = DockGeometry.Create(new Theme { Spacing = spacing }, 3, 2, scale);
+                foreach (DockSlot slot in g.Layout.Slots) Whole(g.BarLeft + slot.Center - g.IconSize / 2);
+                Whole(g.BarLeft + g.Layout.Separator!.Value);
+                Whole(g.IconBottom - g.IconSize);
+
+                void Whole(double at) => Assert.True(at == Math.Round(at), $"{at} at scale {scale} with spacing {spacing}");
+            }
+    }
+
+    [Theory]
+    [InlineData(DockPosition.Bottom)]
+    [InlineData(DockPosition.Left)]
+    public void A_crowded_dock_shrinks_until_it_fits(DockPosition position)
+    {
+        foreach (double scale in new[] { 1, 1.25, 1.5, 2 })
+            for (int items = 1; items <= 80; items++)
+            {
+                DockGeometry g = DockGeometry.Fit(Work, new Theme(), items, 3, scale, position, false, false);
+                Assert.InRange(g.Width, 1, g.Upright ? Work.Height : Work.Width);
+            }
+        Assert.Equal(1.25f, DockGeometry.Fit(Work, new Theme(), 3, 2, 1.25, position, false, false).Scale); // room enough
+    }
+
     [Theory]
     [InlineData(1, false)]
     [InlineData(1, true)]
