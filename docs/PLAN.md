@@ -222,6 +222,60 @@ MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes 
 - **The wave** beside the title moves while music plays. Windows' compositor works it out by itself, so OpalShell does nothing meanwhile, but the screen is drawn again all the time. In a test at 60 Hz that took about 3% of the graphics card, and 2 to 11% of one processor core in Windows' own process. In a pause it stops completely. It doesn't follow the real sound: for that, OpalShell would have to listen all the time.
 - **Left out:** everything under [What to drop](#what-to-drop).
 
+### New options and controls
+
+Planned on 28 December 2026, not built yet. The tasks are in the [roadmap](ROADMAP.md), in phases 3, 5 and 7.
+
+**Order of work.** Each step is useful by itself, and the risky parts come last:
+
+1. The small options: date format, first day of the week, accent color, and the delays of the Dock.
+2. Hiding when a window overlaps, first for the Dock and then for the menu bar, with the bar's sizes.
+3. The parts that all the larger panels need.
+4. Sound, then the keyboard, then Bluetooth, then the network.
+5. The mobile hotspot, and adding pins from the taskbar.
+
+**Options.** What the settings file has now keeps its meaning.
+
+| Option | Choices | Default | Now |
+|---|---|---|---|
+| Date and time in the bar | The region's own, a few ready-made formats, or your own | The region's own | The region's own |
+| First day of the week | Same as Windows, Sunday, Monday, Saturday | Same as Windows | Same as Windows |
+| Accent color | From the theme, from Windows, or your own | From the theme | From the theme |
+| Hide the Dock | Never, when a window overlaps it, always | Never | On or off |
+| Delay before it shows | 0 to 2,000 ms | 100 ms | 80 ms, fixed |
+| Delay before it hides | 0 to 2,000 ms | 800 ms | 600 ms, fixed |
+| Show the Dock while the desktop is in use | On, off | Off | No |
+| Show the Dock while the launcher is open | On, off | Off | No |
+| Size of the bar's items | Slider; the bar grows with them | As now | Fixed |
+| Space around the bar's items | Slider | As now | Fixed |
+| Hide the menu bar | Never, when a window overlaps it, always | Never | Never |
+
+- **Date format.** Written as in `ddd D MMM, yy | hh:mm A`, which gives "Mon 28 Dec, 26 | 02:05 PM". The names of days and months stay in the region's language. Settings shows the result while you type. A format without a time or a date is fine, but there are no seconds, because the bar would then have to be drawn every second instead of every minute.
+- **Accent color.** It is what marks the active app, sliders, switches and the selected item. Text on it turns black or white, whichever is easier to read, as today. Windows' contrast themes always win.
+- **When a window overlaps.** Windows has events for windows that move, so nothing is polled. They come very often during a move, so they are only listened to while this option is on, and looked at a few times a second at most. Only visible windows on the same screen count.
+- **A menu bar that hides** gives its space back, or windows would keep clear of an empty strip. It returns when the pointer rests at the top edge, with the same delays as the Dock, and while the keyboard or one of its panels is in use.
+- **Pins from the taskbar.** Windows has no supported way to read them. Desktop apps leave a shortcut in a known folder, but on the PC used here the pinned Store app was only in a registry value without a documented format. So OpalShell shows what it found and lets the user choose what to add. It never removes a pin.
+
+**Panels.** What they show follows the reference pictures. The look is OpalShell's own, and every panel works with the keyboard, screen readers, and languages written from right to left.
+
+| Panel | New | Now |
+|---|---|---|
+| Keyboard | Each language with the name of its layout below it, and the one in use marked | A menu with both on one line |
+| Bluetooth | Paired devices with their kind and whether they are connected, devices nearby, pairing | A switch and the connected devices |
+| Network | Adapters with their address and a button to copy it, a Wi-Fi switch, networks nearby, the hotspot | Windows' quick settings |
+| Sound | The microphone, all output and input devices, and a page for each device with the volume of every app | The volume of the device in use |
+
+- **Shared parts first.** The panels need sections, a page with a way back, a list that scrolls, and the switch that is now inside the Bluetooth panel. They are built once, in `PanelWindow` and `ControlPanel`.
+- **Sound.** Apps' volumes and the list of devices come from Windows' documented sound service, with events. **Choosing the device in use does not:** there is only `IPolicyConfig`, which many programs use but Microsoft doesn't document. It stays in one file, and if it stops working, a click on a device opens Windows' settings instead. A device has two roles, as in the picture: music and calls.
+- **Bluetooth.** Looking for devices nearby takes power and disturbs the radio, so it happens only while the panel is open. Devices without a name are hidden behind **Show all**. Pairing shows Windows' code to compare when the device wants one. Windows has no general way to connect a paired device: sound devices can probably be asked to, and others connect by themselves when they are used. This has to be tried with real devices.
+- **Wi-Fi.** Since version 24H2, Windows tells a program about networks nearby only if the user lets [desktop apps use the location](https://learn.microsoft.com/windows/win32/nativewifi/wi-fi-access-location-changes). Without that, the panel says why the list is empty, and has a button for that page of Windows' settings. The switch and the wired connection work anyway.
+- **Wi-Fi passwords** go straight to Windows. OpalShell never saves them or writes them to its log. Networks that need a user name or a certificate open Windows' settings.
+- **Adapters** made by programs, such as virtual machines, are left out unless they are the connection in use.
+- **Hotspot.** Microsoft's documentation asks for a permission that only packaged apps can have. On the PC used here, a program without a package could still read the hotspot's state. Turning it on has not been tried, so that comes first. If it doesn't work, the row opens Windows' settings.
+- **Quick settings stay** for the battery, and are one click away in the network panel's menu.
+
+**What must stay true:** nothing runs for a panel that is closed, idle CPU stays under 0.5% of one core, and a refusal by Windows is shown in plain words instead of being ignored.
+
 ### Genie effect
 
 Built for minimizing with a window's own button, from the Dock and from the menu bar, and for coming back from the Dock. Tried on 27 December 2026 on one PC with two screens at 60 Hz. Frames and times were measured with a prototype.
@@ -277,7 +331,7 @@ Measured on 26 December 2026 on the same PC. The time is from the start of the p
 | Taskbar stays hidden after a crash | Build and test the restore path first, including after a forced stop |
 | Windows updates break undocumented behavior | Keep it all in `Platform`; let features fail without taking down the dock |
 | Native AOT doesn't suit the overlay windows | Test in the prototype; treat Native AOT as optional |
-| Scope grows back | New features wait until version 1 ships |
+| Scope grows back | New features wait until version 1 ships, except the [options and controls](#new-options-and-controls) added on 28 December 2026 |
 | Antivirus warnings | Sign releases, avoid global keyboard hooks where possible |
 
 ## Decisions made

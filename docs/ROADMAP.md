@@ -12,15 +12,15 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 |---|---|---|
 | [1. Foundation](#phase-1-foundation) | A project anyone can build and contribute to | Nearly done |
 | [2. Dock prototype](#phase-2-dock-prototype) | A fast, reliable Dock, and a decision to continue | Built; daily use and decision open |
-| [3. Look and settings](#phase-3-look-and-settings) | OpalShell's own look, easy to change | Done |
+| [3. Look and settings](#phase-3-look-and-settings) | OpalShell's own look, easy to change | New option open |
 | [4. Languages](#phase-4-languages) | OpalShell in your language | Built; fluent speakers to check it |
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
-| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; a laptop and a day of use open |
+| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; new options and larger panels open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done |
 
-**Next up:** finish the open tasks in phase 2, then sign the program (phase 8).
+**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8).
 
 ## Phase 1: Foundation
 
@@ -75,6 +75,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Arrange Settings in pages.** A sidebar with General, Appearance, Dock, Menu bar and App launcher, and pictures of the themes. Everything in the right-click menu can also be done there, so an app's own menu is short.
 - [x] **Add the Onyx theme.** Dark glass for the Dock and the menu bar, after MacDock's main theme.
 - [x] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. The damaged file is kept aside.
+- [ ] **Choose the accent color.** From the theme, from Windows, or your own. It marks the active app, sliders, switches and what is selected.
 
 ## Phase 4: Languages
 
@@ -105,6 +106,10 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Show badges.** Unread counts from apps that put them in their window titles, and a dot when an app asks for attention. Windows doesn't let other programs see the badges apps draw on the taskbar. Progress could only be followed by reading the taskbar again and again, so it is left out.
 - [x] **Work without a mouse.** Reach and use the Dock from the keyboard and with a screen reader, and stay readable in high contrast. The shortcut is Ctrl+Alt+D and can be changed in Settings.
 - [x] **Hide the Windows taskbar, optionally.** Off by default, in the right-click menu and Settings. A small second process brings the taskbar back if the Dock crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` does it by hand.
+- [ ] **Hide when a window overlaps.** Never, when a window overlaps the Dock, or always, instead of only on and off.
+- [ ] **Choose the delays.** How long before a hidden Dock shows, 100 ms at first, and before it hides again, 800 ms at first.
+- [ ] **Show it when it is wanted.** Two switches: show a hidden Dock while the desktop is in use, and while the launcher is open.
+- [ ] **Add pins from the Windows taskbar.** Show what is pinned there and choose what to add. Windows has no supported way to read this, so some apps may be missing.
 
 ## Phase 6: App launcher
 
@@ -141,6 +146,17 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Choose what appears.** Turn each item on or off in Settings, and drag those at the right to change their order.
 - [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness met their targets, and startup did after the next task. The results are in the [plan](PLAN.md#menu-bar).
 - [x] **Start faster.** The published Dock shows after 0.32 s, 37% before MacDock's, with the launcher and menu bar on. The target was 30%. What slowed it is in the [plan](PLAN.md#startup).
+- [ ] **Choose the date format.** The region's own, a ready-made one, or your own, such as `ddd D MMM, yy | hh:mm A`, with the result shown while you type.
+- [ ] **Choose the first day of the week.** Same as Windows, Sunday, Monday or Saturday, for the calendar.
+- [ ] **Choose the bar's sizes.** Sliders for the size of its items and the space around them. The bar grows with them.
+- [ ] **Hide the bar.** Never (the default), when a window overlaps it, or always. While it can hide, it reserves no space.
+- [ ] **Make the parts for larger panels.** Sections, pages with a way back, lists that scroll, and one switch for all panels.
+- [ ] **Larger sound panel.** The microphone, a choice of output and input device for music and for calls, and a page for each device with the volume of every app.
+- [ ] **Keyboard panel.** Each language with the name of its layout, the one in use marked, and a link to Windows' settings.
+- [ ] **Larger Bluetooth panel.** Paired devices with their kind and whether they are connected, devices nearby while the panel is open, and pairing.
+- [ ] **Network panel.** Adapters with their address and a button to copy it, a Wi-Fi switch, and the networks nearby to connect to. Windows shows those only if desktop apps may use the location; the panel explains that.
+- [ ] **Mobile hotspot in the network panel.** Turn it on or off. First try whether Windows lets OpalShell do that.
+- [ ] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes.
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.
 
 ## Phase 8: Version 1.0
@@ -173,7 +189,7 @@ Ideas, not promises. Each needs its own small plan before work starts.
   - [x] **Compact and animated.** Only the wave at rest while nothing plays, and smooth changes of size.
   - [x] **Wave.** Moves beside the title while music plays, in place of a small cover.
   - [x] **Lyrics.** They need the network, so they are off by default.
-- [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. All but Wi-Fi now have a panel each in the menu bar.
+- [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. In the menu bar, each has or will have its own (phase 7).
 - [ ] **Window overview.** See and arrange all open windows at once.
 - [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.
 - [ ] **A few desktop widgets.** Clock, calendar and weather. Weather needs the network, so it would be off by default.
