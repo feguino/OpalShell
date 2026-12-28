@@ -94,7 +94,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 
 **Done when:** the Dock can replace the taskbar for everyday work, and each optional part uses no resources when it is off.
 
-- [x] **Preview windows.** Rest on a running app to see its windows live, then switch to one or close it. It can be turned off.
+- [x] **Preview windows.** Rest on a running app to see its windows live, and minimized ones as they were last, then switch to one or close it. It can be turned off.
 - [x] **Keep pins working after app updates.** Some apps move to a new folder with each version, which breaks their pin. The Dock finds the new version and repairs the pin, and keeps an icon chosen for the app.
 - [x] **Join a Start menu pin with its running app.** A desktop app pinned by its Start menu ID, such as `shell:AppsFolder\Microsoft.VisualStudioCode`, keeps one icon while it runs. Start menu entries that pass arguments to a shared program, such as the developer prompts, stay separate.
 - [x] **Pin files and folders.** Keep documents, folders and web links on the Dock, not only apps, with **Add to Dock** in the right-click menu.
@@ -148,7 +148,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Start faster.** The published Dock shows after 0.32 s, 37% before MacDock's, with the launcher and menu bar on. The target was 30%. What slowed it is in the [plan](PLAN.md#startup).
 - [x] **Choose the date format.** The region's own, a ready-made one, or your own, such as `ddd D MMM, yy | hh:mm A`, with the result shown while you type.
 - [x] **Choose the first day of the week.** Same as Windows, Sunday, Monday or Saturday, for the calendar.
-- [x] **Choose the bar's sizes.** Sliders for the size of its items and the space around them. The bar grows with them.
+- [x] **Choose the bar's sizes.** Sliders for the size of its items, which the bar's height follows, and for the space between them.
 - [x] **Hide the bar.** Never (the default), when a window overlaps it, or always. While it can hide, it reserves no space.
 - [x] **Make the parts for larger panels.** Sections, pages with a way back, lists that scroll, and one switch for all panels.
 - [x] **Larger sound panel.** The microphone, a choice of output and input device for music and for calls, and a page for each device with the volume of every app.
@@ -159,7 +159,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Network panel.** Adapters with their address and a button to copy it, a Wi-Fi switch, and the networks nearby to connect to. Windows shows those only if desktop apps may use the location; the panel explains that.
 - [ ] **Connect to real networks.** One with a password, a wrong password, an open one, and the switch. So far, these were only tried with pretend answers.
 - [x] **Mobile hotspot in the network panel.** Turn it on or off, and see its name and how many devices use it. Windows lets OpalShell do that.
-- [ ] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes.
+- [x] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes. Both are met, the first with a small margin: see the [plan](PLAN.md#new-options-and-controls).
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.
 
 ## Phase 8: Version 1.0

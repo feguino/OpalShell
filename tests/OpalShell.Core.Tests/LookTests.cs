@@ -93,14 +93,15 @@ public sealed class LookTests : IDisposable
     }
 
     [Fact]
-    public void The_menu_bar_grows_with_its_items()
+    public void The_menu_bar_grows_with_its_items_but_not_with_the_space_between_them()
     {
         foreach (double scale in new[] { 1, 1.25, 1.5, 1.75, 2 }) // as it was before there were sizes
             Assert.Equal((scale, (int)Math.Round(32 * scale), (int)Math.Round(6 * scale)), (new BarMeasures(scale).Items, new BarMeasures(scale).Height, new BarMeasures(scale).Beside(6)));
         var large = new BarMeasures(1.5, 24, 12);
-        Assert.Equal((2.25, 72, 14), (large.Items, large.Height, large.Beside(6)));
+        Assert.Equal((2.25, 60, 14), (large.Items, large.Height, large.Beside(6)));
+        foreach (double space in new[] { 4, 8, 24 }) Assert.Equal(60, new BarMeasures(1.5, 24, space).Height);
         BarLayout bar = BarLayout.Create(1000, large, null, [("clock", 150)]);
-        Assert.Equal(new Box(836, 0, 150, 72), bar.Find("clock"));
+        Assert.Equal(new Box(836, 0, 150, 60), bar.Find("clock"));
     }
 
     [Fact]

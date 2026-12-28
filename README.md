@@ -29,7 +29,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - In English, Spanish and French. It follows Windows' language, or choose one under **Language** in the right-click menu. The translations have not been checked by a fluent speaker yet
 - **Start with Windows**, in the right-click menu (off by default)
 - Badges show unread counts from apps that put them in their window titles, such as "(3) Discord", and a dot when an app asks for attention. Turn them off with **Badges** in the right-click menu
-- Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
+- Rest the pointer on a running app to see its windows live, and minimized ones as they were last. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
 - **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied. **From the taskbar...** shows what is pinned to the Windows taskbar, to choose what to add
 - **Add to Dock > Recycle Bin** shows whether the bin is empty. Click to open it, drop files on it to move them there, or right-click to empty it (Windows asks before emptying)
 - Drop files on the middle of an app's icon to open them with it. Drop apps, files, folders or web links between icons to pin them there
@@ -63,7 +63,7 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - **Network:** click to see your connections and copy their address, to turn Wi-Fi or the mobile hotspot on or off, and to connect to a network nearby. Windows shows those only if desktop apps may use your location
 - **Battery:** click for Windows' quick settings. It shows only on PCs that have a battery
 - **Date and time:** written as in your region, or in a format you choose in Settings. Click for a calendar, whose weeks can start on another day, with a button for notifications
-- Make its items larger or smaller, and choose the space around them, with two sliders in Settings. The bar grows with them
+- Make its items larger or smaller, and choose the space between them, with two sliders in Settings. The bar's height follows the size of the items
 - Right-click an item for what goes with it, such as mute, Task Manager or its page in Windows' settings, or to hide it from the bar
 - Drag the items at the right to change their order. In Settings, turn items off, and choose the main screen, another one, or all of them
 - Press **Ctrl+Alt+B** to use it from the keyboard: arrow keys to choose, Enter to open, the menu key for its menu, Ctrl+Left or Ctrl+Right to move an item, Esc to go back

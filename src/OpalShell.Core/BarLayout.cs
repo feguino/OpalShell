@@ -6,12 +6,13 @@ public readonly record struct BarCell(string Key, Box Box);
 /// <summary>The menu bar's sizes in physical pixels.</summary>
 /// <param name="Scale">Of the screen.</param>
 /// <param name="Size">Of an icon, in device-independent pixels.</param>
-/// <param name="Space">Above and below it.</param>
+/// <param name="Space">Between the items. The bar's height doesn't depend on it.</param>
 public readonly record struct BarMeasures(double Scale, double Size = 16, double Space = 8)
 {
     /// <summary>For icons and texts, which are designed for icons of 16.</summary>
     public double Items => Scale * Size / 16;
-    public int Height => (int)Math.Round((Size + 2 * Space) * Scale);
+    /// <summary>With 8 above and below an icon.</summary>
+    public int Height => (int)Math.Round((Size + 16) * Scale);
     /// <summary>Room beside something, which is this much with a space of 8.</summary>
     public int Beside(double usual) => (int)Math.Round(usual * Space / 8 * Scale);
 }

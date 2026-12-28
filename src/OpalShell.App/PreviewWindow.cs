@@ -21,7 +21,7 @@ sealed class PreviewWindow : IDisposable
     readonly Theme theme;
     readonly double scale;
     readonly PreviewLayout layout;
-    readonly List<Thumbnail> pictures = [];
+    readonly Thumbnail?[] pictures;
     readonly string[] titles;
     int hot = -1;
     bool hotClose;
@@ -58,8 +58,7 @@ sealed class PreviewWindow : IDisposable
         hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, ClassName, Words.Of("menu.previews"), WS_POPUP, x, y, layout.Width, layout.Height, owner, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         DwmSetWindowAttribute(hwnd, 33, 2, 4); // DWMWA_WINDOW_CORNER_PREFERENCE: round, with Windows' own shadow
-        for (int i = 0; i < titles.Length; i++)
-            if (!IsIconic(windows[i]) && Thumbnail.Show(hwnd, windows[i], layout.Cards[i].Picture) is { } picture) pictures.Add(picture);
+        pictures = titles.Select((_, i) => Thumbnail.Show(hwnd, windows[i], layout.Cards[i].Picture)).ToArray();
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
 
@@ -80,7 +79,7 @@ sealed class PreviewWindow : IDisposable
             PreviewCard card = layout.Cards[i];
             if (i == hot) c.Fill(card.Area, Mix(back, ink, 0.12));
             c.Text(titles[i], card.Title, Px(12), ink);
-            if (IsIconic(Windows[i])) c.Text(Words.Of("preview.minimised"), card.Picture, Px(12), Mix(back, ink, 0.6), centred: true);
+            if (pictures[i] == null && IsIconic(Windows[i])) c.Text(Words.Of("preview.minimised"), card.Picture, Px(12), Mix(back, ink, 0.6), centred: true);
             if (i != hot) continue;
             if (hotClose) c.Fill(card.Close, Argb.Parse("#C42B1C"));
             c.Text("\uE8BB", card.Close, Px(10), hotClose ? Argb.Parse("#FFFFFF") : ink, centred: true, "Segoe Fluent Icons"); // a cross
@@ -136,8 +135,7 @@ sealed class PreviewWindow : IDisposable
     public void Dispose()
     {
         if (current == this) current = null;
-        foreach (Thumbnail p in pictures) p.Dispose();
-        pictures.Clear();
+        foreach (Thumbnail? p in pictures) p?.Dispose();
         DestroyWindow(hwnd);
     }
 }

@@ -42,7 +42,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.
 - Menu bar, off by default: a thin bar at the top that other windows keep clear of. It shows the active app with its window commands, tray icons, network, sound, battery, and the date and time.
 - Each menu bar item can be turned off in Settings, and those at the right can be dragged into any order, or moved with Ctrl+Left and Ctrl+Right. The bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
-- Menu bar sizes: sliders for the size of its items and the space around them. The bar grows with them.
+- Menu bar sizes: sliders for the size of its items, which the bar's height follows, and for the space between them.
 - The menu bar can hide too: always, or only while a window overlaps it. Windows then use its space, and it returns when the pointer rests at the top of the screen.
 - Keyboard shortcuts have their own page in Settings, which also lists the other keys.
 - Keyboard language in the menu bar: shows the one in use. Click it for all of them, each with its layout, and choose one. It appears when you have more than one.
@@ -77,7 +77,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Choose your own icon for any app from the right-click menu, and go back to the original.
 - The settings file has a backup, used by itself if the file is damaged.
 - Profiles: export and import pinned apps and theme, with a backup before each import.
-- Live window previews, with switching and closing. They can be turned off.
+- Live window previews, with switching and closing. Minimized windows show their last picture. They can be turned off.
 - Settings window with a sidebar: General, Appearance, Dock, Menu bar, App launcher and About. Open it from the right-click menu or by starting OpalShell again.
 - An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the Dock's own menu: right-click between two icons or at either end.
 - Accent color: from the theme, from Windows, or your own.

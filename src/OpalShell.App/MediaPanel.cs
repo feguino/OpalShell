@@ -13,7 +13,7 @@ sealed class MediaPanel : ControlPanel
     readonly MediaStatus media;
     readonly Action<int> set;
     readonly Action<bool> mute;
-    readonly DispatcherQueueTimer clock, seek;
+    readonly PanelTimer clock, seek;
     MediaState now;
     IconImage? cover;
     VolumeState volume;
@@ -29,22 +29,16 @@ sealed class MediaPanel : ControlPanel
         : base(theme, scale, High(media.State!, volume, words != null), below, screen, cameFrom)
     {
         (this.media, now, cover, this.volume, this.set, this.mute, this.words) = (media, media.State!, media.Cover, volume, set, mute, words);
-        DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
-        clock = queue.CreateTimer();
-        clock.Interval = TimeSpan.FromSeconds(1);
-        clock.Tick += (_, _) => Log.Guard(ShowPlace);
-        seek = queue.CreateTimer(); // after the user has let go for a moment, or the sound would stutter
-        seek.Interval = TimeSpan.FromMilliseconds(250);
-        seek.IsRepeating = false;
-        seek.Tick += (_, _) => Log.Guard(() =>
+        clock = new(TimeSpan.FromSeconds(1), true, ShowPlace);
+        seek = new(TimeSpan.FromMilliseconds(250), false, () => // after the user has let go for a moment, or the sound would stutter
         {
-            if (Holds(Slider)) { seek.Start(); return; }
+            if (Holds(Slider)) { seek!.Start(); return; }
             if (chosen is not { } place) return;
             media.Seek(place);
             now = now with { Position = place, At = DateTimeOffset.Now }; // until the player says so itself
             chosen = null;
         });
-        Closed += () => { clock.Stop(); seek.Stop(); };
+        Closed += () => { clock.Dispose(); seek.Dispose(); };
         Pace();
     }
 

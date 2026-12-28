@@ -3,7 +3,7 @@ using OpalShell.Core;
 
 namespace OpalShell.Platform;
 
-/// <summary>A live picture of another window, drawn by Windows on top of ours. This process never sees its pixels.</summary>
+/// <summary>A live picture of another window, or the last one of a minimized window (its icon if it was never seen), drawn by Windows on top of ours. This process never sees its pixels.</summary>
 public sealed class Thumbnail : IDisposable
 {
     nint id;

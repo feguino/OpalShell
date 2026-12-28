@@ -54,6 +54,7 @@ sealed class DockGroup : IDisposable
         watcher.Changed += soon.Start; // starts again while events keep coming
         watcher.Changed += taskbar.KeepHidden;
         watcher.Changed += () => menuBar?.WindowsChanged();
+        watcher.Gone += () => menuBar?.WindowsChanged(); // a program in the tray may have ended
         Place();
         if (docks.Count == 0) throw new InvalidOperationException("Windows reports no screens.");
     }

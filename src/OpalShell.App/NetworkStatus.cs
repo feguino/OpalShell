@@ -12,7 +12,7 @@ sealed class NetworkStatus : IDisposable
 {
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly ShellWorker worker = new(Log.Error);
-    readonly DispatcherQueueTimer look, late;
+    readonly PanelTimer look, late;
     readonly Hotspot hotspot = new(); // these three belong to the worker
     Network? network;
     Wifi? wifi;
@@ -40,9 +40,7 @@ sealed class NetworkStatus : IDisposable
 
     public NetworkStatus()
     {
-        look = queue.CreateTimer();
-        look.Interval = TimeSpan.FromSeconds(15);
-        look.Tick += (_, _) => Log.Guard(() =>
+        look = new(TimeSpan.FromSeconds(15), true, () =>
         {
             worker.Run(() => wifi?.Look());
             ReadSoon(); // Windows doesn't say when the hotspot changes
@@ -51,9 +49,7 @@ sealed class NetworkStatus : IDisposable
             Changed?.Invoke();
         });
         look.Start();
-        late = queue.CreateTimer();
-        (late.Interval, late.IsRepeating) = (TimeSpan.FromSeconds(45), false);
-        late.Tick += (_, _) => worker.Run(() => wifi?.GiveUp());
+        late = new(TimeSpan.FromSeconds(45), false, () => worker.Run(() => wifi?.GiveUp()));
         worker.Run(() =>
         {
             try
@@ -151,12 +147,13 @@ sealed class NetworkStatus : IDisposable
     {
         if (disposed) return;
         disposed = true;
-        look.Stop();
+        look.Dispose();
         if (Joining is not { Step: WifiStep.Connecting }) End();
     }
 
     void End()
     {
+        late.Dispose();
         worker.Run(() => { network?.Dispose(); wifi?.Dispose(); });
         worker.Dispose();
     }

@@ -85,7 +85,7 @@ At the bottom are your account, OpalShell's settings, your user folder, and the 
 
 The menu bar is a thin strip at the top of the screen. It is off at first. Turn it on in **Settings... > Menu bar**.
 
-Under **Size** on the same page, two sliders make its items larger or smaller and set the space around them. The bar grows with them.
+Under **Size** on the same page, one slider makes its items larger or smaller, and the bar's height with them. The other sets the space between them.
 
 To leave its space to your windows, set **Hide automatically** on the same page to **When a window overlaps** or **Always**. Rest the pointer at the very top of the screen to bring the bar back. It waits as long as the Dock does: see [the delays](#make-it-yours).
 

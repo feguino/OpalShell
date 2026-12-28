@@ -54,7 +54,7 @@ public sealed record Theme
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarBorder { get; set; }
     /// <summary>The menu bar's icons, or null for 16. Its texts keep their proportion to them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? BarItemSize { get; set; }
-    /// <summary>Above and below the menu bar's icons, or null for 8. What is beside them keeps its proportion to it.</summary>
+    /// <summary>Between the menu bar's items, or null for 8. It doesn't change the bar's height.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? BarItemSpace { get; set; }
     /// <summary>What is behind OpalShell's windows is blurred. Without it, it is sharp.</summary>
     public bool Blur { get; set; } = true;
