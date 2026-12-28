@@ -34,6 +34,8 @@ public sealed record Settings
     public string DarkTheme { get; set; } = "opal";
     /// <summary>The user's own sizes, timing and background, kept when the theme changes.</summary>
     public Adjustments Adjust { get; set; } = new();
+    /// <summary>"theme" for the theme's own, "windows", or a color such as "#0078D4".</summary>
+    public string Accent { get; set; } = Core.Accent.FromTheme;
     /// <summary>For AppFont.Find.</summary>
     public string Font { get; set; } = AppFont.Default;
     /// <summary>The folder name of an icon pack. Empty for apps' own icons.</summary>
@@ -48,6 +50,11 @@ public sealed record Settings
     public bool GenieKeys { get; set; }
     /// <summary>Slide the dock away while it is not in use.</summary>
     public bool AutoHide { get; set; }
+    /// <summary>How long the pointer rests at the edge before the dock shows, and how long after it leaves the dock hides. In milliseconds.</summary>
+    public int ShowDelay { get; set; } = 100;
+    public int HideDelay { get; set; } = 800;
+    /// <summary>The longest that either can be.</summary>
+    public const int LongestDelay = 2000;
     /// <summary>Hide the Windows taskbar while OpalShell runs.</summary>
     public bool HideTaskbar { get; set; }
     /// <summary>"bottom", "left" or "right". Text, so an unknown value doesn't spoil the rest of the file.</summary>
@@ -72,6 +79,10 @@ public sealed record Settings
     public string BarScreen { get; set; } = "main";
     /// <summary>What the menu bar shows, from left to right. Read it with BarItems.From.</summary>
     public IReadOnlyList<BarChoice?>? BarItems { get; init; }
+    /// <summary>For BarClock.Text, such as "ddd D MMM  HH:mm". Empty for the way the region writes it.</summary>
+    public string DateFormat { get; set; } = "";
+    /// <summary>What a week in the calendar starts with: "sunday", "monday" or "saturday". Empty for the region's own.</summary>
+    public string FirstDay { get; set; } = "";
     /// <summary>What the bar's system information shows. If none of them is on, it shows them all.</summary>
     public bool BarProcessor { get; set; } = true;
     public bool BarMemory { get; set; } = true;
@@ -146,7 +157,7 @@ public sealed record Settings
             Language = s.Language ?? "", Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
             Screen = s.Screen ?? "main", Shortcut = s.Shortcut ?? new Settings().Shortcut, LauncherShortcut = s.LauncherShortcut ?? "",
             BarScreen = s.BarScreen ?? "main", BarShortcut = s.BarShortcut ?? new Settings().BarShortcut,
-            IconPack = s.IconPack ?? IconPackStore.Default,
+            IconPack = s.IconPack ?? IconPackStore.Default, Accent = s.Accent ?? Core.Accent.FromTheme, DateFormat = s.DateFormat ?? "", FirstDay = s.FirstDay ?? "",
             Adjust = s.Adjust ?? new(),
             Icons = s.Icons ?? new Dictionary<string, string>(),
             Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList(),

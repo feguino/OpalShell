@@ -12,6 +12,8 @@ public sealed class Preferences
     readonly Action<string> log;
     readonly ThemeStore themes;
     readonly Func<bool> windowsIsLight;
+    readonly Func<Argb?> windowsAccent;
+    Argb? usedAccent; // null for the theme's own
     string lightTheme, darkTheme; // the last of each kind that was used
     readonly Dictionary<string, string> chosenIcons = new(AppVersion.AnyVersion); // app -> file name; kept when the app is updated
     Dictionary<string, string> written = []; // full path -> as written, so "%ProgramFiles%" stays as it is
@@ -24,6 +26,8 @@ public sealed class Preferences
     public Theme Theme { get; private set; }
     public Adjustments Adjustments { get; private set; } = new();
     Theme plainTheme; // without them
+    /// <summary>One of the values in Accent, or a color.</summary>
+    public string Accent { get; private set; } = Core.Accent.FromTheme;
     /// <summary>The theme follows Windows' light or dark mode.</summary>
     public bool MatchWindows { get; private set; }
     public bool Previews { get; private set; }
@@ -33,6 +37,9 @@ public sealed class Preferences
     public bool GenieKeys { get; private set; }
     public bool HideTaskbar { get; private set; }
     public bool AutoHide { get; private set; }
+    /// <summary>In milliseconds.</summary>
+    public int ShowDelay { get; private set; }
+    public int HideDelay { get; private set; }
     public DockPosition Position { get; private set; }
     /// <summary>For Screen.Pick.</summary>
     public string Screen { get; private set; } = "";
@@ -46,6 +53,10 @@ public sealed class Preferences
     public string BarScreen { get; private set; } = "";
     /// <summary>Every item, from left to right.</summary>
     public IReadOnlyList<(BarItem Item, bool On)> BarItems { get; private set; } = [];
+    /// <summary>For BarClock.Text.</summary>
+    public string DateFormat { get; private set; } = "";
+    /// <summary>For CalendarMonth.Create.</summary>
+    public DayOfWeek? FirstDay { get; private set; }
     /// <summary>What the system information shows. Never none.</summary>
     public SystemParts SystemParts { get; private set; } = SystemParts.All;
     /// <summary>The status island shows new notifications.</summary>
@@ -76,9 +87,9 @@ public sealed class Preferences
     /// <summary>What was in use before the last import, as a profile.</summary>
     public string BackupFile => Path.Combine(Folder, "before-import.json");
 
-    public Preferences(string folder, string bundledThemes, Func<bool> windowsIsLight, Action<string> log)
+    public Preferences(string folder, string bundledThemes, Func<bool> windowsIsLight, Action<string> log, Func<Argb?>? windowsAccent = null)
     {
-        (Folder, this.windowsIsLight, this.log) = (folder, windowsIsLight, log);
+        (Folder, this.windowsIsLight, this.log, this.windowsAccent) = (folder, windowsIsLight, log, windowsAccent ?? (() => null));
         file = Path.Combine(folder, "settings.json");
         themes = new ThemeStore(bundledThemes, Path.Combine(folder, "themes"), log);
         Reload();
@@ -98,6 +109,7 @@ public sealed class Preferences
         (LookForUpdates, Genie, GenieKeys) = (settings.LookForUpdates, settings.Genie, settings.GenieKeys);
         SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0);
         (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
+        (ShowDelay, HideDelay, DateFormat, FirstDay) = (Limited(settings.ShowDelay), Limited(settings.HideDelay), BarClock.Clean(settings.DateFormat), CalendarMonth.FirstDay(settings.FirstDay));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
         LauncherLook = new LauncherLook(settings.LauncherColumns, settings.LauncherRowSpace, settings.LauncherNames).Limited();
         Shortcut? Read(string text)
@@ -109,7 +121,7 @@ public sealed class Preferences
         foreach (var (app, name) in settings.Icons)
             if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
         ThemeId = settings.Theme;
-        Adjustments = settings.Adjust;
+        (Adjustments, Accent) = (settings.Adjust, Core.Accent.Clean(settings.Accent));
         Dress(themes.TryLoad(ThemeId) ?? new Theme());
         (MatchWindows, lightTheme, darkTheme) = (settings.MatchWindows, settings.LightTheme, settings.DarkTheme);
         FollowWindows();
@@ -138,20 +150,33 @@ public sealed class Preferences
         Save(WithTheme);
     }
 
-    /// <summary>Call when Windows may have changed between light and dark.</summary>
+    /// <summary>Call when Windows may have changed between light and dark, or its accent color.</summary>
     /// <returns>True when the theme changed.</returns>
     public bool FollowWindows()
     {
-        if (!MatchWindows) return false;
-        string id = windowsIsLight() ? lightTheme : darkTheme;
-        if (Same.Equals(id, ThemeId) || themes.TryLoad(id) is not { } theme) return false;
-        ThemeId = id;
+        string id = !MatchWindows ? ThemeId : windowsIsLight() ? lightTheme : darkTheme;
+        if (!Same.Equals(id, ThemeId) && themes.TryLoad(id) is { } theme) ThemeId = id;
+        else if (Accent == Core.Accent.FromWindows && windowsAccent() != usedAccent) theme = plainTheme;
+        else return false;
         Dress(theme);
         return true;
     }
 
     [MemberNotNull(nameof(Theme), nameof(plainTheme))]
-    void Dress(Theme theme) => Theme = Adjustments.Apply(plainTheme = theme);
+    void Dress(Theme theme)
+    {
+        usedAccent = Accent == Core.Accent.FromWindows ? windowsAccent() : Core.Accent.Color(Accent);
+        Theme = Adjustments.Apply(plainTheme = theme);
+        if (usedAccent is { } accent) Theme = Theme.WithAccent(accent);
+    }
+
+    /// <param name="accent">One of the values in Accent, or a color.</param>
+    public void SetAccent(string accent)
+    {
+        Accent = Core.Accent.Clean(accent);
+        Dress(plainTheme);
+        Save(s => s with { Accent = Accent });
+    }
 
     /// <summary>Uses a value without saving it, while it is being chosen.</summary>
     public void TryOut(Adjustable measure, double value)
@@ -364,6 +389,28 @@ public sealed class Preferences
         Save(s => s with { AutoHide = on });
     }
 
+    static int Limited(int delay) => Math.Clamp(delay, 0, Settings.LongestDelay);
+
+    public void SetDelays(int show, int hide)
+    {
+        (ShowDelay, HideDelay) = (Limited(show), Limited(hide));
+        Save(s => s with { ShowDelay = ShowDelay, HideDelay = HideDelay });
+    }
+
+    /// <param name="format">Or "" for the region's own.</param>
+    public void SetDateFormat(string format)
+    {
+        DateFormat = BarClock.Clean(format);
+        Save(s => s with { DateFormat = DateFormat });
+    }
+
+    /// <param name="day">Or null for the region's own.</param>
+    public void SetFirstDay(DayOfWeek? day)
+    {
+        FirstDay = day;
+        Save(s => s with { FirstDay = day?.ToString().ToLowerInvariant() ?? "" });
+    }
+
     public void Export(string path) => File.WriteAllText(path, Profile.Create(Written, Theme).ToJson());
 
     /// <summary>The profile's pins that can be used on this PC, and those that can't.</summary>
@@ -383,11 +430,11 @@ public sealed class Preferences
     public void Import(Profile profile, bool own = false)
     {
         Export(BackupFile);
-        Adjustments = new(); // the profile's theme has its sender's
+        (Adjustments, Accent) = (new(), Core.Accent.FromTheme); // the profile's theme has its sender's
         string id = themes.Add(profile.Theme!);
         Remember(Check(profile, own).Usable);
         Choose(id, profile.Theme!);
-        Save(s => WithTheme(s) with { Adjust = Adjustments, Pins = Written.ToList() });
+        Save(s => WithTheme(s) with { Adjust = Adjustments, Accent = Accent, Pins = Written.ToList() });
     }
 
     IEnumerable<string> Written => Pins.Select(p => written.GetValueOrDefault(p, p));

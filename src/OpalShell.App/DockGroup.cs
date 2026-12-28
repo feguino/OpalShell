@@ -356,7 +356,7 @@ sealed class DockGroup : IDisposable
         FollowMenuBar();
     }
 
-    /// <summary>Windows' colors or its light or dark mode may have changed.</summary>
+    /// <summary>Windows' colors, its accent color or its light or dark mode may have changed.</summary>
     public void FollowWindows()
     {
         var colours = HighContrast.Colours;
@@ -365,7 +365,7 @@ sealed class DockGroup : IDisposable
         (contrast, theme) = (colours, null);
         ForEach(d => d.UsePreferences());
         FollowMenuBar();
-        if (matched) Log.Write($"theme {preferences.ThemeId}, to match Windows");
+        if (matched) Log.Write($"theme {preferences.ThemeId}, following Windows");
     }
 
     /// <summary>Shows a slider's value before it is saved.</summary>

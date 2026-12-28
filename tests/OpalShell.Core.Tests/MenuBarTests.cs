@@ -451,6 +451,40 @@ public sealed class MenuBarTests
         static string Plain(string text) => text.Replace('\u202F', ' ').Replace('\u00A0', ' ').Replace(".", "");
     }
 
+    [Theory]
+    [InlineData("en-US", "ddd D MMM, yy | hh:mm A", "Sat 26 Dec, 26 | 02:05 PM")]
+    [InlineData("en-US", "DD/MM/YYYY HH:mm", "26/12/2026 14:05")]
+    [InlineData("en-US", "h:m a", "2:5 pm")]
+    [InlineData("en-US", "D", "26")]
+    [InlineData("en-US", "[day] D [", "day 26 [")]
+    [InlineData("en-US", "\\ \"H\" '%' HH:mm:ss", "\\ \"14\" '%' 14:05:ss")]
+    [InlineData("fr-FR", "dddd D MMMM", "Samedi 26 décembre")]
+    [InlineData("pl-PL", "D MMMM", "26 grudnia")] // another form of the name than in "grudzień 2026"
+    [InlineData("pl-PL", "MMMM", "Grudzień")]
+    [InlineData("fr-FR", "h A", "2 PM")]
+    public void Date_format_can_be_chosen(string region, string format, string expected) => Assert.Equal(expected, BarClock.Text(Now, format, Region(region)));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("[]")]
+    [InlineData("[ ]")]
+    public void Without_a_format_the_region_decides(string format) =>
+        Assert.Equal($"{BarClock.Date(Now, Region("en-US"))}   {BarClock.Time(Now, Region("en-US"))}", BarClock.Text(Now, format, Region("en-US")));
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("ar-SA")]
+    [InlineData("ja-JP")]
+    public void Ready_made_formats_work_everywhere(string region)
+    {
+        Assert.All(BarClock.Formats.Append(BarClock.Example), f =>
+        {
+            Assert.Equal(f, BarClock.Clean(f));
+            Assert.NotEqual("", BarClock.Text(Now, f, Region(region)).Trim());
+        });
+        Assert.Equal(60, BarClock.Clean("\n" + new string('D', 99)).Length);
+    }
+
     [Fact]
     public void Clock_wakes_up_just_after_the_minute()
     {
@@ -469,6 +503,20 @@ public sealed class MenuBarTests
         Assert.Equal((first.ToString(), day, false), (month.Days[0].Text, month.Days[0].Date.DayOfWeek, month.Days[0].InMonth));
         Assert.Equal(26, month.Days.Single(d => d.Today).Date.Day);
         Assert.Equal(31, month.Days.Count(d => d.InMonth));
+    }
+
+    [Theory]
+    [InlineData(DayOfWeek.Sunday, "S", 29)]
+    [InlineData(DayOfWeek.Monday, "M", 30)]
+    [InlineData(DayOfWeek.Saturday, "S", 28)]
+    public void Calendar_can_start_on_another_day(DayOfWeek first, string name, int day)
+    {
+        foreach (string region in new[] { "en-US", "en-GB" })
+        {
+            CalendarMonth month = CalendarMonth.Create(Now, 0, Region(region), first);
+            Assert.Equal((first, day), (month.Days[0].Date.DayOfWeek, month.Days[0].Date.Day));
+            Assert.StartsWith(name, month.Weekdays[0]);
+        }
     }
 
     [Theory]

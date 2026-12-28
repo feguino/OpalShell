@@ -58,6 +58,23 @@ public static class Dialogs
         [PreserveSig] int GetResult(out ShellName.IShellItem item);
     }
 
+    static readonly int[] ownColors = Enumerable.Repeat(0xFFFFFF, 16).ToArray(); // the dialog's empty places, filled by the user
+
+    /// <param name="now">What the dialog starts with.</param>
+    /// <returns>The chosen color, or null if canceled.</returns>
+    public static Argb? Color(nint owner, Argb now)
+    {
+        GCHandle own = GCHandle.Alloc(ownColors, GCHandleType.Pinned);
+        try
+        {
+            var c = new CHOOSECOLOR { Size = Marshal.SizeOf<CHOOSECOLOR>(), Owner = owner, Result = now.R | now.G << 8 | now.B << 16, Custom = own.AddrOfPinnedObject(), Flags = 0x1 | 0x2 }; // start with Result, all parts open
+            if (ChooseColorW(ref c)) return new(255, (byte)c.Result, (byte)(c.Result >> 8), (byte)(c.Result >> 16));
+            int error = CommDlgExtendedError();
+            return error == 0 ? null : throw new IOException(Words.Of("error.colorDialog", $"0x{error:X}"));
+        }
+        finally { own.Free(); }
+    }
+
     public static void Error(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x10 | Reading);
     public static bool Confirm(nint owner, string text) => MessageBoxW(owner, text, "OpalShell", 0x20 | 1 | Reading) == 1; // OK or Cancel
     static uint Reading => Words.RightToLeft ? 0x180000u : 0; // MB_RIGHT, MB_RTLREADING
@@ -90,6 +107,10 @@ public static class Dialogs
 
     [DllImport("comdlg32", CharSet = CharSet.Unicode)] static extern bool GetSaveFileNameW(ref OPENFILENAME o);
     [DllImport("comdlg32", CharSet = CharSet.Unicode)] static extern bool GetOpenFileNameW(ref OPENFILENAME o);
+    [StructLayout(LayoutKind.Sequential)]
+    struct CHOOSECOLOR { public int Size; public nint Owner, Instance; public int Result; public nint Custom; public int Flags; public nint CustomData, Hook, Template; }
+
+    [DllImport("comdlg32")] static extern bool ChooseColorW(ref CHOOSECOLOR c);
     [DllImport("comdlg32")] static extern int CommDlgExtendedError();
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern int MessageBoxW(nint owner, string text, string title, uint type);
 }

@@ -18,7 +18,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - Hides while a full-screen app is open
 - **Position**, in the right-click menu, puts the Dock at the bottom, left or right of the screen
 - **Screen**, in the right-click menu when more than one is connected, chooses which screen has the Dock, or puts one on every screen
-- **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
+- **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back. Settings has the delays before it shows and hides
 - **Genie effect**, in Settings, bends a window into its Dock icon when you minimize it with the mouse or, if you turn that on too, the keyboard, and back out of it when you click the icon (off by default)
 - **Hide the Windows taskbar**, in the right-click menu, leaves the Dock on its own (off by default). See [below](#the-windows-taskbar)
 - Drag to reorder. Drag a running app across the separator to pin it
@@ -45,6 +45,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - Matching icons for Windows' own apps, the launcher and the Recycle Bin, with dark versions for dark themes. **Icons** in the right-click menu or in Settings switches to another icon pack, or to apps' own icons
 - Make your own icon pack with **Icons > New icon pack...**: a folder of images, no code. The [guide](docs/ICON-PACKS.md) explains how
 - **Settings...** in either menu opens a window with all these options in pages, plus sliders for icon size, spacing, magnification and animation time. Starting OpalShell again opens it too
+- Choose the accent color under **Appearance** in Settings: from the theme, from Windows, or your own
 - Choose the font: Inter, DM Sans, Windows' own, or any other on your PC with **Other font...**. Make the background of the Dock and the menu bar more or less transparent, with or without blur. Both are under **Appearance** in Settings
 - Export your pinned apps and theme as a profile, and import one
 
@@ -60,7 +61,7 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - **Bluetooth:** click to turn it on or off and to see the connected devices
 - **Sound and brightness:** click for a slider, or turn the wheel over the icon. Each screen has its own brightness. A separate screen needs DDC/CI, which is sometimes turned off in the screen's own menu; one that doesn't have it isn't listed
 - **Network and battery:** click one for Windows' quick settings. The battery shows only on PCs that have one
-- **Date and time:** written as in your region. Click for a calendar, with a button for notifications
+- **Date and time:** written as in your region, or in a format you choose in Settings. Click for a calendar, whose weeks can start on another day, with a button for notifications
 - Right-click an item for what goes with it, such as mute, Task Manager or its page in Windows' settings, or to hide it from the bar
 - Drag the items at the right to change their order. In Settings, turn items off, and choose the main screen, another one, or all of them
 - Press **Ctrl+Alt+B** to use it from the keyboard: arrow keys to choose, Enter to open, the menu key for its menu, Ctrl+Left or Ctrl+Right to move an item, Esc to go back

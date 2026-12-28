@@ -6,12 +6,13 @@ namespace OpalShell.App;
 
 /// <summary>A month to look at, below the clock.</summary>
 /// <param name="timer">Opens the timer, or null if the status island is off.</param>
-sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, Action notifications, Action? timer)
+/// <param name="firstDay">Of a week, or null for the region's own.</param>
+sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, Action notifications, Action? timer, DayOfWeek? firstDay)
     : PanelWindow(theme, scale, (Side * 7 + 2 * Edge, 346), below, screen, cameFrom)
 {
     const int Side = 40, Edge = 12;
     int months; // from the current one
-    CalendarMonth month = CalendarMonth.Create(DateTime.Now, 0, CultureInfo.CurrentCulture);
+    CalendarMonth month = CalendarMonth.Create(DateTime.Now, 0, CultureInfo.CurrentCulture, firstDay);
 
     public override string Title => Words.Of("calendar.title", month.Title);
 
@@ -64,7 +65,7 @@ sealed class CalendarPanel(Theme theme, double scale, Box below, Box screen, nin
     void GoTo(int to)
     {
         months = Math.Clamp(to, -CalendarMonth.Furthest, CalendarMonth.Furthest);
-        month = CalendarMonth.Create(DateTime.Now, months, CultureInfo.CurrentCulture);
+        month = CalendarMonth.Create(DateTime.Now, months, CultureInfo.CurrentCulture, firstDay);
         Refill();
         Say(month.Title);
     }

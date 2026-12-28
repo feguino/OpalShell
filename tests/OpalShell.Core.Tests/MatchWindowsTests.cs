@@ -4,9 +4,10 @@ public sealed class MatchWindowsTests : IDisposable
 {
     readonly string dir = Directory.CreateTempSubdirectory("opalshell-test").FullName;
     bool light;
+    Argb? windows = Argb.Parse("#0078D4");
     public void Dispose() => Directory.Delete(dir, true);
 
-    Preferences Open() => new(dir, AppContext.BaseDirectory, () => light, _ => { }); // the bundled themes are copied there
+    Preferences Open() => new(dir, AppContext.BaseDirectory, () => light, _ => { }, () => windows); // the bundled themes are copied there
 
     [Theory]
     [InlineData("opal", true)]
@@ -30,6 +31,61 @@ public sealed class MatchWindowsTests : IDisposable
         window.SetMatchWindows(true);
         dock.Reload();
         Assert.True(dock is { ThemeId: "opal", MatchWindows: true });
+    }
+
+    [Fact]
+    public void Accent_color_comes_from_the_theme_Windows_or_the_user()
+    {
+        Preferences p = Open();
+        Argb own = p.Theme.ActiveIndicator;
+        Assert.False(p.FollowWindows());
+        p.SetAccent("windows");
+        Assert.Equal(windows, p.Theme.ActiveIndicator);
+        Assert.False(p.FollowWindows());
+        windows = Argb.Parse("#FFE81123");
+        Assert.True(p.FollowWindows());
+        Assert.Equal(windows, p.Theme.ActiveIndicator);
+        p.UseTheme("pearl");
+        Assert.Equal(windows, p.Theme.ActiveIndicator);
+        windows = null; // Windows doesn't say
+        Assert.True(p.FollowWindows());
+        Assert.Equal(p.LoadTheme("pearl")!.ActiveIndicator, p.Theme.ActiveIndicator);
+        p.SetAccent("#107c10");
+        Assert.Equal("#107C10", Open().Accent);
+        Assert.Equal(Argb.Parse("#107C10"), Open().Theme.ActiveIndicator);
+        p.UseTheme("opal");
+        p.SetAccent("nonsense");
+        Assert.Equal(("theme", own), (Open().Accent, Open().Theme.ActiveIndicator));
+    }
+
+    [Theory]
+    [InlineData("opal")]
+    [InlineData("pearl")]
+    [InlineData("onyx")]
+    public void Any_accent_color_can_be_seen(string id)
+    {
+        Preferences p = Open();
+        p.UseTheme(id);
+        foreach (string color in new[] { "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#232840" })
+        {
+            p.SetAccent(color);
+            Assert.InRange(Theme.Contrast(p.Theme.ActiveIndicator, p.Theme.LabelBackground), 3, 21);
+        }
+    }
+
+    [Fact]
+    public void Dates_and_delays_are_kept_within_limits()
+    {
+        Preferences p = Open();
+        Assert.Equal((100, 800, "", null), (p.ShowDelay, p.HideDelay, p.DateFormat, p.FirstDay));
+        p.SetDelays(-5, 99999);
+        p.SetDateFormat(" HH:mm\n");
+        p.SetFirstDay(DayOfWeek.Monday);
+        p = Open();
+        Assert.Equal((0, 2000, "HH:mm", DayOfWeek.Monday), (p.ShowDelay, p.HideDelay, p.DateFormat, p.FirstDay));
+        File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "firstDay": "someday", "dateFormat": null, "accent": null }""");
+        p = Open();
+        Assert.Equal((100, 800, "", null, "theme"), (p.ShowDelay, p.HideDelay, p.DateFormat, p.FirstDay, p.Accent));
     }
 
     [Fact]

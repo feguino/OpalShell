@@ -297,6 +297,14 @@
                                             <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.match.note}" />
                                         </StackPanel>
                                     </CheckBox>
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <Button x:Name="AccentButton" DockPanel.Dock="Right" Margin="8,0,0,0" Content="{local:Word settings.accent.choose}" Click="AccentClicked" />
+                                        <ComboBox x:Name="AccentBox" DockPanel.Dock="Right" MinWidth="180" AutomationProperties.LabeledBy="{Binding ElementName=AccentLabel}" AutomationProperties.HelpText="{Binding ElementName=AccentNote, Path=Text}" SelectionChanged="AccentChosen" />
+                                        <Border DockPanel.Dock="Right" Width="20" Height="20" Margin="0,0,10,0" CornerRadius="10" Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                                        <Label x:Name="AccentLabel" Content="{local:Word settings.accent}" Target="{Binding ElementName=AccentBox}" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="AccentNote" Style="{StaticResource Note}" Margin="14,-2,14,10" Text="{local:Word settings.accent.note}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}" Margin="0,16,0,0">
@@ -380,6 +388,7 @@
                                             <TextBlock Style="{StaticResource Note}" Text="{local:Word settings.hide.note}" />
                                         </StackPanel>
                                     </CheckBox>
+                                    <StackPanel x:Name="DelaySliders" Margin="14,0,14,10" IsEnabled="{Binding IsChecked, ElementName=HideBox}" Grid.IsSharedSizeScope="True" />
                                     <Border Style="{StaticResource Line}" />
                                     <CheckBox x:Name="PreviewsBox" AutomationProperties.Name="{local:Word settings.previews}" Checked="PreviewsChanged" Unchecked="PreviewsChanged">
                                         <StackPanel>
@@ -460,6 +469,28 @@
                                     <StackPanel x:Name="BarItemList" />
                                 </Border>
                                 <TextBlock x:Name="BarItemsNote" Style="{StaticResource Below}" Text="{local:Word settings.bar.items.note}" />
+                                <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.bar.clock}" />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <ComboBox x:Name="FormatBox" DockPanel.Dock="Right" MinWidth="240" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=FormatLabel}" SelectionChanged="FormatChosen" />
+                                            <Label x:Name="FormatLabel" Content="{local:Word settings.bar.format}" Target="{Binding ElementName=FormatBox}" />
+                                        </DockPanel>
+                                        <StackPanel x:Name="OwnFormatRow" Margin="14,0,14,10">
+                                            <DockPanel>
+                                                <TextBox x:Name="OwnFormatBox" DockPanel.Dock="Right" Width="340" MaxLength="60" FlowDirection="LeftToRight" AutomationProperties.LabeledBy="{Binding ElementName=OwnFormatLabel}" AutomationProperties.HelpText="{Binding ElementName=OwnFormatNote, Path=Text}" TextChanged="OwnFormatTyped" />
+                                                <Label x:Name="OwnFormatLabel" Content="{local:Word settings.bar.format.own}" Target="{Binding ElementName=OwnFormatBox}" />
+                                            </DockPanel>
+                                            <TextBlock x:Name="FormatResult" Margin="0,8,0,4" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                                            <TextBlock x:Name="OwnFormatNote" Style="{StaticResource Note}" Text="{local:Word settings.bar.format.note}" />
+                                        </StackPanel>
+                                        <Border Style="{StaticResource Line}" />
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <ComboBox x:Name="FirstDayBox" DockPanel.Dock="Right" MinWidth="240" AutomationProperties.LabeledBy="{Binding ElementName=FirstDayLabel}" SelectionChanged="FirstDayChosen" />
+                                            <Label x:Name="FirstDayLabel" Content="{local:Word settings.bar.firstDay}" Target="{Binding ElementName=FirstDayBox}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
                                 <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                                     <DockPanel Style="{StaticResource Row}">
                                         <TextBox x:Name="BarShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=BarShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=BarShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />

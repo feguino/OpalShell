@@ -42,7 +42,7 @@ static class Program
             // "--data <folder>" uses other settings, for testing.
             string data = Array.IndexOf(args, "--data") is >= 0 and var i && i + 1 < args.Length ? Path.GetFullPath(args[i + 1])
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OpalShell");
-            var preferences = new Preferences(data, Path.Combine(AppContext.BaseDirectory, "themes"), () => WindowsMode.IsLight, Log.Write);
+            var preferences = new Preferences(data, Path.Combine(AppContext.BaseDirectory, "themes"), () => WindowsMode.IsLight, Log.Write, () => WindowsMode.Accent);
 
             var languages = new LanguageStore(Path.Combine(AppContext.BaseDirectory, "languages"), Path.Combine(data, "languages"), () => System.Globalization.CultureInfo.CurrentUICulture, Log.Write);
             Words.Current = languages.Load(preferences.Language);

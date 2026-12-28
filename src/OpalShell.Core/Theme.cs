@@ -73,6 +73,26 @@ public sealed record Theme
     /// <summary>A theme with light text is a dark theme.</summary>
     [JsonIgnore] public bool IsDark => Brightness(Label) > Brightness(LabelBackground);
 
+    /// <summary>With another color for the active app, sliders, switches and what is selected. It is moved toward the text's color as far as is needed to see it.</summary>
+    internal Theme WithAccent(Argb accent)
+    {
+        Argb seen = accent = accent with { A = 255 };
+        for (int part = 1; part <= 10 && Contrast(seen, LabelBackground) < 3; part++) seen = new(255, Mix(accent.R, Label.R, part), Mix(accent.G, Label.G, part), Mix(accent.B, Label.B, part));
+        return this with { ActiveIndicator = seen };
+
+        static byte Mix(byte from, byte to, int part) => (byte)(from + (to - from) * part / 10);
+    }
+
+    /// <summary>From 1, the same, to 21, black on white, as the guidelines for web pages work it out. They ask for 3 or more for symbols.</summary>
+    public static double Contrast(Argb a, Argb b)
+    {
+        double one = Light(a) + 0.05, other = Light(b) + 0.05;
+        return Math.Max(one, other) / Math.Min(one, other);
+
+        static double Light(Argb c) => 0.2126 * Part(c.R) + 0.7152 * Part(c.G) + 0.0722 * Part(c.B);
+        static double Part(byte value) => value <= 10 ? value / 255.0 / 12.92 : Math.Pow((value / 255.0 + 0.055) / 1.055, 2.4);
+    }
+
     /// <summary>The same sizes in the colors of a Windows contrast theme, with nothing see-through.</summary>
     public Theme WithContrast(Argb back, Argb text, Argb highlight) => this with
     {

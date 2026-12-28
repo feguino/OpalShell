@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -35,6 +36,8 @@ public sealed partial class SettingsWindow : Window
     readonly List<(Slider Slider, Func<double> Saved, Action Show)> sliders = [];
     readonly Dictionary<Adjustable, double> unsaved = [];
     LauncherLook? unsavedLook;
+    (int Show, int Hide)? unsavedDelays;
+    string? unsavedFormat;
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
@@ -57,6 +60,10 @@ public sealed partial class SettingsWindow : Window
             v => LookMoved(look => look with { Columns = (int)v }));
         AddSlider(LauncherSliders, "settings.launcher.space", (LauncherLook.LeastSpace, LauncherLook.MostSpace), 1, v => Words.Of("settings.unit.px", $"{v:0}"), () => preferences.LauncherLook.RowSpace,
             v => LookMoved(look => look with { RowSpace = (int)v }));
+        AddSlider(DelaySliders, "settings.hide.show", (0, Settings.LongestDelay), 50, v => Words.Of("settings.unit.ms", $"{v:0}"), () => preferences.ShowDelay,
+            v => unsavedDelays = (unsavedDelays ?? (0, preferences.HideDelay)) with { Show = (int)v });
+        AddSlider(DelaySliders, "settings.hide.hide", (0, Settings.LongestDelay), 50, v => Words.Of("settings.unit.ms", $"{v:0}"), () => preferences.HideDelay,
+            v => unsavedDelays = (unsavedDelays ?? (preferences.ShowDelay, 0)) with { Hide = (int)v });
         saving.Tick += (_, _) => Try(SaveSliders);
         Closing += (_, _) => Try(SaveSliders);
         SourceInitialized += (_, _) =>
@@ -192,8 +199,11 @@ public sealed partial class SettingsWindow : Window
     void SaveSliders()
     {
         saving.Stop();
-        if (unsaved.Count == 0 && unsavedLook == null) return;
+        if (unsaved.Count == 0 && unsavedLook == null && unsavedDelays == null && unsavedFormat == null) return;
         preferences.Reload();
+        if (unsavedDelays is { } delays) preferences.SetDelays(delays.Show, delays.Hide);
+        if (unsavedFormat != null) preferences.SetDateFormat(unsavedFormat);
+        (unsavedDelays, unsavedFormat) = (null, null);
         if (unsavedLook is { } look) preferences.SetLauncherLook(look);
         unsavedLook = null;
         if (unsaved.Count > 0)
@@ -301,6 +311,7 @@ public sealed partial class SettingsWindow : Window
             Look.Use(preferences.Theme);
             ShowThemes();
             ShowFont();
+            ShowAccent();
             BlurBox.IsChecked = preferences.Theme.Blur;
             MatchBox.IsChecked = preferences.MatchWindows;
             UpdateBox.IsChecked = preferences.LookForUpdates;
@@ -370,6 +381,33 @@ public sealed partial class SettingsWindow : Window
         if (ThemeBox.SelectedItem is ThemeTile theme) Change(() => preferences.UseTheme(theme.Id));
     }
 
+    // ---------- accent color ----------
+
+    string? ownAccent; // the last one, for when the user comes back to it
+
+    void ShowAccent()
+    {
+        AccentBox.ItemsSource = new[] { Words.Of("settings.accent.theme"), Words.Of("settings.accent.windows"), Words.Of("settings.accent.own") };
+        bool own = Accent.Color(preferences.Accent) != null;
+        AccentBox.SelectedIndex = own ? 2 : preferences.Accent == Accent.FromWindows ? 1 : 0;
+        AccentButton.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+        if (own) ownAccent = preferences.Accent;
+    }
+
+    /// <summary>An own color is at first the one in use. The button changes it, so the arrow keys never open a dialog.</summary>
+    void AccentChosen(object sender, SelectionChangedEventArgs e)
+    {
+        int chosen = AccentBox.SelectedIndex;
+        if (chosen >= 0) Change(() => preferences.SetAccent(chosen switch { 0 => Accent.FromTheme, 1 => Accent.FromWindows, _ => ownAccent ?? Accent.Of(preferences.Theme.ActiveIndicator) }));
+    }
+
+    void AccentClicked(object sender, RoutedEventArgs e)
+    {
+        Argb? color = null;
+        Try(() => color = Dialogs.Color(Handle, Accent.Color(preferences.Accent) ?? preferences.Theme.ActiveIndicator));
+        if (color is { } chosen) Change(() => preferences.SetAccent(Accent.Of(chosen)));
+    }
+
     // ---------- screens ----------
 
     sealed record ScreenEntry(string Id, string Name) { public override string ToString() => Name; } // read out by screen readers
@@ -423,6 +461,55 @@ public sealed partial class SettingsWindow : Window
         BarShortcutBox.Text = preferences.BarShortcut?.Text ?? Words.Of("off");
         BarShortcutNote.Text = Words.Of("settings.bar.shortcut.note");
         ShowBarItems();
+        ShowClock();
+    }
+
+    /// <summary>A date format in the list, shown as the date it gives now. Null for the user's own.</summary>
+    sealed record FormatEntry(string? Format, string Name) { public override string ToString() => Name; } // read out by screen readers
+    bool ownFormat; // chosen here, also while it is the same as a ready-made one
+
+    void ShowClock()
+    {
+        string format = preferences.DateFormat;
+        ownFormat |= format != "" && !BarClock.Formats.Contains(format);
+        List<FormatEntry> formats = [new("", Words.Of("language.windows")), .. BarClock.Formats.Select(f => new FormatEntry(f, Result(f))), new(null, Words.Of("settings.bar.format.custom"))];
+        FormatBox.ItemsSource = formats;
+        FormatBox.SelectedIndex = ownFormat ? formats.Count - 1 : formats.FindIndex(f => f.Format == format);
+        OwnFormatRow.Visibility = ownFormat ? Visibility.Visible : Visibility.Collapsed;
+        if (BarClock.Clean(OwnFormatBox.Text) != format) OwnFormatBox.Text = format; // otherwise it may still be being typed in
+        FormatResult.Text = Result(format);
+        FirstDayBox.ItemsSource = CalendarMonth.FirstDays.Select(d => d switch
+        {
+            DayOfWeek.Sunday => Words.Of("settings.bar.sunday"), DayOfWeek.Monday => Words.Of("settings.bar.monday"), DayOfWeek.Saturday => Words.Of("settings.bar.saturday"), _ => Words.Of("language.windows"),
+        }).ToList();
+        FirstDayBox.SelectedIndex = CalendarMonth.FirstDays.ToList().IndexOf(preferences.FirstDay);
+    }
+
+    static string Result(string format) => BarClock.Text(DateTime.Now, format, CultureInfo.CurrentCulture);
+
+    void FormatChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (showing || FormatBox.SelectedItem is not FormatEntry chosen) return;
+        Change(() =>
+        {
+            ownFormat = chosen.Format == null;
+            if (chosen.Format != null || preferences.DateFormat == "") preferences.SetDateFormat(chosen.Format ?? BarClock.Example);
+        });
+    }
+
+    void OwnFormatTyped(object sender, TextChangedEventArgs e)
+    {
+        if (showing) return;
+        unsavedFormat = BarClock.Clean(OwnFormatBox.Text);
+        FormatResult.Text = Result(unsavedFormat);
+        saving.Stop(); // saved once nothing has been typed for a moment
+        saving.Start();
+    }
+
+    void FirstDayChosen(object sender, SelectionChangedEventArgs e)
+    {
+        int chosen = FirstDayBox.SelectedIndex;
+        if (chosen >= 0) Change(() => preferences.SetFirstDay(CalendarMonth.FirstDays[chosen]));
     }
 
     void ShowBarItems()

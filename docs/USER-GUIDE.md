@@ -97,6 +97,22 @@ The menu bar is a thin strip at the top of the screen. It is off at first. Turn 
 | Network, battery | Click for Windows' quick settings |
 | Date and time | Click for a calendar, and for your notifications |
 
+In **Settings... > Menu bar** you can choose how the date and time are written, and the first day of the week in the calendar. For a format of your own, choose **Your own format** and type it. The result shows while you type:
+
+| Type | For | Example |
+|---|---|---|
+| `D`, `DD` | Day | 5, 05 |
+| `ddd`, `dddd` | Day of the week | Mon, Monday |
+| `M`, `MM`, `MMM`, `MMMM` | Month | 3, 03, Mar, March |
+| `yy`, `yyyy` | Year | 26, 2026 |
+| `H`, `HH` | Hour, up to 23 | 9, 09 |
+| `h`, `hh` | Hour, up to 12 | 9, 09 |
+| `mm` | Minutes | 05 |
+| `A`, `a` | Half of the day | PM, pm |
+| `[text]` | Words of your own | text |
+
+`ddd D MMM, yy | hh:mm A` gives "Mon 28 Dec, 26 | 02:05 PM". There are no seconds, because the bar is drawn once a minute.
+
 Right-click an item for more, such as **Mute** or **Task Manager**, or to hide it from the bar.
 
 ![The sound slider, below its icon in the menu bar](images/sound.png)
@@ -171,6 +187,7 @@ Right-click any icon and choose **Settings...**. Changes show at once.
 
 **Appearance**
 - **Theme:** Opal is dark, Pearl is light and Onyx is dark glass. Everything in OpalShell follows it, also Settings. **Match Windows** switches between your last light and dark themes when Windows does.
+- **Accent color:** what marks the active app, sliders, switches and what is selected. Take it from the theme or from Windows, or choose your own.
 - **Font:** choose one from the list, or any font on your PC with **Other font...**.
 - **Icons:** use OpalShell's icons, apps' own icons, or a pack of your own. See [how to make an icon pack](ICON-PACKS.md).
 - **Background:** make the Dock and the menu bar more or less transparent, with or without blur.
@@ -178,7 +195,7 @@ Right-click any icon and choose **Settings...**. Changes show at once.
 **Dock**
 - **Size and motion:** set the icon size, the spacing, how much icons grow under the pointer, and the animation time.
 - **Position on screen:** put the Dock at the bottom, left or right. With several screens, choose which one has it, or show it on all.
-- **Hide automatically:** the Dock slides away when you aren't using it. Rest the pointer at the edge of the screen to bring it back.
+- **Hide automatically:** the Dock slides away when you aren't using it. Rest the pointer at the edge of the screen to bring it back. Two sliders set how long it waits before it shows and before it hides.
 - **Genie effect:** a window you minimize with its own button, its Dock icon or the menu bar bends into that icon. Click the icon and it comes back out. For Windows key+Down, M and D, also turn on **Also from the keyboard**: OpalShell then hears every key you press, but keeps only whether the Windows key is down. While this is on, windows also snap and maximize without an animation when you use the Windows key. With M and D, only the window in use bends. A window minimized by touch or on a screen without the Dock goes the usual way. So does one whose button you click as soon as the pointer gets there. So does every window if Windows' animation effects are off.
 
 **One app's icon:** right-click the app and choose **Choose icon...**. A square picture with a transparent background looks best. **Use original icon** goes back.

@@ -224,11 +224,11 @@ MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes 
 
 ### New options and controls
 
-Planned on 28 December 2026, not built yet. The tasks are in the [roadmap](ROADMAP.md), in phases 3, 5 and 7.
+Planned on 28 December 2026. Step 1 is built, the rest is not. The tasks are in the [roadmap](ROADMAP.md), in phases 3, 5 and 7.
 
 **Order of work.** Each step is useful by itself, and the risky parts come last:
 
-1. The small options: date format, first day of the week, accent color, and the delays of the Dock.
+1. The small options: date format, first day of the week, accent color, and the delays of the Dock. **Built.**
 2. Hiding when a window overlaps, first for the Dock and then for the menu bar, with the bar's sizes.
 3. The parts that all the larger panels need.
 4. Sound, then the keyboard, then Bluetooth, then the network.
@@ -236,7 +236,7 @@ Planned on 28 December 2026, not built yet. The tasks are in the [roadmap](ROADM
 
 **Options.** What the settings file has now keeps its meaning.
 
-| Option | Choices | Default | Now |
+| Option | Choices | Default | Before |
 |---|---|---|---|
 | Date and time in the bar | The region's own, a few ready-made formats, or your own | The region's own | The region's own |
 | First day of the week | Same as Windows, Sunday, Monday, Saturday | Same as Windows | Same as Windows |
@@ -251,7 +251,7 @@ Planned on 28 December 2026, not built yet. The tasks are in the [roadmap](ROADM
 | Hide the menu bar | Never, when a window overlaps it, always | Never | Never |
 
 - **Date format.** Written as in `ddd D MMM, yy | hh:mm A`, which gives "Mon 28 Dec, 26 | 02:05 PM". The names of days and months stay in the region's language. Settings shows the result while you type. A format without a time or a date is fine, but there are no seconds, because the bar would then have to be drawn every second instead of every minute.
-- **Accent color.** It is what marks the active app, sliders, switches and the selected item. Text on it turns black or white, whichever is easier to read, as today. Windows' contrast themes always win.
+- **Accent color.** It is what marks the active app, sliders, switches and the selected item. Text on it turns black or white, whichever is easier to read. A color that would be hard to see on the theme is moved toward the color of its text, until the contrast is 3 to 1. Windows' contrast themes always win.
 - **When a window overlaps.** Windows has events for windows that move, so nothing is polled. They come very often during a move, so they are only listened to while this option is on, and looked at a few times a second at most. Only visible windows on the same screen count.
 - **A menu bar that hides** gives its space back, or windows would keep clear of an empty strip. It returns when the pointer rests at the top edge, with the same delays as the Dock, and while the keyboard or one of its panels is in use.
 - **Pins from the taskbar.** Windows has no supported way to read them. Desktop apps leave a shortcut in a known folder, but on the PC used here the pinned Store app was only in a registry value without a documented format. So OpalShell shows what it found and lets the user choose what to add. It never removes a pin.

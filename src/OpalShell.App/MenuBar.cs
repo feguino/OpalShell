@@ -640,7 +640,7 @@ sealed class MenuBar : IDisposable
                 yield return new(BatteryKey, b.PluggedIn ? Words.Of("bar.battery.pluggedIn", b.Level) : Words.Of("bar.battery", b.Level), Symbol: BatterySymbol(b.Level, b.PluggedIn));
                 break;
             case BarItem.Clock:
-                yield return new(ClockKey, $"{BarClock.LongDate(now, region)}, {BarClock.Time(now, region)}", $"{BarClock.Date(now, region)}   {BarClock.Time(now, region)}");
+                yield return new(ClockKey, $"{BarClock.LongDate(now, region)}, {BarClock.Time(now, region)}", BarClock.Text(now, preferences.DateFormat, region));
                 break;
         }
     }
@@ -707,7 +707,7 @@ sealed class MenuBar : IDisposable
             panel!.Closed += () => Pace(MeterPace);
             Pace(OpenMeterPace);
         }
-        else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications), IsOn(BarItem.Island) ? () => OpenTimer(bar, keys) : null));
+        else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications), IsOn(BarItem.Island) ? () => OpenTimer(bar, keys) : null, preferences.FirstDay));
         else if (key == ArrowKey) Open(bar, key, keys, TrayPanel.Create(docks.Theme, bar.Scale, HiddenIcons, bar.OnScreen(key), bar.Screen.Area, bar.Before, (icon, other, at) => TrayHost.Click(icon, other, false, at)));
     }
 

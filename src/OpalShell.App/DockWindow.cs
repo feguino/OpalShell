@@ -441,14 +441,14 @@ sealed class DockWindow : IDisposable, IReadable
 
     void HideSoon()
     {
-        if (preferences.AutoHide && !tucked) SetTimer(hwnd, HideTimer, 600, 0);
+        if (preferences.AutoHide && !tucked) SetTimer(hwnd, HideTimer, (uint)preferences.HideDelay, 0);
     }
 
     /// <summary>Hides the dock if it is not in use. While something is open or being dragged, the timer asks again.</summary>
     void TryHide()
     {
         if (!preferences.AutoHide || hovering || tucked) { KillTimer(hwnd, HideTimer); return; } // PointerLeft starts it again
-        if (dragging || dropping || showingOff || menuOpen || pressed != null || preview != null || Focused != null) return;
+        if (dragging || dropping || showingOff || menuOpen || pressed != null || preview != null || Focused != null) { SetTimer(hwnd, HideTimer, (uint)Math.Max(preferences.HideDelay, 250), 0); return; } // a short delay would ask all the time
         KillTimer(hwnd, HideTimer);
         tucked = true;
         renderer.HideLabel();
@@ -462,7 +462,7 @@ sealed class DockWindow : IDisposable, IReadable
         if (approaching) return;
         approaching = true;
         TrackLeaving();
-        SetTimer(hwnd, RevealTimer, 80, 0);
+        SetTimer(hwnd, RevealTimer, (uint)preferences.ShowDelay, 0);
     }
 
     void Reveal()

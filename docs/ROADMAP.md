@@ -75,7 +75,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Arrange Settings in pages.** A sidebar with General, Appearance, Dock, Menu bar and App launcher, and pictures of the themes. Everything in the right-click menu can also be done there, so an app's own menu is short.
 - [x] **Add the Onyx theme.** Dark glass for the Dock and the menu bar, after MacDock's main theme.
 - [x] **Back up the settings file.** Keep the last good copy and restore it if the file is damaged. The damaged file is kept aside.
-- [ ] **Choose the accent color.** From the theme, from Windows, or your own. It marks the active app, sliders, switches and what is selected.
+- [x] **Choose the accent color.** From the theme, from Windows, or your own. It marks the active app, sliders, switches and what is selected.
 
 ## Phase 4: Languages
 
@@ -107,7 +107,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Work without a mouse.** Reach and use the Dock from the keyboard and with a screen reader, and stay readable in high contrast. The shortcut is Ctrl+Alt+D and can be changed in Settings.
 - [x] **Hide the Windows taskbar, optionally.** Off by default, in the right-click menu and Settings. A small second process brings the taskbar back if the Dock crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` does it by hand.
 - [ ] **Hide when a window overlaps.** Never, when a window overlaps the Dock, or always, instead of only on and off.
-- [ ] **Choose the delays.** How long before a hidden Dock shows, 100 ms at first, and before it hides again, 800 ms at first.
+- [x] **Choose the delays.** How long before a hidden Dock shows, 100 ms at first, and before it hides again, 800 ms at first.
 - [ ] **Show it when it is wanted.** Two switches: show a hidden Dock while the desktop is in use, and while the launcher is open.
 - [ ] **Add pins from the Windows taskbar.** Show what is pinned there and choose what to add. Windows has no supported way to read this, so some apps may be missing.
 
@@ -146,8 +146,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Choose what appears.** Turn each item on or off in Settings, and drag those at the right to change their order.
 - [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness met their targets, and startup did after the next task. The results are in the [plan](PLAN.md#menu-bar).
 - [x] **Start faster.** The published Dock shows after 0.32 s, 37% before MacDock's, with the launcher and menu bar on. The target was 30%. What slowed it is in the [plan](PLAN.md#startup).
-- [ ] **Choose the date format.** The region's own, a ready-made one, or your own, such as `ddd D MMM, yy | hh:mm A`, with the result shown while you type.
-- [ ] **Choose the first day of the week.** Same as Windows, Sunday, Monday or Saturday, for the calendar.
+- [x] **Choose the date format.** The region's own, a ready-made one, or your own, such as `ddd D MMM, yy | hh:mm A`, with the result shown while you type.
+- [x] **Choose the first day of the week.** Same as Windows, Sunday, Monday or Saturday, for the calendar.
 - [ ] **Choose the bar's sizes.** Sliders for the size of its items and the space around them. The bar grows with them.
 - [ ] **Hide the bar.** Never (the default), when a window overlaps it, or always. While it can hide, it reserves no space.
 - [ ] **Make the parts for larger panels.** Sections, pages with a way back, lists that scroll, and one switch for all panels.

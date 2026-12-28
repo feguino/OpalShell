@@ -27,7 +27,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Screen readers can read and use the Dock, and it follows Windows' contrast themes.
 - The right-click menu lists an app's open windows.
 - Badges: unread counts from apps that put them in their window titles, and a dot when an app asks for attention. They can be turned off.
-- Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the edge of the screen. Off by default.
+- Hide automatically: the Dock slides away when not in use and returns when the pointer rests at the edge of the screen. Off by default. Both delays can be set.
 - Genie effect: a window minimized with its own button, from the Dock or from the menu bar bends into its Dock icon, and comes back out of it. Off by default. **Also from the keyboard** does the same for Windows key+Down, M and D.
 - Hide the Windows taskbar, off by default. It comes back when OpalShell closes, crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` brings it back by hand.
 - App launcher: all your installed apps in one panel, opened from a Dock button (**Add to Dock > App launcher**) or a shortcut chosen in Settings. Off until you add one of them. Its icons are loaded by a second `OpalShell.exe` that runs for a few seconds, which saves about 36 MB of memory.
@@ -42,6 +42,8 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Menu bar, off by default: a thin bar at the top that other windows keep clear of. It shows the active app with its window commands, tray icons, network, sound, battery, and the date and time.
 - Each menu bar item can be turned off in Settings, and those at the right can be dragged into any order, or moved with Ctrl+Left and Ctrl+Right. The bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
 - Keyboard language in the menu bar: shows the one in use, and a click changes it. It appears when you have more than one.
+- Date format: the date and time in the menu bar as your region writes them, in a ready-made format, or in your own, such as `ddd D MMM, yy | hh:mm A`.
+- First day of the week in the calendar: the same as Windows, Sunday, Monday or Saturday.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.
 - Sound and brightness in the menu bar, each with OpalShell's own slider. The wheel over the icon works too, and each screen has its own brightness.
 - Bluetooth in the menu bar: turn it on or off, and see the connected devices.
@@ -72,6 +74,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Live window previews, with switching and closing. They can be turned off.
 - Settings window with a sidebar: General, Appearance, Dock, Menu bar, App launcher and About. Open it from the right-click menu or by starting OpalShell again.
 - An app's right-click menu on the Dock has only what is about that app. The rest is in Settings, and in the Dock's own menu: right-click between two icons or at either end.
+- Accent color: from the theme, from Windows, or your own.
 - Sliders for icon size, spacing, magnification and animation time, on top of any theme.
 - Font: Inter, DM Sans, Windows' own, or with **Other font...** any font on your PC, for the Dock, launcher, menu bar and Settings. Inter is the default.
 - Background: sliders for the transparency of the Dock and of the menu bar, and a switch for the blur behind them. Themes can turn the blur off too.
