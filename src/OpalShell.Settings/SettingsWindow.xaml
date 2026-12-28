@@ -235,6 +235,12 @@
                     <TextBlock Style="{StaticResource PageName}" Text="{local:Word menu.add.launcher}" />
                 </DockPanel>
             </ListBoxItem>
+            <ListBoxItem x:Name="KeysTab" AutomationProperties.Name="{local:Word settings.keys}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#3E7C6B"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE765;" /></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word settings.keys}" />
+                </DockPanel>
+            </ListBoxItem>
             <ListBoxItem x:Name="AboutTab" AutomationProperties.Name="{local:Word settings.about}">
                 <DockPanel>
                     <Border Style="{StaticResource Tile}" Background="#4A6FA5"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE946;" /></Border>
@@ -438,13 +444,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
-                                <DockPanel Style="{StaticResource Row}">
-                                    <TextBox x:Name="ShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=ShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
-                                    <Label x:Name="ShortcutLabel" Content="{local:Word settings.shortcut}" Target="{Binding ElementName=ShortcutBox}" />
-                                </DockPanel>
-                            </Border>
-                            <TextBlock x:Name="ShortcutNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>
 
                         <StackPanel x:Name="BarPage">
@@ -510,13 +509,6 @@
                                         </DockPanel>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Card}" Margin="0,16,0,0">
-                                    <DockPanel Style="{StaticResource Row}">
-                                        <TextBox x:Name="BarShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=BarShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=BarShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
-                                        <Label x:Name="BarShortcutLabel" Content="{local:Word settings.bar.shortcut}" Target="{Binding ElementName=BarShortcutBox}" />
-                                    </DockPanel>
-                                </Border>
-                                <TextBlock x:Name="BarShortcutNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                         </StackPanel>
 
@@ -524,11 +516,6 @@
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
                                     <CheckBox x:Name="LauncherButtonBox" Content="{local:Word settings.launcher.button}" Checked="LauncherButtonChanged" Unchecked="LauncherButtonChanged" />
-                                    <Border Style="{StaticResource Line}" />
-                                    <DockPanel Style="{StaticResource Row}">
-                                        <TextBox x:Name="LauncherBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=LauncherLabel}" AutomationProperties.HelpText="{Binding ElementName=LauncherNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
-                                        <Label x:Name="LauncherLabel" Content="{local:Word settings.launcher}" Target="{Binding ElementName=LauncherBox}" />
-                                    </DockPanel>
                                 </StackPanel>
                             </Border>
                             <TextBlock x:Name="LauncherNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
@@ -550,6 +537,36 @@
                                         <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="{local:Word settings.launcher.columns.note}" />
                                     </DockPanel>
                                 </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="KeysPage">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <TextBox x:Name="ShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=ShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                                        <Label x:Name="ShortcutLabel" Content="{local:Word settings.shortcut}" Target="{Binding ElementName=ShortcutBox}" />
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel x:Name="BarShortcutRow" Style="{StaticResource Row}">
+                                        <TextBox x:Name="BarShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=BarShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                                        <Label x:Name="BarShortcutLabel" Content="{local:Word settings.bar.shortcut}" Target="{Binding ElementName=BarShortcutBox}" />
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Line}" />
+                                    <DockPanel Style="{StaticResource Row}">
+                                        <TextBox x:Name="LauncherBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=LauncherLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                                        <Label x:Name="LauncherLabel" Content="{local:Word settings.launcher}" Target="{Binding ElementName=LauncherBox}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="ShortcutNote" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.keys.items}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel x:Name="ItemKeys" Margin="0,6" />
+                            </Border>
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.keys.launcher}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel x:Name="LauncherKeys" Margin="0,6" />
                             </Border>
                         </StackPanel>
 

@@ -528,7 +528,11 @@ sealed class MenuBar : IDisposable
         leaving?.Rest();
         leaving = null;
         if (disposed) return;
-        if (ReadKeyboard()) DrawSoon();
+        if (ReadKeyboard())
+        {
+            (panel as KeyboardPanel)?.Update(keyboards, keyboard);
+            DrawSoon();
+        }
         if (!IsOn(BarItem.App)) return;
         nint front = GetForegroundWindow();
         var name = new char[64];
@@ -699,7 +703,11 @@ sealed class MenuBar : IDisposable
         else if (right) ShowMenu(bar, key, keys);
         else if (twice || same) return;
         else if (key == AppKey) ShowAppMenu(bar);
-        else if (key == KeyboardKey) ShowKeyboardMenu(bar);
+        else if (key == KeyboardKey)
+        {
+            nint typedIn = TypedIn(bar);
+            Open(bar, key, keys, new KeyboardPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, keyboards, keyboard, k => Keyboards.Use(typedIn, k.Handle), () => Open(Words.Of("bar.menu.keyboard"), KeyboardSettings)));
+        }
         else if (OpensQuickSettings(key)) docks.Run(Words.Of("bar.quickSettings"), QuickSettings.Open);
         else if (key == SoundKey) Open(bar, key, keys, new SoundPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, volumeState, SetVolume, Mute, () => Open(Words.Of("bar.menu.sound"), SoundSettings)));
         else if (key == BrightnessKey && brightness != null)
@@ -815,16 +823,16 @@ sealed class MenuBar : IDisposable
         Action With(Action<nint> command) => () => { if (IsWindow(window)) command(window); };
     }
 
-    void ShowKeyboardMenu(BarWindow bar) => ShowMenu(bar, KeyboardKey, KeyboardChoices(bar));
-
     IReadOnlyList<Choice> KeyboardChoices(BarWindow bar) =>
         [.. keyboards.Select(k => new Choice(k.FullName, "", () => UseKeyboard(bar, k), k.Handle == keyboard)), Line, Page(Words.Of("bar.menu.keyboard"), "\uE713", KeyboardSettings)];
 
     void UseKeyboard(BarWindow bar, KeyboardLayout chosen)
     {
-        nint window = bar.Before != 0 ? bar.Before : Active; // the one that is typed in
-        if (!Keyboards.Use(window, chosen.Handle)) Log.Write("the window in use belongs to an administrator's program, so its keyboard can't be changed");
+        if (!Keyboards.Use(TypedIn(bar), chosen.Handle)) Log.Write("the window in use belongs to an administrator's program, so its keyboard can't be changed");
     }
+
+    /// <summary>The window that is typed in, also while the bar has the keyboard.</summary>
+    nint TypedIn(BarWindow bar) => bar.Before != 0 ? bar.Before : Active;
 
     /// <summary>What can be done with one button.</summary>
     IReadOnlyList<Choice> Choices(BarWindow bar, string? key) => key switch

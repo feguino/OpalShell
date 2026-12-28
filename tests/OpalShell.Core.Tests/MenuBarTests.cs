@@ -259,6 +259,15 @@ public sealed class MenuBarTests
     [InlineData("not a language", "My keys", "My keys")]
     public void A_keyboard_is_named_in_its_own_language(string language, string keys, string name) => Assert.Equal(name, new KeyboardLayout(1, language, keys).FullName);
 
+    [Fact]
+    public void A_keyboard_has_its_language_and_its_keys_on_two_lines()
+    {
+        var known = new KeyboardLayout(1, "es-MX", "Latin American");
+        var unknown = new KeyboardLayout(1, "", "My keys");
+        Assert.Equal(("Español (México)", "Latin American"), (known.Title, known.Below));
+        Assert.Equal(("My keys", ""), (unknown.Title, unknown.Below));
+    }
+
     // ---------- layout ----------
 
     [Fact]

@@ -72,29 +72,32 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
     /// <param name="detail">Written at the end of the line.</param>
     /// <param name="marked">It is the one in use, which its color shows.</param>
     /// <param name="more">A button with an arrow at the end, that opens a page. Its key is that of the line, and More.</param>
-    protected void AddLine(string key, string text, string symbol, Action press, string detail = "", bool marked = false, (string Name, Action Open)? more = null)
+    /// <param name="below">A second, smaller row of text.</param>
+    protected void AddLine(string key, string text, string symbol, Action press, string detail = "", bool marked = false, (string Name, Action Open)? more = null, string below = "")
     {
+        int high = below == "" ? LineRow : LineRow + 16;
         int left = Edge + 6, end = Wide - Edge - (more == null ? 0 : LineRow + 2), right = end - 6;
-        Box box = Turn(new(Px(Edge), Px(line), Px(end) - Px(Edge), Px(LineRow)));
-        AddText(symbol, 14, Turn(new(Px(left), Px(line), Px(22), Px(LineRow))), face: Visuals.Symbols, colour: marked ? Theme.ActiveIndicator : null);
+        Box box = Turn(new(Px(Edge), Px(line), Px(end) - Px(Edge), Px(high)));
+        AddText(symbol, 14, Turn(new(Px(left), Px(line), Px(22), Px(high))), face: Visuals.Symbols, colour: marked ? Theme.ActiveIndicator : null);
         left += 30;
         if (detail != "")
         {
             SpriteVisual note = Compositor.Text(Surfaces, detail, Px(12), Px(110), Theme.Label);
             int wide = (int)Math.Ceiling(note.Size.X / Scale);
-            note.Centre(Turn(new(Px(right) - (int)note.Size.X, Px(line), (int)note.Size.X, Px(LineRow))));
+            note.Centre(Turn(new(Px(right) - (int)note.Size.X, Px(line), (int)note.Size.X, Px(high))));
             Add(note);
             right -= wide + 8;
         }
-        AddText(text, 13, Turn(new(Px(left), Px(line), Px(right - left), Px(LineRow))), centred: false);
-        AddButton(new(key, text, box, _ => press()) { Detail = detail == "" ? null : () => detail, Cut = TextImage.Width(text, Px(13)) > Px(right - left) });
+        AddText(text, 13, Turn(new(Px(left), Px(line + (below == "" ? 0 : 5)), Px(right - left), Px(below == "" ? high : 22))), centred: false);
+        if (below != "") AddText(below, 12, Turn(new(Px(left), Px(line + 25), Px(right - left), Px(20))), centred: false).Opacity = 0.75f;
+        AddButton(new(key, below == "" ? text : $"{text}, {below}", box, _ => press()) { Detail = detail == "" ? null : () => detail, Cut = TextImage.Width(text, Px(13)) > Px(right - left) || below != "" && TextImage.Width(below, Px(12)) > Px(right - left) });
         if (more is { } page)
         {
-            Box arrow = Turn(new(Px(Wide - Edge - LineRow), Px(line), Px(LineRow), Px(LineRow)));
+            Box arrow = Turn(new(Px(Wide - Edge - LineRow), Px(line), Px(LineRow), Px(high)));
             AddText(Words.RightToLeft ? "\uE76B" : "\uE76C", 10, arrow, face: Visuals.Symbols);
             AddButton(new(key + More, page.Name, arrow, _ => page.Open()));
         }
-        line += LineRow;
+        line += high;
     }
 
     /// <summary>A sentence instead of lines, such as why there are none. It can take several rows.</summary>
@@ -213,6 +216,48 @@ sealed class BluetoothPanel(Theme theme, double scale, Box below, Box screen, ni
     {
         if (now == state && (found ?? []).SequenceEqual(devices ?? []) && found == null == (devices == null)) return;
         (state, devices) = (now, found);
+        Refill();
+    }
+}
+
+/// <summary>The keyboards the user can type with. A click changes to one.</summary>
+/// <param name="use">Told which. It returns false if Windows doesn't allow it.</param>
+sealed class KeyboardPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, IReadOnlyList<KeyboardLayout> all, nint inUse, Func<KeyboardLayout, bool> use, Action settings)
+    : ControlPanel(theme, scale, Top + LineRow + 6 + Foot, below, screen, cameFrom)
+{
+    bool refused;
+    public override string Title => Words.Of("panel.keyboard");
+
+    protected override void Fill()
+    {
+        Heading(Title);
+        Lines(() =>
+        {
+            foreach (KeyboardLayout keyboard in all)
+            {
+                bool now = keyboard.Handle == inUse;
+                AddLine("keyboard:" + keyboard.Handle, keyboard.Title, "\uE765", () => Choose(keyboard), now ? Words.Of("panel.inUse") : "", now, below: keyboard.Below);
+            }
+            if (refused) AddNote(Words.Of("panel.keyboard.refused"));
+        }, "settings", Words.Of("bar.menu.keyboard"), settings);
+    }
+
+    void Choose(KeyboardLayout keyboard)
+    {
+        if (use(keyboard))
+        {
+            Close(true); // back to typing
+            use(keyboard); // again: Windows can put the old one back when the window comes to the front
+            return;
+        }
+        refused = true;
+        Refill();
+    }
+
+    public void Update(IReadOnlyList<KeyboardLayout> keyboards, nint used)
+    {
+        if (used == inUse && keyboards.SequenceEqual(all)) return;
+        (all, inUse) = (keyboards, used);
         Refill();
     }
 }

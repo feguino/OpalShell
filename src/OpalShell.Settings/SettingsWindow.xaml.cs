@@ -107,7 +107,7 @@ public sealed partial class SettingsWindow : Window
 
     void PageChosen(object sender, SelectionChangedEventArgs e)
     {
-        foreach (var (tab, page) in new[] { (GeneralTab, GeneralPage), (AppearanceTab, AppearancePage), (DockTab, DockPage), (BarTab, BarPage), (LauncherTab, LauncherPage), (AboutTab, AboutPage) })
+        foreach (var (tab, page) in new[] { (GeneralTab, GeneralPage), (AppearanceTab, AppearancePage), (DockTab, DockPage), (BarTab, BarPage), (LauncherTab, LauncherPage), (KeysTab, KeysPage), (AboutTab, AboutPage) })
         {
             page.Visibility = tab.IsSelected ? Visibility.Visible : Visibility.Collapsed;
             if (tab.IsSelected) PageTitle.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding { Source = tab, Path = new(AutomationProperties.NameProperty) });
@@ -329,10 +329,8 @@ public sealed partial class SettingsWindow : Window
             PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
             ShowScreens(ScreenBox, ScreenRow, preferences.Screen);
             ShowBar();
-            ShortcutBox.Text = preferences.Shortcut?.Text ?? Words.Of("off");
-            ShortcutNote.Text = Words.Of("settings.shortcut.note");
-            LauncherBox.Text = preferences.LauncherShortcut?.Text ?? Words.Of("off");
-            LauncherNote.Text = Words.Of("settings.launcher.note");
+            ShowKeys();
+            LauncherNote.Text = Words.Of("settings.launcher.note", Words.Of("settings.keys"));
             HideBox.ItemsSource = WaysToHide;
             HideBox.SelectedIndex = (int)preferences.Hide; // listed in the same order
             DelaySliders.IsEnabled = preferences.Hide != HideWhen.Never || preferences.MenuBar && preferences.BarHide != HideWhen.Never;
@@ -472,8 +470,6 @@ public sealed partial class SettingsWindow : Window
         BarBox.IsChecked = preferences.MenuBar;
         BarOptions.IsEnabled = preferences.MenuBar;
         ShowScreens(BarScreenBox, BarScreenRow, preferences.BarScreen);
-        BarShortcutBox.Text = preferences.BarShortcut?.Text ?? Words.Of("off");
-        BarShortcutNote.Text = Words.Of("settings.bar.shortcut.note");
         ShowBarItems();
         ShowClock();
     }
@@ -713,20 +709,45 @@ public sealed partial class SettingsWindow : Window
         if (Enum.IsDefined(when)) Change(() => preferences.SetHide(when));
     }
 
+    // ---------- keyboard shortcuts ----------
+
+    void ShowKeys()
+    {
+        ShortcutBox.Text = preferences.Shortcut?.Text ?? Words.Of("off");
+        BarShortcutBox.Text = preferences.BarShortcut?.Text ?? Words.Of("off");
+        LauncherBox.Text = preferences.LauncherShortcut?.Text ?? Words.Of("off");
+        BarShortcutRow.IsEnabled = preferences.MenuBar;
+        ShortcutNote.Text = Words.Of("settings.shortcut.note");
+        List(ItemKeys, ("keys.arrows", "keys.arrows.do"), ("keys.enter", "keys.enter.do"), ("keys.menu", "keys.menu.do"), ("keys.move", "keys.move.do"), ("keys.letter", "keys.letter.do"), ("keys.esc", "keys.esc.do"));
+        List(LauncherKeys, ("keys.tab", "keys.tab.do"), ("keys.sides", "keys.sides.do"), ("keys.f2", "keys.f2.do"));
+
+        static void List(StackPanel into, params (string Keys, string Does)[] all)
+        {
+            into.Children.Clear(); // the language may be another one
+            foreach (var (keys, does) in all)
+            {
+                var row = new DockPanel { Margin = new(14, 6, 14, 6) };
+                row.Children.Add(new TextBlock { Text = Words.Of(keys), Width = 190, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold });
+                row.Children.Add(new TextBlock { Text = Words.Of(does), TextWrapping = TextWrapping.Wrap });
+                into.Children.Add(row);
+            }
+        }
+    }
+
     void ShortcutPressed(object sender, KeyEventArgs e)
     {
         Key key = e.Key == Key.System ? e.SystemKey : e.Key; // System: Alt is held
         if (key is Key.Tab or Key.Escape || (key == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt)) return; // these keep their meaning
         e.Handled = true;
-        var (now, set, note) = sender == LauncherBox ? (preferences.LauncherShortcut, (Action<Shortcut?>)preferences.SetLauncherShortcut, LauncherNote)
-            : sender == BarShortcutBox ? (preferences.BarShortcut, preferences.SetBarShortcut, BarShortcutNote)
-            : (preferences.Shortcut, preferences.SetShortcut, ShortcutNote);
+        var (now, set) = sender == LauncherBox ? (preferences.LauncherShortcut, (Action<Shortcut?>)preferences.SetLauncherShortcut)
+            : sender == BarShortcutBox ? (preferences.BarShortcut, preferences.SetBarShortcut) : (preferences.Shortcut, preferences.SetShortcut);
         if (key is Key.Back or Key.Delete) { Change(() => set(null)); return; }
         var held = (ShortcutKeys)(int)Keyboard.Modifiers; // both have Windows' values
         if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) held |= ShortcutKeys.Win;
         var pressed = new Shortcut(held, KeyInterop.VirtualKeyFromKey(key));
         if (!pressed.Usable || pressed == now) return; // perhaps not finished yet
-        if (!Hotkey.IsFree(pressed)) { note.Text = Words.Of("settings.shortcut.used", pressed.Text); return; }
+        if (pressed == preferences.Shortcut || pressed == preferences.BarShortcut || pressed == preferences.LauncherShortcut) { ShortcutNote.Text = Words.Of("settings.shortcut.own", pressed.Text); return; }
+        if (!Hotkey.IsFree(pressed)) { ShortcutNote.Text = Words.Of("settings.shortcut.used", pressed.Text); return; }
         Change(() => set(pressed));
     }
 

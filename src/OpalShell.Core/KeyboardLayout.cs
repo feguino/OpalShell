@@ -9,7 +9,12 @@ namespace OpalShell.Core;
 public sealed record KeyboardLayout(nint Handle, string Language, string Name)
 {
     /// <summary>The language, in that language, and the keyboard: "Español (México), Latin American".</summary>
-    public string FullName => Culture(Language) is not { } culture ? Name : Name == "" ? Titled(culture) : $"{Titled(culture)}, {Name}";
+    public string FullName => Below == "" ? Title : $"{Title}, {Below}";
+
+    /// <summary>The language, in that language, or the keyboard if Windows doesn't say.</summary>
+    public string Title => Culture(Language) is { } culture ? Titled(culture) : Name;
+    /// <summary>The keyboard, if Title doesn't say it already.</summary>
+    public string Below => Culture(Language) == null ? "" : Name;
 
     /// <summary>What the menu bar shows for each: "ES", or "ES-MX" when another one has the same language for another region.</summary>
     public static IReadOnlyList<string> Codes(IReadOnlyList<KeyboardLayout> layouts)

@@ -43,7 +43,8 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Each menu bar item can be turned off in Settings, and those at the right can be dragged into any order, or moved with Ctrl+Left and Ctrl+Right. The bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
 - Menu bar sizes: sliders for the size of its items and the space around them. The bar grows with them.
 - The menu bar can hide too: always, or only while a window overlaps it. Windows then use its space, and it returns when the pointer rests at the top of the screen.
-- Keyboard language in the menu bar: shows the one in use, and a click changes it. It appears when you have more than one.
+- Keyboard shortcuts have their own page in Settings, which also lists the other keys.
+- Keyboard language in the menu bar: shows the one in use. Click it for all of them, each with its layout, and choose one. It appears when you have more than one.
 - Date format: the date and time in the menu bar as your region writes them, in a ready-made format, or in your own, such as `ddd D MMM, yy | hh:mm A`.
 - First day of the week in the calendar: the same as Windows, Sunday, Monday or Saturday.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.

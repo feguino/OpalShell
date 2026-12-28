@@ -60,10 +60,10 @@ Most options are also in Settings: right-click any icon and choose **Settings...
 
 ## Open any app with the launcher
 
-The launcher shows all your apps. It is off until you add a way to open it. In **Settings... > App launcher**, do one or both:
+The launcher shows all your apps. It is off until you add a way to open it. Do one or both:
 
-- turn on **Show a button on the Dock**
-- choose a keyboard shortcut, such as Ctrl+Alt+A
+- turn on **Show a button on the Dock** in **Settings... > App launcher**
+- choose a shortcut, such as Ctrl+Alt+A, in **Settings... > Keyboard shortcuts**
 
 ![The app launcher with pinned apps](images/launcher.png)
 
@@ -94,7 +94,7 @@ To leave its space to your windows, set **Hide automatically** on the same page 
 | Active app | Click to maximize, minimize or close its window, or move it to the next screen |
 | Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip, move to another place or [change the volume](#control-the-music). Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too, as do [device alerts](#see-what-happens-to-your-devices), and apps that [use the microphone or camera](#see-which-app-uses-the-microphone-or-camera) |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
-| Keyboard language | Click to change it. Shown if you have more than one |
+| Keyboard language | Click for your languages and the layout of each, and choose one. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details. Choose in Settings which of them to show |
 | Bluetooth | Click to turn it on or off, and to see what is connected |
 | Sound | Click for the volume, the microphone, [the devices and the apps](#choose-a-sound-device-and-change-the-volume-of-an-app), or turn the mouse wheel over the icon |
@@ -237,7 +237,7 @@ You can also [write your own theme](../README.md#settings).
 | F2, in the launcher | Rename the selected folder |
 | Esc | Go back |
 
-You can change the three shortcuts in Settings. OpalShell also works with screen readers and with Windows' contrast themes.
+You can change the first three in **Settings... > Keyboard shortcuts**, where the other keys are listed too. OpalShell also works with screen readers and with Windows' contrast themes.
 
 ## Solve common problems
 
@@ -253,7 +253,7 @@ If you use the zip, write the path of your own `OpalShell.exe` instead.
 
 **I can't find the Dock's menu.** Right-click between two icons, or at either end of the Dock. Settings has the same options, and is in the menu of every icon.
 
-**A keyboard shortcut does nothing.** Another program may be using it. Choose a different one in Settings, which tells you if a shortcut is taken.
+**A keyboard shortcut does nothing.** Another program may be using it. Choose a different one in **Settings... > Keyboard shortcuts**, which tells you if a shortcut is taken.
 
 **An app has no badge.** Windows doesn't let OpalShell see the badges on the taskbar. It can show a number only when the app puts one in its window title, such as "(3) Discord".
 
@@ -263,7 +263,7 @@ If you use the zip, write the path of your own `OpalShell.exe` instead.
 
 **No notifications show in the menu bar.** Turn off Do Not Disturb, and look in Windows' **Settings > Privacy & security > Notifications** whether apps may read them.
 
-**The keyboard language doesn't change.** The menu bar can't change it for a program that runs as administrator. Press Windows+Space instead.
+**The keyboard language doesn't change.** The menu bar can't change it for a program that runs as administrator, and says so. Press Windows+Space instead.
 
 **An app shows its own icon, not a matching one.** OpalShell has icons only for some of Windows' own apps. Choose a picture for the app, or make an icon pack.
 

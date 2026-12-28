@@ -152,7 +152,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Hide the bar.** Never (the default), when a window overlaps it, or always. While it can hide, it reserves no space.
 - [x] **Make the parts for larger panels.** Sections, pages with a way back, lists that scroll, and one switch for all panels.
 - [x] **Larger sound panel.** The microphone, a choice of output and input device for music and for calls, and a page for each device with the volume of every app.
-- [ ] **Keyboard panel.** Each language with the name of its layout, the one in use marked, and a link to Windows' settings.
+- [x] **Keyboard panel.** Each language with the name of its layout, the one in use marked, and a link to Windows' settings.
+- [x] **Keyboard shortcuts in Settings.** One page for the shortcuts of the Dock, the menu bar and the launcher, with a list of the other keys.
 - [ ] **Larger Bluetooth panel.** Paired devices with their kind and whether they are connected, devices nearby while the panel is open, and pairing.
 - [ ] **Network panel.** Adapters with their address and a button to copy it, a Wi-Fi switch, and the networks nearby to connect to. Windows shows those only if desktop apps may use the location; the panel explains that.
 - [ ] **Mobile hotspot in the network panel.** Turn it on or off. First try whether Windows lets OpalShell do that.

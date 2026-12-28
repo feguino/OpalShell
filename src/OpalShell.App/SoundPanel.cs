@@ -59,7 +59,7 @@ sealed class SoundPanel : ControlPanel
         AddSection(title);
         foreach (SoundDevice d in all)
         {
-            string use = d is { Music: true, Calls: true } ? Words.Of("panel.sound.inUse") : d.Music ? Words.Of("panel.sound.music") : d.Calls ? Words.Of("panel.sound.calls") : "";
+            string use = d is { Music: true, Calls: true } ? Words.Of("panel.inUse") : d.Music ? Words.Of("panel.sound.music") : d.Calls ? Words.Of("panel.sound.calls") : "";
             string id = d.Id, name = NameOf(d);
             AddLine("use:" + id, name, SymbolOf(d), () => { if (!d.Music || !d.Calls) mixer.Choose(id, !d.Music, !d.Calls); }, use, use != "",
                 more: (Words.Of("panel.sound.more", name), () => OpenPage(id, "use:" + id + More, name)));
@@ -85,7 +85,7 @@ sealed class SoundPanel : ControlPanel
         }, "settings", Words.Of("bar.menu.sound"), settings);
 
         void AddUse(string key, string text, string symbol, bool on) =>
-            AddLine(key, text, symbol, () => { if (!on) mixer.Choose(d.Id, key == "music", key == "calls"); }, on ? Words.Of("panel.sound.inUse") : "", on);
+            AddLine(key, text, symbol, () => { if (!on) mixer.Choose(d.Id, key == "music", key == "calls"); }, on ? Words.Of("panel.inUse") : "", on);
     }
 
     void AddDeviceLevel(string key, string name, SoundDevice d) =>
