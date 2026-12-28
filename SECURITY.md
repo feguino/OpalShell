@@ -40,7 +40,7 @@ A report showing that any of these is untrue is very welcome.
 - With Bluetooth in the menu bar, OpalShell asks Windows whether it is on and, while its panel is open, for the names of the connected devices. It saves neither.
 - With the status island in the menu bar, OpalShell asks Windows for the title, artist, cover and position of what is playing. This includes videos in a browser. It saves and sends none of it.
 - Windows draws the window previews. OpalShell doesn't read, save or send what they show.
-- With the genie effect on, which it isn't by default, OpalShell takes a picture of each window you minimize from the Dock or the menu bar. It keeps the picture only in memory, never saves or sends it, and drops it when the window is back or closed.
+- With the genie effect on, which it isn't by default, OpalShell follows where the pointer is, and takes a picture of a window when the pointer reaches its minimize button, or when you minimize it from the Dock or the menu bar. It keeps the picture only in memory and never saves or sends it. It drops it when the pointer leaves the button, or when the minimized window is back or closed.
 - It writes only to its settings folder (`%APPDATA%\OpalShell`), its log and a note of your taskbar setting (`%LOCALAPPDATA%\OpalShell`), an update you chose to install (`update` in that folder, removed later), its own Windows startup entry if you turn that on, and any file you choose when exporting a profile.
 - The installer writes only to `%LOCALAPPDATA%\Programs\OpalShell`, the Start menu, and your list of installed apps. The uninstaller removes those, the log and the startup entry, and deletes your settings only if you say so.
 

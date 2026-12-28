@@ -314,7 +314,7 @@
   "settings.badges": "Badges",
   "settings.badges.note": "Affiche le nombre de messages non lus des applications qui l'indiquent dans le titre de leur fenêtre, et un point quand une application demande votre attention.",
   "settings.genie": "Effet génie",
-  "settings.genie.note": "Une fenêtre réduite depuis le Dock se courbe vers son icône, et en ressort quand vous cliquez sur l'icône.",
+  "settings.genie.note": "Une fenêtre réduite à la souris se courbe vers son icône du Dock, et en ressort quand vous cliquez sur l'icône.",
   "settings.startup": "Démarrer avec Windows",
   "settings.startup.note": "Ouvre le Dock quand vous vous connectez.",
   "settings.profile.note": "Un profil est un fichier avec vos applications épinglées et votre thème, à conserver ou à partager.",

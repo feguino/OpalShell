@@ -224,7 +224,7 @@ MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes 
 
 ### Genie effect
 
-Built for minimizing from the Dock and the menu bar, and for coming back from the Dock. Tried on 27 December 2026 on one PC with two screens at 60 Hz. Frames and times were measured with a prototype.
+Built for minimizing with a window's own button, from the Dock and from the menu bar, and for coming back from the Dock. Tried on 27 December 2026 on one PC with two screens at 60 Hz. Frames and times were measured with a prototype.
 
 - **How it works.** A picture of the window is cut into 100 slices, across the way to the Dock. Windows' compositor moves and bends them, so OpalShell draws nothing during the flight.
 - **It is smooth.** Every flight had about 60 frames a second and none was dropped, also with a maximized window. A Dock at the left works the same way.
@@ -234,8 +234,11 @@ Built for minimizing from the Dock and the menu bar, and for coming back from th
 - **Never over the whole screen.** Windows would take that for a full-screen app, and the Dock and the menu bar would hide. The effect's window is only as large as the flight needs.
 - **Pictures of minimized windows** are needed for the way back. They stay in memory, packed, up to 64 MB together, and are dropped when the window is back or closed. With the effect on, OpalShell used 41 to 66 MB of private memory in these tests, against 37 MB with it off.
 - **Tried:** the Dock at the bottom, left and right, a second screen, a maximized window, Calculator and Edge with a moving page, a click in mid-flight, and quitting in mid-flight.
-- **From the window's own button** it doesn't work yet. Windows says so only when the window is already going. With the picture ready beforehand there was no gap in ten tries. So the picture has to be made when the pointer reaches the button.
-- **Still open:** the window's own button, minimizing from the keyboard or by the app itself, video and games, and 120 Hz and more.
+- **From the window's own button**, Windows says so only when the window is already going. So the picture is made when the pointer reaches the button, and waits in the effect's window, which is hidden until then. It was ready 0.06 to 0.11 s after the pointer arrived. With a faster click, Windows' own animation plays.
+- **Which button it is.** Programs are asked what is under the pointer, but only near a window's top corner. Windows' own answer still follows the narrower buttons of old versions, so the place counts too. It worked with a classic window, Edge, Calculator and Terminal.
+- **The pointer is followed** with events that Windows puts in a queue, so it is never held up. At 1,000 of them a second, the most a usual mouse sends, this took 1 to 5% of one core in a test program, and nothing while the pointer was still.
+- **A pointer that rests** on the button for 10 s lets the picture go. When it moves there again, a new one is made.
+- **Still open:** minimizing from the keyboard or by the app itself, video and games, and 120 Hz and more.
 
 ### Updates
 

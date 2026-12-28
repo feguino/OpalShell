@@ -92,8 +92,10 @@ sealed class GenieLayer : IDisposable
     /// <summary>Shows the picture, in its place or in the icon.</summary>
     /// <param name="image">Its rows go toward the dock: see WindowPixels.Turn.</param>
     /// <param name="window">Its place on the screen.</param>
-    public void Show(IconImage image, Box window, GenieIcon icon, bool away)
+    /// <param name="secret">Ready, but not seen until Reveal.</param>
+    public void Show(IconImage image, Box window, GenieIcon icon, bool away, bool secret = false)
     {
+        WindowPicture.Cloak(hwnd, secret);
         Box area = GeniePath.Area(window, icon.Place, icon.Screen);
         GeniePath path = GeniePath.Create(window, icon.Place, area, icon.Side);
         root.Size = new(area.Width, area.Height);
@@ -121,6 +123,8 @@ sealed class GenieLayer : IDisposable
 
         int Row(int i) => (int)((long)image.Height * i / Strips);
     }
+
+    public void Reveal() => WindowPicture.Cloak(hwnd, false);
 
     /// <summary>Moves the picture into the icon, or out of it. Ends early with Finish.</summary>
     public Task Fly(bool away)

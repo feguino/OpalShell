@@ -24,6 +24,31 @@ public sealed class GenieTests
         Assert.Equal(new Box(100, 1, 1920, 1079), GeniePath.Area(screen, new(1000, 1010, 48, 48), screen));
     }
 
+    [Theory]
+    [InlineData(1099, 200, true)]
+    [InlineData(841, 247, true)]
+    [InlineData(839, 210, false)]
+    [InlineData(1000, 248, false)]
+    [InlineData(1000, 199, false)]
+    [InlineData(1100, 210, false)]
+    public void Knows_the_corner_with_the_buttons(int x, int y, bool near)
+    {
+        Assert.Equal(near, MinimizeButton.IsNear(window, x, y, 1, false));
+        Assert.Equal(near, MinimizeButton.IsNear(window, 300 + 1099 - x, y, 1, true)); // the other way round
+    }
+
+    [Fact]
+    public void Knows_the_minimize_button()
+    {
+        foreach (int hit in new[] { 1, 2, 8 }) Assert.True(MinimizeButton.IsHit(hit, window, 980, 1, false));
+        foreach (int other in new[] { 0, 9, 20 }) Assert.False(MinimizeButton.IsHit(other, window, 980, 1, false));
+        Assert.True(MinimizeButton.IsHit(8, window, 900, 1, false)); // farther left, but the program says so
+        Assert.False(MinimizeButton.IsHit(2, window, 900, 1, false)); // the title bar
+        Assert.False(MinimizeButton.IsHit(8, window, 1030, 1, false)); // the maximize button
+        Assert.True(MinimizeButton.IsHit(1, window, 860, 2, false));
+        Assert.True(MinimizeButton.IsHit(1, window, 420, 1, true));
+    }
+
     [Fact]
     public void Turns_columns_into_rows()
     {

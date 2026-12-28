@@ -12,12 +12,14 @@ readonly record struct GenieIcon(Box Screen, Box Place, DockPosition Side, nint 
 
 /// <summary>
 /// The genie effect: a window bends into its icon when it is minimized, and comes back out of it. It has a thread of its own, so
-/// the Dock never waits for it. Whatever goes wrong, the window is still minimized or brought back, only without the effect.
+/// the Dock never waits for it. A window that is minimized with its own button is gone at once, so its picture is made when the
+/// pointer reaches the button. Whatever goes wrong, the window is still minimized or brought back, only without the effect.
 /// </summary>
 sealed class Genie : IDisposable
 {
     const int MostPacked = 64 << 20; // bytes, for all pictures together
     static readonly TimeSpan patience = TimeSpan.FromMilliseconds(300); // a slow program gets no effect
+    const int Fresh = 300; // milliseconds: while the pointer moves on the button, an older picture is made again
 
     /// <summary>The picture of a minimized window, for the way back. It is only ever in memory.</summary>
     sealed class Kept(WindowPicture picture)
@@ -43,8 +45,18 @@ sealed class Genie : IDisposable
     nint current, returning; // the window of the last flight; the one that is on its way back
     volatile bool disposed;
 
-    public Genie()
+    /// <summary>The picture of a window whose minimize button is under the pointer. It is already in the layer, but not seen.</summary>
+    sealed record Prepared(nint Window, WindowPicture Picture, long At);
+    readonly Func<nint, Task<List<GenieIcon>>> iconsOf;
+    Prepared? prepared;
+    MinimizeWatch? watch;
+    DispatcherQueueTimer? soon, rest; // to look where the pointer is; to forget the picture if nothing happens
+    bool looking;
+
+    /// <param name="iconsOf">The icons of a window, on every dock. Called on the effect's thread.</param>
+    public Genie(Func<nint, Task<List<GenieIcon>>> iconsOf)
     {
+        this.iconsOf = iconsOf;
         var ready = new TaskCompletionSource<DispatcherQueue>();
         var thread = new Thread(() => Work(ready)) { IsBackground = true, Name = "genie" };
         thread.SetApartmentState(ApartmentState.STA);
@@ -62,8 +74,9 @@ sealed class Genie : IDisposable
             ready.SetResult(own);
         }
         catch (Exception ex) { ready.TrySetException(ex); return; }
-        Log.Guard(() => layer = new GenieLayer()); // without it, windows are minimized as usual
+        Log.Guard(() => { layer = new GenieLayer(); Watch(); }); // without it, windows are minimized as usual
         while (GetMessageW(out MSG message, 0, 0, 0) > 0) DispatchMessageW(message);
+        watch?.Dispose();
         Log.Guard(() => layer?.Dispose());
     }
 
@@ -94,6 +107,7 @@ sealed class Genie : IDisposable
     /// <summary>Ends the flight that is under way, and starts to count another.</summary>
     int Begin(nint window)
     {
+        Forget();
         layer?.Finish();
         layer?.Hide();
         current = window;
@@ -103,7 +117,7 @@ sealed class Genie : IDisposable
     /// <summary>Takes the picture off the screen, unless another flight has begun meanwhile.</summary>
     void End(int flight, nint window)
     {
-        if (flight == flights) { layer?.Hide(); current = 0; }
+        if (flight == flights) { layer?.Hide(); current = 0; soon?.Start(); } // the next window can have its button there
         if (current != window) WindowPicture.Animate(window, true);
     }
 
@@ -133,13 +147,7 @@ sealed class Genie : IDisposable
             WindowCommands.Minimize(window);
             sent = true;
             if (!await Until(() => IsIconic(window))) return; // it doesn't want to
-            var mine = kept[window] = new Kept(picture);
-            if (flight == flights) await layer.Fly(away: true);
-            if (flight == flights) layer.Hide();
-            byte[] packed = await Task.Run(() => WindowPixels.Pack(picture.Image.Pixels));
-            if (!kept.TryGetValue(window, out Kept? still) || still != mine) return;
-            mine.Pack(packed);
-            foreach (nint old in kept.Keys.ToList()) if (old != window && kept.Values.Sum(k => k.Bytes) > MostPacked) kept.Remove(old);
+            await Land(window, picture, flight, flight == flights ? layer.Fly(away: true) : Task.CompletedTask);
         }
         catch (Exception ex) { Log.Error(ex); }
         finally
@@ -147,6 +155,87 @@ sealed class Genie : IDisposable
             if (!sent) WindowCommands.Minimize(window);
             End(flight, window);
         }
+    }
+
+    /// <summary>Waits for the picture of a minimized window to reach the icon, and keeps it for the way back.</summary>
+    async Task Land(nint window, WindowPicture picture, int flight, Task flying)
+    {
+        var mine = kept[window] = new Kept(picture);
+        await flying;
+        if (flight == flights) layer?.Hide();
+        byte[] packed = await Task.Run(() => WindowPixels.Pack(picture.Image.Pixels));
+        if (!kept.TryGetValue(window, out Kept? still) || still != mine) return;
+        mine.Pack(packed);
+        foreach (nint old in kept.Keys.ToList()) if (old != window && kept.Values.Sum(k => k.Bytes) > MostPacked) kept.Remove(old);
+    }
+
+    // ---------- the window's own button ----------
+
+    void Watch()
+    {
+        var own = DispatcherQueue.GetForCurrentThread();
+        (soon, rest) = (own.CreateTimer(), own.CreateTimer());
+        (soon.Interval, soon.IsRepeating, rest.Interval, rest.IsRepeating) = (TimeSpan.FromMilliseconds(30), false, TimeSpan.FromSeconds(10), false);
+        soon.Tick += (_, _) => { if (looking) soon.Start(); else _ = Look(); };
+        rest.Tick += (_, _) => Forget();
+        watch = new(() => { if (!soon.IsRunning) soon.Start(); }, window => Log.Guard(() => Gone(window)));
+    }
+
+    /// <summary>Makes a picture ready if the pointer is on a minimize button.</summary>
+    async Task Look()
+    {
+        if (disposed || layer == null || current != 0 || !DockWindow.Animations || MinimizeWatch.Pressed) return; // in a flight, or a button is held down
+        looking = true;
+        try
+        {
+            int flight = flights;
+            nint window = await Task.Run(MinimizeWatch.Under);
+            if (flight != flights) return;
+            if (window == 0 || window != prepared?.Window) Forget();
+            if (window == 0 || prepared != null && Environment.TickCount64 - prepared.At < Fresh) return;
+            Task<WindowPicture?> taking = Task.Run(() => WindowPicture.Take(window));
+            if (await Task.WhenAny(taking, Task.Delay(patience)) != taking || await taking is not { } picture || Near(await iconsOf(window), picture.At) is not { } icon) return;
+            IconImage rows = await Task.Run(() => Turned(picture.Image, icon.Side));
+            if (disposed || flight != flights || IsIconic(window)) return;
+            layer.Show(rows, picture.At, icon, away: false, secret: true);
+            WindowPicture.Animate(window, false); // only now: without a picture, Windows' own animation plays
+            prepared = new(window, picture, Environment.TickCount64);
+            rest!.Start();
+        }
+        catch (Exception ex) { Log.Error(ex); }
+        finally { looking = false; }
+    }
+
+    /// <summary>The pointer has left the button, or something else happens.</summary>
+    void Forget()
+    {
+        rest?.Stop();
+        if (prepared is not { } old) return;
+        prepared = null;
+        layer?.Hide();
+        WindowPicture.Animate(old.Window, true);
+    }
+
+    /// <summary>A window begins to minimize. Whoever minimized it, it flies if its picture is ready.</summary>
+    void Gone(nint window)
+    {
+        if (prepared is not { } ready || ready.Window != window || layer == null) return;
+        prepared = null;
+        rest?.Stop();
+        current = window;
+        _ = Leave(window, ready.Picture, ++flights);
+    }
+
+    async Task Leave(nint window, WindowPicture picture, int flight)
+    {
+        try
+        {
+            layer!.Reveal();
+            Task flying = layer.Fly(away: true);
+            if (await Until(() => IsIconic(window))) await Land(window, picture, flight, flying);
+        }
+        catch (Exception ex) { Log.Error(ex); }
+        finally { End(flight, window); }
     }
 
     async Task Return(nint window, IReadOnlyList<GenieIcon> icons)
@@ -182,6 +271,6 @@ sealed class Genie : IDisposable
     public void Dispose()
     {
         disposed = true;
-        queue.TryEnqueue(() => { layer?.Finish(); kept.Clear(); queue.TryEnqueue(DispatcherQueuePriority.Low, () => PostQuitMessage(0)); });
+        queue.TryEnqueue(() => { Forget(); layer?.Finish(); kept.Clear(); queue.TryEnqueue(DispatcherQueuePriority.Low, () => PostQuitMessage(0)); });
     }
 }

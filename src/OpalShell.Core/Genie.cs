@@ -36,6 +36,25 @@ public readonly record struct GeniePath(int Left, int Right, int Top, int Bottom
     }
 }
 
+/// <summary>Finds the minimize button of a window. Sizes are in units of 1/96 inch.</summary>
+public static class MinimizeButton
+{
+    /// <summary>Whether a point is in the corner with a window's buttons.</summary>
+    /// <param name="mirrored">The buttons are at the left, as in Arabic.</param>
+    public static bool IsNear(Box window, int x, int y, double scale, bool mirrored) =>
+        y >= window.Y && y - window.Y < 48 * scale && FromEdge(window, x, mirrored) is >= 0 and var far && far < 260 * scale;
+
+    /// <param name="hit">What the program says is at the point: the answer to WM_NCHITTEST.</param>
+    public static bool IsHit(int hit, Box window, int x, double scale, bool mirrored) => (FromEdge(window, x, mirrored) / scale) switch
+    {
+        < 90 => false, // maximize or close, although Windows can say otherwise: it answers as if they were as narrow as in old versions
+        < 140 => hit is 8 or 1 or 2, // HTMINBUTTON; HTCLIENT, if a program draws its own; HTCAPTION, for the same reason as above
+        _ => hit == 8, // wider buttons, or more of them
+    };
+
+    static int FromEdge(Box window, int x, bool mirrored) => mirrored ? x - window.X : window.Right - 1 - x;
+}
+
 /// <summary>What is done with the picture of a window: four bytes for each pixel, the color already multiplied by the alpha.</summary>
 public static class WindowPixels
 {

@@ -44,6 +44,12 @@ public sealed record WindowPicture(IconImage Image, Box At)
         return new(new(width, height, pixels), new(left, top, width, height));
     }
 
+    /// <summary>Where the window is seen, or null.</summary>
+    public static Box? PlaceOf(nint window) => DwmGetWindowAttribute(window, 9, out RECT r, 16) == 0 ? new(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top) : null;
+
+    /// <summary>Hides a window of this process from the eye, although Windows already draws it.</summary>
+    public static void Cloak(nint window, bool on) => DwmSetWindowAttribute(window, 13, on ? 1 : 0, 4); // DWMWA_CLOAK
+
     /// <summary>Lets Windows' own animation of minimizing play for this window, or not.</summary>
     public static void Animate(nint window, bool on) => DwmSetWindowAttribute(window, 3, on ? 0 : 1, 4); // DWMWA_TRANSITIONS_FORCEDISABLED
 

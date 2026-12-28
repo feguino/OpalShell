@@ -129,7 +129,7 @@ sealed class DockGroup : IDisposable
 
     void FollowGenie()
     {
-        if (preferences.Genie) { genie ??= new Genie(); return; }
+        if (preferences.Genie) { genie ??= new Genie(IconsSoon); return; }
         genie?.Dispose();
         genie = null;
     }
@@ -149,6 +149,14 @@ sealed class DockGroup : IDisposable
     }
 
     List<GenieIcon> IconsOf(nint window) => docks.Select(d => d.IconOf(window)).OfType<GenieIcon>().ToList();
+
+    /// <summary>The same for another thread.</summary>
+    Task<List<GenieIcon>> IconsSoon(nint window)
+    {
+        var icons = new TaskCompletionSource<List<GenieIcon>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!queue.TryEnqueue(() => { try { icons.SetResult(disposed ? [] : IconsOf(window)); } catch (Exception ex) { icons.SetException(ex); } })) icons.SetResult([]);
+        return icons.Task;
+    }
 
     // ---------- new versions ----------
 
