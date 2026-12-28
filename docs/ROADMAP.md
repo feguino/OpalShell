@@ -158,7 +158,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Pair real devices.** Headphones, a phone that shows a code, and a keyboard that wants one typed. So far, pairing was only tried with pretend answers.
 - [x] **Network panel.** Adapters with their address and a button to copy it, a Wi-Fi switch, and the networks nearby to connect to. Windows shows those only if desktop apps may use the location; the panel explains that.
 - [ ] **Connect to real networks.** One with a password, a wrong password, an open one, and the switch. So far, these were only tried with pretend answers.
-- [ ] **Mobile hotspot in the network panel.** Turn it on or off. First try whether Windows lets OpalShell do that.
+- [x] **Mobile hotspot in the network panel.** Turn it on or off, and see its name and how many devices use it. Windows lets OpalShell do that.
 - [ ] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes.
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.
 
