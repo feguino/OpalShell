@@ -99,7 +99,8 @@ To leave its space to your windows, set **Hide automatically** on the same page 
 | Bluetooth | Click to turn it on or off, to see your devices, and to [pair a new one](#pair-a-bluetooth-device) |
 | Sound | Click for the volume, the microphone, [the devices and the apps](#choose-a-sound-device-and-change-the-volume-of-an-app), or turn the mouse wheel over the icon |
 | Brightness | Click for a slider, or turn the mouse wheel over the icon |
-| Network, battery | Click for Windows' quick settings |
+| Network | Click for your connections, the Wi-Fi switch, and to [connect to a network](#connect-to-wi-fi) |
+| Battery | Click for Windows' quick settings. Shown only on PCs that have a battery |
 | Date and time | Click for a calendar, and for your notifications |
 
 In **Settings... > Menu bar** you can choose how the date and time are written, and the first day of the week in the calendar. For a format of your own, choose **Your own format** and type it. The result shows while you type:
@@ -181,6 +182,19 @@ Esc goes back. If Windows doesn't let OpalShell choose a device, its sound setti
 4. If a code shows, follow what the panel says: compare it with the one on the device, or type it there.
 
 Pair only devices you know. To remove a device, click it under **Paired**: that opens Windows' settings.
+
+### Connect to Wi-Fi
+
+1. Click the network icon in the menu bar.
+2. Click a network under **Wi-Fi**. Type its password if the panel asks for it.
+3. Click **Connect** or press Enter.
+
+The password goes straight to Windows, which saves it as usual. OpalShell doesn't keep it. Windows connects by itself the next time, except to networks without a password.
+
+- **No networks are listed.** Windows shows them only if desktop apps may use your location. If that is why, the panel says so and has a button for that page of Windows' settings.
+- **Work or school networks** that need a user name or a certificate open in Windows instead.
+- **To disconnect,** click the network you are connected to, then **Disconnect**.
+- **To copy the address of this PC,** click the connection at the top of the panel.
 
 ### See what happens to your devices
 

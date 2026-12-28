@@ -33,8 +33,30 @@ abstract class PanelWindow : IReadable
         public bool? On { get; init; }
         /// <summary>The heading it is under.</summary>
         public string? Section { get; init; }
+        /// <summary>For a place to type in.</summary>
+        public PanelField? Field { get; init; }
         /// <summary>It is in the part that scrolls. Its box is where it is before anything is scrolled.</summary>
         public bool Scrolls { get; init; }
+    }
+
+    /// <summary>A secret that the user types, such as a password. New letters always go to its end.</summary>
+    protected sealed class PanelField
+    {
+        const int Longest = 100;
+        public string Text { get; private set; } = "";
+        /// <summary>Shown as it is, instead of as dots.</summary>
+        public bool Open { get; set; }
+        public Action? Changed { get; set; }
+        /// <summary>For the Enter key.</summary>
+        public Action? Done { get; set; }
+
+        public void Set(string text)
+        {
+            Text = text.Length > Longest ? text[..Longest] : text;
+            Changed?.Invoke();
+        }
+
+        public void Clear() => (Text, Open, Changed) = ("", false, null);
     }
 
     /// <summary>A text at the end of a line that changes often. Only a new text is drawn.</summary>
@@ -70,6 +92,7 @@ abstract class PanelWindow : IReadable
     (int X, int Y)? over; // where the pointer is in the panel
     object? access;
     string? section, note, said; // the heading of the lines being added, and the sentence shown instead of lines
+    string? typesInto; // the field that had the keyboard when a key went down, before its letter arrives
     bool closed;
 
     protected Compositor Compositor { get; } = new();
@@ -332,6 +355,12 @@ abstract class PanelWindow : IReadable
         AddButton(new(key, name, box, _ => { }) { Slider = slider });
     }
 
+    /// <summary>Whether there is a button, a slider or a field with this key now.</summary>
+    protected bool Shows(string key) => Find(key) != null;
+
+    /// <returns>False if another program is using the clipboard just now.</returns>
+    protected bool Copy(string text) => Clipboard.Copy(hwnd, text);
+
     protected bool SliderHeld => held != null;
     protected bool Holds(string key) => held != null && Find(key)?.Slider == held;
 
@@ -446,9 +475,23 @@ abstract class PanelWindow : IReadable
         if (!closed) Find(key)?.Click(right);
     }
 
+    /// <summary>The keys that mean something else while the user types.</summary>
+    bool FieldKey(int key)
+    {
+        if (Find(focused)?.Field is not { } field) return false;
+        bool control = GetKeyState(0x11) < 0 && GetKeyState(0x12) >= 0; // not with Alt, which together write some letters
+        switch (key)
+        {
+            case 0x0D: field.Done?.Invoke(); return true; // Enter
+            case 0x08: field.Set(control || field.Text == "" ? "" : field.Text[..^1]); return true; // Backspace
+            case 'V' when control: field.Set(field.Text + (Clipboard.Text(hwnd) ?? "").Split('\r', '\n')[0]); return true;
+            default: return key is >= 0x20 and <= 0x25 or 0x27; // Space, Page Up and Down, End, Home, Left, Right
+        }
+    }
+
     bool Key(int key)
     {
-        if (KeyPressed(key) || SliderKey(key)) return true;
+        if (KeyPressed(key) || SliderKey(key) || FieldKey(key)) return true;
         int at = buttons.FindIndex(b => b.Key == focused), columns = Columns == int.MaxValue ? 1 : Columns;
         int by = key switch { 9 => GetKeyState(0x10) < 0 ? -1 : 1, 0x25 => Words.RightToLeft ? 1 : -1, 0x27 => Words.RightToLeft ? -1 : 1, 0x26 => -columns, 0x28 => columns, _ => 0 }; // Tab, Left, Right, Up, Down
         if (by != 0 && buttons.Count > 0)
@@ -490,6 +533,7 @@ abstract class PanelWindow : IReadable
     public string? Focused => focused;
     public string Describe(string target) => Find(target) is { } b ? b.Detail != null ? $"{b.Name}: {b.Detail()}" : b.Name : "";
     public (int Value, Action<int> Set)? Range(string target) => Find(target)?.Slider is { } slider ? (slider.Value, value => DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (!closed) slider.Choose(value); }))) : null;
+    public Action<string>? Secret(string target) => Find(target)?.Field is { } field ? text => DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (!closed) field.Set(text); })) : null;
     public Box Bounds(int index) => OnScreen(Place(buttons[index]));
     public bool? On(string target) => Find(target)?.On;
     public string? SectionOf(string target) => Find(target)?.Section;
@@ -511,7 +555,7 @@ abstract class PanelWindow : IReadable
             case WM_MOUSEMOVE when held != null: held.Point(x); return 0;
             case WM_MOUSEMOVE:
                 GetCursorPos(out POINT now);
-                if ((now.X, now.Y) != (pointer.X, pointer.Y)) Focus(null);
+                if ((now.X, now.Y) != (pointer.X, pointer.Y) && Find(focused)?.Field == null) Focus(null); // typing goes on
                 pointer = now;
                 over = (x, y);
                 Hover(UnderPointer());
@@ -551,7 +595,13 @@ abstract class PanelWindow : IReadable
                 if (Find(hovered)?.Slider is { } under) under.Choose(under.Value + 2 * notches); else Turned(notches);
                 return 0;
             case OutsideWatch.Message: outside?.Receive(l); break; // DefWindowProc cleans up
-            case WM_KEYDOWN when Key((int)w): return 0;
+            case WM_KEYDOWN:
+                typesInto = Find(focused)?.Field == null ? null : focused; // the key that opens a page must not type there
+                if (Key((int)w)) return 0;
+                break;
+            case WM_CHAR:
+                if (w >= ' ' && w != 0x7F && typesInto == focused && Find(typesInto)?.Field is { } typed) typed.Set(typed.Text + (char)w);
+                return 0;
             case WM_ACTIVATE when (w & 0xFFFF) == 0: if (outside == null) Close(false); return 0; // another window is in use
             case WM_ACTIVATE: StopStaying(); return 0; // the user is back
             case WM_CLOSE: Close(true); return 0;

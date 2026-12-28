@@ -25,6 +25,8 @@ interface IReadable
     (int Value, Action<int> Set)? Range(string target) => null;
     /// <summary>For a switch: whether it is on. Null for anything else.</summary>
     bool? On(string target) => null;
+    /// <summary>For a place to type a password: what fills it in. It is never read out. Null for anything else.</summary>
+    Action<string>? Secret(string target) => null;
     /// <summary>The heading an item is under.</summary>
     string? SectionOf(string target) => null;
     /// <summary>False if it is scrolled out of view.</summary>
@@ -133,7 +135,7 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
 
     // ---------- a button ----------
 
-    sealed class Item(ItemsAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider, IRangeValueProvider, IToggleProvider
+    sealed class Item(ItemsAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider, IRangeValueProvider, IToggleProvider, IValueProvider
     {
         IReadable View => root.view;
         /// <summary>Its place now, or -1 once it has gone.</summary>
@@ -142,11 +144,12 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
         public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider | ProviderOptions.UseComThreading;
         public IRawElementProviderSimple? HostRawElementProvider => null;
         public object? GetPatternProvider(int pattern) => !View.IsLine(target) && pattern == Pattern.Id ? this : null;
-        AutomationPattern Pattern => View.Range(target) != null ? RangeValuePatternIdentifiers.Pattern : View.On(target) != null ? TogglePatternIdentifiers.Pattern : InvokePatternIdentifiers.Pattern;
+        AutomationPattern Pattern => View.Range(target) != null ? RangeValuePatternIdentifiers.Pattern : View.On(target) != null ? TogglePatternIdentifiers.Pattern : View.Secret(target) != null ? ValuePatternIdentifiers.Pattern : InvokePatternIdentifiers.Pattern;
         public object? GetPropertyValue(int property) =>
-            property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (View.IsLine(target) ? ControlType.Separator : View.Range(target) == null ? ControlType.Button : ControlType.Slider).Id
+            property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (View.IsLine(target) ? ControlType.Separator : View.Secret(target) != null ? ControlType.Edit : View.Range(target) == null ? ControlType.Button : ControlType.Slider).Id
             : property == AutomationElementIdentifiers.NameProperty.Id ? View.Describe(target)
             : property == AutomationElementIdentifiers.AutomationIdProperty.Id ? target
+            : property == AutomationElementIdentifiers.IsPasswordProperty.Id ? View.Secret(target) != null
             : property == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id ? true
             : property == AutomationElementIdentifiers.HasKeyboardFocusProperty.Id ? target.Equals(View.Focused, StringComparison.OrdinalIgnoreCase)
             : property == AutomationElementIdentifiers.HelpTextProperty.Id ? View.SectionOf(target)
@@ -171,6 +174,11 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
         // A switch.
         public ToggleState ToggleState => View.On(target) == true ? ToggleState.On : ToggleState.Off;
         public void Toggle() => View.OpenSoon(target);
+
+        // A place to type a password.
+        string IValueProvider.Value => "";
+        bool IValueProvider.IsReadOnly => false;
+        void IValueProvider.SetValue(string value) => View.Secret(target)?.Invoke(value);
 
         // A slider.
         public double Value => View.Range(target)?.Value ?? 0;

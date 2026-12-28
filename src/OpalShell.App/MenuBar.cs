@@ -721,6 +721,14 @@ sealed class MenuBar : IDisposable
             panel!.Closed += () => its.Watch(false);
             its.Watch(true);
         }
+        else if (key == NetworkKey)
+        {
+            var found = new NetworkStatus();
+            var made = new NetworkPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, found, Open);
+            found.Changed += made.Update;
+            made.Closed += found.Dispose;
+            Open(bar, key, keys, made);
+        }
         else if (key == TimerKey) OpenTimer(bar, keys);
         else if (key == DeviceKey) { if (devices?.Current is { } alert) OpenDevice(alert); }
         else if (key == CaptureKey) { if (capture?.Uses is { Any: true } uses) Open(Words.Of(uses.Camera ? "bar.menu.camera" : "bar.menu.microphone"), uses.Camera ? CameraSettings : MicrophoneSettings); }
@@ -738,7 +746,7 @@ sealed class MenuBar : IDisposable
         else if (key == ArrowKey) Open(bar, key, keys, TrayPanel.Create(docks.Theme, bar.Scale, HiddenIcons, bar.OnScreen(key), bar.Screen.Area, bar.Before, (icon, other, at) => TrayHost.Click(icon, other, false, at)));
     }
 
-    public static bool OpensQuickSettings(string? key) => key is NetworkKey or BatteryKey;
+    public static bool OpensQuickSettings(string? key) => key is BatteryKey;
 
     /// <summary>The window of the active app, or the next one if that has gone, or the desktop.</summary>
     public nint Active => windows.Select(w => w.Handle).Prepend(active).FirstOrDefault(w => IsWindowVisible(w) && !IsIconic(w), FindWindowW("Progman", null));
@@ -911,6 +919,7 @@ sealed class MenuBar : IDisposable
         NetworkKey =>
         [
             Page(Words.Of("bar.menu.networks"), "\uE701", "ms-availablenetworks:"),
+            new(Words.Of("bar.quickSettings"), "\uE9E9", () => docks.Run(Words.Of("bar.quickSettings"), QuickSettings.Open)),
             Line,
             Page(Words.Of("bar.menu.network"), "\uE713", "ms-settings:network"),
         ],

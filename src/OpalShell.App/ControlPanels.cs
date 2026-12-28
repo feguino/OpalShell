@@ -4,7 +4,7 @@ using Windows.UI.Composition;
 
 namespace OpalShell.App;
 
-/// <summary>What the panels for sound, brightness, Bluetooth and the PC have in common: a title, rows, and a link at the bottom.</summary>
+/// <summary>What the panels for sound, brightness, Bluetooth, the network and the PC have in common: a title, rows, and a link at the bottom.</summary>
 abstract class ControlPanel(Theme theme, double scale, int height, Box below, Box screen, nint cameFrom) : PanelWindow(theme, scale, (Wide, height), below, screen, cameFrom)
 {
     protected const int Wide = 304, Edge = 12, Top = 48, SliderRow = 44, LineRow = 34, Foot = 53; // the height of the title, a slider, a line and the link
@@ -127,6 +127,42 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
         for (int i = 0; i < all.Length; i++)
             Press(all[i].Key, all[i].Text, Turn(new(Px(Edge + i * (wide + 8)), Px(line + 6), Px(wide), Px(36))), all[i].Press, all[i].Main);
         line += 48;
+    }
+
+    /// <summary>A heading with a switch for everything below it.</summary>
+    protected void AddSwitchSection(string key, string text, bool on, Action<bool> turn)
+    {
+        AddSection(text);
+        Switch(key, text, Turn(new(Px(Wide - Edge - 54), Px(line - 28), Px(54), Px(30))), on, turn);
+        line += 4;
+    }
+
+    /// <summary>A place to type a password, with a button that shows it.</summary>
+    /// <param name="name">Also written in it while it is empty.</param>
+    /// <param name="done">For the Enter key.</param>
+    protected void AddField(string key, string name, PanelField field, Action done, string show)
+    {
+        Box box = Turn(new(Px(Edge), Px(line + 6), Px(Wide - 2 * Edge), Px(36))), eye = Turn(new(Px(Wide - Edge - 36), Px(line + 6), Px(36), Px(36)));
+        Box text = Turn(new(Px(Edge + 10), Px(line + 6), Px(Wide - 2 * Edge - 50), Px(36)));
+        Add(Compositor.Plate(box, Px(8), Theme.Label with { A = 0x1C }));
+        ContainerVisual place = AddPlace();
+        AddText(field.Open ? "\uED1A" : "\uE7B3", 14, eye, face: Visuals.Symbols);
+        AddButton(new(key, name, Turn(new(Px(Edge), Px(line + 6), Px(Wide - 2 * Edge - 38), Px(36))), _ => UseKeys(key)) { Field = field });
+        AddButton(new(key + ".show", show, eye, _ => { field.Open = !field.Open; Refill(); }) { On = field.Open });
+        (field.Done, field.Changed) = (done, Draw);
+        Draw();
+        line += 48;
+
+        void Draw()
+        {
+            Visuals.Clear(place);
+            string seen = field.Text == "" ? name : field.Open ? field.Text : new('\u2022', field.Text.Length);
+            while (seen.Length > 1 && TextImage.Width(seen, Px(13)) > text.Width) seen = seen[1..]; // the end is what is being typed
+            SpriteVisual visual = Compositor.Text(Surfaces, seen, Px(13), text.Width, Theme.Label);
+            visual.Centre(text with { X = Words.RightToLeft ? text.Right - (int)visual.Size.X : text.X, Width = (int)visual.Size.X });
+            visual.Opacity = field.Text == "" ? 0.6f : 1;
+            place.Children.InsertAtTop(visual);
+        }
     }
 
     /// <summary>A slider in a line, as in AddSliderRow.</summary>
