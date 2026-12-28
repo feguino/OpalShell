@@ -87,6 +87,17 @@ static class Visuals
     public static void Centre(this Visual visual, Box box) =>
         visual.Offset = new(box.X + MathF.Round((box.Width - visual.Size.X) / 2), box.Y + MathF.Round((box.Height - visual.Size.Y) / 2), 0);
 
+    /// <summary>Moves it up or down, at once or in a short moment.</summary>
+    public static void SlideTo(this Visual visual, float y, bool animate)
+    {
+        visual.StopAnimation("Offset.Y");
+        if (!animate) { visual.Offset = visual.Offset with { Y = y }; return; }
+        using var a = visual.Compositor.CreateScalarKeyFrameAnimation();
+        a.InsertKeyFrame(1, y, visual.Compositor.Ease());
+        a.Duration = TimeSpan.FromMilliseconds(180);
+        visual.StartAnimation("Offset.Y", a);
+    }
+
     /// <summary>Gives back a picture's graphics memory now. .NET would not hurry, as it can't see that memory.</summary>
     public static void Free(SpriteVisual visual)
     {

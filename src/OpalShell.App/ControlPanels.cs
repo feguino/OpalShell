@@ -7,10 +7,102 @@ namespace OpalShell.App;
 /// <summary>What the panels for sound, brightness, Bluetooth and the PC have in common: a title, rows, and a link at the bottom.</summary>
 abstract class ControlPanel(Theme theme, double scale, int height, Box below, Box screen, nint cameFrom) : PanelWindow(theme, scale, (Wide, height), below, screen, cameFrom)
 {
-    protected const int Wide = 304, Edge = 12, Top = 48, SliderRow = 44, Foot = 53; // the height of the title, a slider and the link
+    protected const int Wide = 304, Edge = 12, Top = 48, SliderRow = 44, LineRow = 34, Foot = 53; // the height of the title, a slider, a line and the link
+    const int MostLines = 380; // what is longer scrolls
+    int line; // where the next one goes
     protected override int Columns => 1;
 
-    protected void Heading(string text) => AddText(text, 15, Turn(new(Px(Edge + 6), Px(8), Px(Wide - 2 * Edge - 60), Px(36))), centred: false);
+    /// <summary>The title of the panel, or of the page that is open, with a way back.</summary>
+    protected void Heading(string text)
+    {
+        int left = Edge + 6;
+        if (Page != null)
+        {
+            Box back = Turn(new(Px(Edge), Px(8), Px(36), Px(36)));
+            AddText(Words.RightToLeft ? "\uE72A" : "\uE72B", 14, back, face: Visuals.Symbols);
+            AddButton(new("back", Words.Of("panel.back"), back, _ => GoBack()));
+            left = Edge + 42;
+        }
+        AddText(text, 15, Turn(new(Px(left), Px(8), Px(Wide - Edge - 60 - left), Px(36))), centred: false);
+    }
+
+    /// <summary>A switch beside the title.</summary>
+    protected void HeadingSwitch(string key, string name, bool on, Action<bool> turn) => Switch(key, name, Turn(new(Px(Wide - Edge - 54), Px(8), Px(54), Px(36))), on, turn);
+
+    /// <summary>OpalShell's own switch, in the middle of its box.</summary>
+    /// <param name="turn">Told what it should be. The switch itself changes when the panel is drawn again.</param>
+    protected void Switch(string key, string name, Box box, bool on, Action<bool> turn)
+    {
+        int high = Px(20), wide = Px(38), knob = Px(12), gap = (high - knob) / 2;
+        Box track = new(box.X + (box.Width - wide) / 2, box.Y + (box.Height - high) / 2, wide, high);
+        Add(Compositor.Plate(track, high / 2f, on ? Theme.ActiveIndicator with { A = 255 } : Theme.Label with { A = 0x38 }));
+        int x = on != Words.RightToLeft ? track.Right - gap - knob : track.X + gap;
+        Add(Compositor.Plate(new(x, track.Y + gap, knob, knob), knob / 2f, on ? Theme.OnAccent : Theme.Label with { A = 255 }));
+        AddButton(new(key, name, box, _ => turn(!on)) { On = on });
+    }
+
+    // ---------- lines, one below the other ----------
+
+    /// <summary>
+    /// The lines of the panel, and the link below them. The panel becomes as high as they need, up to a limit; then they scroll.
+    /// </summary>
+    /// <param name="add">Adds them with AddSection, AddLine and AddNote.</param>
+    protected void Lines(Action add, string key, string text, Action go)
+    {
+        line = Top;
+        StartList();
+        add();
+        int end = line + 6, bottom = Math.Max(Top + LineRow, Math.Min(end, Math.Min(Top + MostLines, Room - Foot)));
+        SetHeight(Px(bottom + Foot));
+        EndList(new(0, Px(Top), Px(Wide), Px(bottom) - Px(Top)), Px(end) - Px(Top));
+        Link(bottom + Foot, key, text, go);
+    }
+
+    /// <summary>A heading for the lines that follow.</summary>
+    protected void AddSection(string text)
+    {
+        if (line > Top) line += 8;
+        AddText(text, 12, Turn(new(Px(Edge + 6), Px(line), Px(Wide - 2 * Edge - 12), Px(26))), centred: false).Opacity = 0.75f;
+        SetSection(text);
+        line += 26;
+    }
+
+    /// <param name="detail">Written at the end of the line.</param>
+    /// <param name="opens">It opens a page, which an arrow shows.</param>
+    protected void AddLine(string key, string text, string symbol, Action press, string detail = "", bool opens = false)
+    {
+        Box box = new(Px(Edge), Px(line), Px(Wide - 2 * Edge), Px(LineRow));
+        int left = Edge + 6, right = Wide - Edge - 6;
+        AddText(symbol, 14, Turn(new(Px(left), Px(line), Px(22), Px(LineRow))), face: Visuals.Symbols);
+        left += 30;
+        if (opens)
+        {
+            AddText(Words.RightToLeft ? "\uE76B" : "\uE76C", 10, Turn(new(Px(right - 14), Px(line), Px(14), Px(LineRow))), face: Visuals.Symbols);
+            right -= 20;
+        }
+        if (detail != "")
+        {
+            SpriteVisual end = Compositor.Text(Surfaces, detail, Px(12), Px(110), Theme.Label);
+            int wide = (int)Math.Ceiling(end.Size.X / Scale);
+            end.Centre(Turn(new(Px(right) - (int)end.Size.X, Px(line), (int)end.Size.X, Px(LineRow))));
+            Add(end);
+            right -= wide + 8;
+        }
+        AddText(text, 13, Turn(new(Px(left), Px(line), Px(right - left), Px(LineRow))), centred: false);
+        AddButton(new(key, text, box, _ => press()) { Detail = detail == "" ? null : () => detail });
+        line += LineRow;
+    }
+
+    /// <summary>A sentence instead of lines, such as why there are none. It can take several rows.</summary>
+    protected void AddNote(string text)
+    {
+        SpriteVisual words = Compositor.Picture(Surfaces, TextImage.Draw(text, Px(13), Px(Wide - 2 * Edge - 12), Theme.Label.R, Theme.Label.G, Theme.Label.B, lines: 5, centred: false));
+        int high = Math.Max(LineRow, (int)Math.Ceiling(words.Size.Y / Scale) + 12);
+        words.Centre(Turn(new(Px(Edge + 6), Px(line), (int)words.Size.X, Px(high))));
+        Add(words);
+        SetNote(text);
+        line += high;
+    }
 
     /// <summary>A button with a symbol, a slider, and its value.</summary>
     /// <param name="press">For the symbol, or null if it is only a picture.</param>
@@ -102,54 +194,29 @@ sealed class BrightnessPanel(Theme theme, double scale, Box below, Box screen, n
     }
 }
 
-sealed class BluetoothPanel : ControlPanel
+/// <param name="turn">Turns Bluetooth on or off.</param>
+sealed class BluetoothPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, BluetoothState state, Action<bool> turn, Action settings)
+    : ControlPanel(theme, scale, Top + LineRow + 6 + Foot, below, screen, cameFrom)
 {
-    const int Row = 34, Most = 8;
-    readonly Action<bool> turn;
-    readonly Action settings;
-    BluetoothState state;
     IReadOnlyList<string>? devices; // null while they are being read
-    static int High(int rows) => Top + Math.Clamp(rows, 1, Most) * Row + 6 + Foot;
-    int rows;
-
-    public BluetoothPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, BluetoothState state, Action<bool> turn, Action settings)
-        : base(theme, scale, High(1), below, screen, cameFrom) => (this.state, this.turn, this.settings) = (state, turn, settings);
-
     public override string Title => Words.Of("settings.bar.bluetooth");
 
     protected override void Fill()
     {
         Heading(Title);
-        Box all = Turn(new(Px(Wide - Edge - 54), Px(8), Px(54), Px(36)));
-        int high = Px(20), wide = Px(38), knob = Px(12), gap = (high - knob) / 2;
-        Box track = new(all.X + (all.Width - wide) / 2, all.Y + (all.Height - high) / 2, wide, high);
-        Add(Compositor.Plate(track, high / 2f, state.On ? Theme.ActiveIndicator with { A = 255 } : Theme.Label with { A = 0x38 }));
-        int x = state.On != Words.RightToLeft ? track.Right - gap - knob : track.X + gap;
-        Add(Compositor.Plate(new(x, track.Y + gap, knob, knob), knob / 2f, state.On ? Theme.OnAccent : Theme.Label with { A = 255 }));
-        AddButton(new("switch", Words.Of(state.On ? "bar.bluetooth.on" : "bar.bluetooth.off"), all, _ => turn(!state.On)));
-
-        IReadOnlyList<string> names = !state.On ? [] : devices ?? [];
-        if (names.Count == 0) Line(0, Words.Of(!state.On ? "panel.bluetooth.off" : devices == null ? "panel.bluetooth.looking" : "panel.bluetooth.none"), "");
-        for (int i = 0; i < Math.Min(names.Count, Most); i++) Line(i, names[i], "\uE702");
-        Link(High(rows), "settings", Words.Of("bar.menu.bluetooth"), settings);
-
-        void Line(int i, string text, string symbol)
+        HeadingSwitch("switch", Title, state.On, turn);
+        Lines(() =>
         {
-            int y = Top + i * Row, left = Edge + 6;
-            if (symbol != "") { AddText(symbol, 14, Turn(new(Px(left), Px(y), Px(22), Px(Row))), face: Visuals.Symbols); left += 30; }
-            Box box = new(Px(Edge), Px(y), Px(Wide - 2 * Edge), Px(Row));
-            AddText(text, 13, Turn(new(Px(left), Px(y), Px(Wide - Edge - 6 - left), Px(Row))), centred: false);
-            if (symbol != "") AddButton(new("device:" + text, text, box, _ => { Close(false); settings(); }));
-        }
+            if (!state.On || devices is not { Count: > 0 }) AddNote(Words.Of(!state.On ? "panel.bluetooth.off" : devices == null ? "panel.bluetooth.looking" : "panel.bluetooth.none"));
+            else foreach (string name in devices) AddLine("device:" + name, name, "\uE702", () => { Close(false); settings(); });
+        }, "settings", Words.Of("bar.menu.bluetooth"), settings);
     }
 
-    public void Update(BluetoothState state, IReadOnlyList<string>? devices)
+    public void Update(BluetoothState now, IReadOnlyList<string>? found)
     {
-        if (state == this.state && (devices ?? []).SequenceEqual(this.devices ?? []) && devices == null == (this.devices == null)) return;
-        (this.state, this.devices) = (state, devices);
-        int wanted = state.On ? Math.Clamp(devices?.Count ?? 1, 1, Most) : 1;
-        if (wanted != rows) Resize(Wide, High(rows = wanted)); // which also draws it
-        else Refill();
+        if (now == state && (found ?? []).SequenceEqual(devices ?? []) && found == null == (devices == null)) return;
+        (state, devices) = (now, found);
+        Refill();
     }
 }
 

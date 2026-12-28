@@ -27,6 +27,12 @@ abstract class PanelWindow : IReadable
         public PanelSlider? Slider { get; init; }
         /// <summary>What else a screen reader says, as it is now.</summary>
         public Func<string>? Detail { get; init; }
+        /// <summary>For a switch: whether it is on.</summary>
+        public bool? On { get; init; }
+        /// <summary>The heading it is under.</summary>
+        public string? Section { get; init; }
+        /// <summary>It is in the part that scrolls. Its box is where it is before anything is scrolled.</summary>
+        public bool Scrolls { get; init; }
     }
 
     /// <summary>A text at the end of a line that changes often. Only a new text is drawn.</summary>
@@ -51,14 +57,17 @@ abstract class PanelWindow : IReadable
     readonly HintWindow hint;
     readonly ContainerVisual root, back, content, marks;
     readonly List<PanelButton> buttons = [];
-    readonly int centre; // of the button it belongs to
+    readonly int centre, top; // of the button it belongs to, and its own top side
     readonly Box screen;
+    readonly PanelPages pages = new();
     Vector2 size;
     string? hovered, focused, pressed;
     PanelSlider? held; // by the pointer
     OutsideWatch? outside; // while another program shows its menu
     POINT pointer;
+    (int X, int Y)? over; // where the pointer is in the panel
     object? access;
+    string? section, note, said; // the heading of the lines being added, and the sentence shown instead of lines
     bool closed;
 
     protected Compositor Compositor { get; } = new();
@@ -81,8 +90,9 @@ abstract class PanelWindow : IReadable
             if (RegisterClassExW(cls) == 0) throw new Win32Exception();
             registered = true;
         }
-        int width = Px(size.Width), height = Px(size.Height), gap = Px(6), x = Left(width);
-        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, "OpalShell", WS_POPUP, x, below.Bottom + gap, width, height, 0, 0, instance, 0);
+        int width = Px(size.Width), height = Px(size.Height), x = Left(width);
+        top = below.Bottom + Px(6);
+        hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, ClassName, "OpalShell", WS_POPUP, x, top, width, height, 0, 0, instance, 0);
         if (hwnd == 0) throw new Win32Exception();
         open[hwnd] = this;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1, 4);
@@ -116,11 +126,21 @@ abstract class PanelWindow : IReadable
     protected void Resize(int width, int height)
     {
         if (closed) return;
-        GetWindowRect(hwnd, out RECT at);
-        SetWindowPos(hwnd, 0, Left(Px(width)), at.Top, Px(width), Px(height), SWP_NOACTIVATE | 4); // SWP_NOZORDER
-        Frame(Px(width), Px(height));
+        SetSize(Px(width), Px(height));
         Refill();
     }
+
+    /// <summary>For Fill, once it knows how high the panel has to be.</summary>
+    protected void SetHeight(int pixels) { if (pixels != (int)size.Y) SetSize((int)size.X, pixels); }
+
+    void SetSize(int width, int height)
+    {
+        SetWindowPos(hwnd, 0, Left(width), top, width, height, SWP_NOACTIVATE | 4); // SWP_NOZORDER
+        Frame(width, height);
+    }
+
+    /// <summary>How high it can be on this screen, in device-independent pixels.</summary>
+    protected int Room => (int)((screen.Bottom - top) / Scale) - 6;
 
     /// <summary>Draws the panel with Add and AddButton.</summary>
     protected abstract void Fill();
@@ -143,20 +163,126 @@ abstract class PanelWindow : IReadable
     protected void Refill()
     {
         if (closed) return;
+        var switches = access == null ? [] : buttons.Where(b => b.On != null).ToList();
+        if (lines != null) Visuals.Clear(lines); // .NET would not hurry to free its texts
         Visuals.Clear(content);
         buttons.Clear();
         held = null;
+        (lines, moving, lineMarks, bar, scroll, section, note) = (null, null, null, null, default, null, null);
         Fill();
         if (focused != null && Find(focused) == null) focused = null;
+        if (over != null) Hover(UnderPointer()); // something else may be there now
         Mark();
-        if (access != null) ScreenReader.ItemsChanged(access);
+        if (access == null) return;
+        ScreenReader.ItemsChanged(access);
+        foreach (PanelButton was in switches) if (Find(was.Key)?.On is { } on && on != was.On) ScreenReader.Switched(access, was.Key, on);
+        if (note != null && note != said) Say(note);
+        said = note;
+    }
+
+    // ---------- the part that scrolls ----------
+
+    ContainerVisual? lines, moving, lineMarks; // only if the panel has such a part
+    SpriteVisual? bar;
+    PanelScroll scroll;
+    int scrolled, wheel;
+    bool listing; // what is added now goes into it
+
+    /// <summary>Everything added until EndList can scroll.</summary>
+    protected void StartList()
+    {
+        moving = Compositor.CreateContainerVisual();
+        moving.Children.InsertAtTop(lineMarks = Compositor.CreateContainerVisual());
+        moving.Children.InsertAtTop(lines = Compositor.CreateContainerVisual());
+        listing = true;
+    }
+
+    /// <param name="view">Where the lines can be seen, in physical pixels.</param>
+    /// <param name="length">Of all lines together, from the top of the view.</param>
+    protected void EndList(Box view, int length)
+    {
+        listing = false;
+        section = null;
+        scroll = new(view, length);
+        ContainerVisual window = Compositor.CreateContainerVisual();
+        window.Offset = new(view.X, view.Y, 0);
+        window.Size = new(view.Width, view.Height);
+        window.Clip = Compositor.CreateInsetClip();
+        window.Children.InsertAtTop(moving);
+        moving!.Offset = new(-view.X, -view.Y, 0); // so that lines are placed like everything else in the panel
+        Add(window);
+        if (scroll.Most > 0)
+        {
+            int thick = Px(4);
+            Add(bar = Compositor.Plate(Turn(new(view.Right - Px(4) - thick, view.Y, thick, scroll.Mark(0, Px(24)).Length)), thick / 2f, Theme.Label with { A = 0x60 }));
+        }
+        scrolled = scroll.Clamp(scrolled);
+        ShowScroll(false);
+    }
+
+    void ShowScroll(bool animate)
+    {
+        animate &= DockWindow.Animations;
+        moving?.SlideTo(-scroll.View.Y - scrolled, animate);
+        bar?.SlideTo(scroll.View.Y + scroll.Mark(scrolled, Px(24)).Top, animate);
+    }
+
+    void ScrollTo(int to, bool animate)
+    {
+        to = scroll.Clamp(to);
+        if (to == scrolled) return;
+        scrolled = to;
+        ShowScroll(animate);
+        if (over != null) Hover(UnderPointer());
+    }
+
+    /// <summary>Scrolls no further than needed to show a button.</summary>
+    void Reveal(PanelButton button)
+    {
+        if (button.Scrolls) ScrollTo(scroll.Reveal(button.Box, scrolled, buttons.Find(b => b.Scrolls)?.Key == button.Key, buttons.FindLast(b => b.Scrolls)?.Key == button.Key), true);
+    }
+
+    /// <summary>Where a button is now.</summary>
+    Box Place(PanelButton button) => button.Scrolls ? button.Box with { Y = button.Box.Y - scrolled } : button.Box;
+    PanelButton? At(int x, int y) => buttons.Find(b => Place(b).Contains(x, y) && (!b.Scrolls || scroll.View.Contains(x, y)));
+    PanelButton? UnderPointer() => over is { } p ? At(p.X, p.Y) : null;
+
+    // ---------- pages ----------
+
+    /// <summary>The page that is open, or null for the first one.</summary>
+    protected string? Page => pages.Current;
+
+    /// <param name="from">The key of the button that opens it.</param>
+    /// <param name="title">For screen readers.</param>
+    protected void OpenPage(string page, string from, string title)
+    {
+        pages.Open(page, from, scrolled);
+        TurnPage(0, null, title);
+    }
+
+    /// <summary>To the page before this one, where the user left it.</summary>
+    /// <returns>False if this is the first one.</returns>
+    protected bool GoBack()
+    {
+        if (closed || pages.Back() is not { } was) return false;
+        TurnPage(was.Scroll, was.From, Title);
+        return true;
+    }
+
+    void TurnPage(int scrollTo, string? button, string title)
+    {
+        bool keys = focused != null || over == null; // without the pointer, it was the keyboard or a screen reader
+        (scrolled, focused) = (scrollTo, null);
+        Refill();
+        Say(title);
+        if (keys) Focus(Find(button)?.Key ?? buttons.FirstOrDefault()?.Key);
     }
 
     /// <summary>A place in the panel, counted from the side where reading starts.</summary>
     protected Box Turn(Box box) => Words.RightToLeft ? box.Mirror((int)size.X) : box;
 
     protected int Px(double value) => (int)Math.Round(value * Scale);
-    protected void Add(Visual visual) => content.Children.InsertAtTop(visual);
+    protected void Add(Visual visual) => (listing ? lines! : content).Children.InsertAtTop(visual);
 
     protected SpriteVisual AddText(string text, double size, Box box, bool centred = true, string? face = null, Argb? colour = null)
     {
@@ -174,7 +300,12 @@ abstract class PanelWindow : IReadable
         return place;
     }
 
-    protected void AddButton(PanelButton button) => buttons.Add(button);
+    protected void AddButton(PanelButton button) => buttons.Add(button with { Scrolls = listing, Section = section });
+
+    /// <summary>The lines that follow are under this heading.</summary>
+    protected void SetSection(string text) => section = text;
+    /// <summary>A sentence shown instead of lines, which a screen reader must say too.</summary>
+    protected void SetNote(string text) => note = text;
 
     // ---------- sliders ----------
 
@@ -267,11 +398,14 @@ abstract class PanelWindow : IReadable
     void Mark()
     {
         Visuals.Clear(marks);
-        if (Find(hovered) is { Slider: null } h) marks.Children.InsertAtTop(Compositor.Plate(h.Box, Px(8), Theme.Label with { A = 0x24 }));
+        if (lineMarks != null) Visuals.Clear(lineMarks);
+        if (Find(hovered) is { Slider: null } h) Under(h).Children.InsertAtTop(Compositor.Plate(h.Box, Px(8), Theme.Label with { A = 0x24 }));
         if (Find(focused) is not { } f) return;
         ShapeVisual ring = Compositor.Ring(new(f.Box.Width, f.Box.Height), Px(8), MathF.Max(1, MathF.Round(1.5f * (float)Scale)), Compositor.Paint(Theme.ActiveIndicator));
         ring.Offset = new(f.Box.X, f.Box.Y, 0);
-        marks.Children.InsertAtTop(ring);
+        Under(f).Children.InsertAtTop(ring);
+
+        ContainerVisual Under(PanelButton button) => button.Scrolls ? lineMarks! : marks;
     }
 
     void Focus(string? key)
@@ -281,6 +415,7 @@ abstract class PanelWindow : IReadable
         focused = key;
         Find(focused)?.Slider?.Use(true);
         Mark();
+        if (Find(focused) is { } button) Reveal(button);
         if (key != null && access != null) ScreenReader.Focused(access, key);
     }
 
@@ -290,7 +425,7 @@ abstract class PanelWindow : IReadable
         if (Find(hovered)?.Slider is { } left && left != held) left.Use(false);
         hovered = button?.Key;
         button?.Slider?.Use(true);
-        hint.Set(button is { Slider: null, Detail: null } ? button.Name : "", button?.Box ?? default);
+        hint.Set(button is { Slider: null, Detail: null, On: null } ? button.Name : "", button == null ? default : Place(button));
         Mark();
     }
 
@@ -310,9 +445,20 @@ abstract class PanelWindow : IReadable
             if (to >= 0 && to < buttons.Count) Focus(buttons[to].Key);
             return true;
         }
+        if (scroll.Most > 0 && buttons.Count > 0 && key is >= 0x21 and <= 0x24) { Focus(buttons[Far(key, Math.Max(0, at))].Key); return true; }
         if (key is 0x0D or 0x20) { Click(focused, false); return true; } // Enter, Space
-        if (key == 0x1B) { Close(true); return true; } // Esc
-        return false;
+        if (key == 0x1B) { if (!GoBack()) Close(true); return true; } // Esc
+        return key == 0x08 && GoBack(); // Backspace
+    }
+
+    /// <summary>The button that Page Up, Page Down, End or Home goes to.</summary>
+    int Far(int key, int from)
+    {
+        if (key is 0x23 or 0x24) return key == 0x24 ? 0 : buttons.Count - 1;
+        int step = key == 0x21 ? -1 : 1, to = from;
+        bool Has(int i) => i >= 0 && i < buttons.Count;
+        while (Has(to + step) && buttons[from].Scrolls && buttons[to + step].Scrolls && Math.Abs(buttons[to + step].Box.Y - buttons[from].Box.Y) < scroll.View.Height - buttons[from].Box.Height) to += step;
+        return to == from && Has(to + step) ? to + step : to;
     }
 
     /// <summary>The middle of a button, for a program that wants to know where it was clicked.</summary>
@@ -327,11 +473,15 @@ abstract class PanelWindow : IReadable
     // ---------- screen readers ----------
 
     nint IReadable.Handle => hwnd;
+    string IReadable.Title => note == null ? Title : $"{Title}: {note}";
     public IReadOnlyList<string> Targets => buttons.Select(b => b.Key).ToList();
     public string? Focused => focused;
     public string Describe(string target) => Find(target) is { } b ? b.Detail != null ? $"{b.Name}: {b.Detail()}" : b.Name : "";
     public (int Value, Action<int> Set)? Range(string target) => Find(target)?.Slider is { } slider ? (slider.Value, value => DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (!closed) slider.Choose(value); }))) : null;
-    public Box Bounds(int index) => OnScreen(buttons[index].Box);
+    public Box Bounds(int index) => OnScreen(Place(buttons[index]));
+    public bool? On(string target) => Find(target)?.On;
+    public string? SectionOf(string target) => Find(target)?.Section;
+    public bool InView(string target) => Find(target) is not { Scrolls: true } button || scroll.Shows(button.Box, scrolled);
     public void UseKeys(string? target = null)
     {
         SetForegroundWindow(hwnd);
@@ -344,7 +494,6 @@ abstract class PanelWindow : IReadable
     nint Receive(uint message, nint w, nint l)
     {
         int x = (short)(l & 0xFFFF), y = (short)((l >> 16) & 0xFFFF);
-        PanelButton? At() => buttons.Find(b => b.Box.Contains(x, y));
         switch (message)
         {
             case WM_MOUSEMOVE when held != null: held.Point(x); return 0;
@@ -352,13 +501,14 @@ abstract class PanelWindow : IReadable
                 GetCursorPos(out POINT now);
                 if ((now.X, now.Y) != (pointer.X, pointer.Y)) Focus(null);
                 pointer = now;
-                Hover(At());
+                over = (x, y);
+                Hover(UnderPointer());
                 var track = new TRACKMOUSEEVENT { Size = Marshal.SizeOf<TRACKMOUSEEVENT>(), Flags = 2, Hwnd = hwnd }; // TME_LEAVE
                 TrackMouseEvent(ref track);
                 return 0;
-            case WM_MOUSELEAVE: Hover(null); return 0;
+            case WM_MOUSELEAVE: over = null; Hover(null); return 0;
             case WM_LBUTTONDOWN:
-                pressed = At()?.Key;
+                pressed = At(x, y)?.Key;
                 if (Find(pressed)?.Slider is not { } slider) return 0;
                 held = slider;
                 SetCapture(hwnd);
@@ -370,13 +520,23 @@ abstract class PanelWindow : IReadable
             case WM_LBUTTONUP:
                 string? was = pressed;
                 pressed = null;
-                if (was != null && At()?.Key == was) Click(was, false);
+                if (was != null && At(x, y)?.Key == was) Click(was, false);
                 return 0;
-            case WM_RBUTTONUP: Click(At()?.Key, true); return 0;
+            case WM_RBUTTONUP: Click(At(x, y)?.Key, true); return 0;
+            case 0x20C when w >> 16 == 1: GoBack(); return 1; // WM_XBUTTONUP: the mouse's back button
             case WM_CONTEXTMENU: Click(focused, true); return 0;
             case WM_MOUSEWHEEL:
-                int notches = (short)((w >> 16) & 0xFFFF) / 120;
-                if (Find(hovered)?.Slider is { } over) over.Choose(over.Value + 2 * notches); else Turned(notches);
+                int turned = (short)((w >> 16) & 0xFFFF), notches = turned / 120;
+                if (scroll.Most > 0) // also over a slider, which would otherwise change in passing
+                {
+                    if (held != null) return 0;
+                    wheel += turned * Px(60);
+                    int by = wheel / 120;
+                    wheel %= 120;
+                    ScrollTo(scrolled - by, Math.Abs(turned) >= 120); // a touchpad sends many small steps
+                    return 0;
+                }
+                if (Find(hovered)?.Slider is { } under) under.Choose(under.Value + 2 * notches); else Turned(notches);
                 return 0;
             case OutsideWatch.Message: outside?.Receive(l); break; // DefWindowProc cleans up
             case WM_KEYDOWN when Key((int)w): return 0;

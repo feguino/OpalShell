@@ -23,6 +23,12 @@ interface IReadable
     bool IsLine(string target) => false;
     /// <summary>For a slider: its value, from 0 to 100, and what sets it. Null for a button.</summary>
     (int Value, Action<int> Set)? Range(string target) => null;
+    /// <summary>For a switch: whether it is on. Null for anything else.</summary>
+    bool? On(string target) => null;
+    /// <summary>The heading an item is under.</summary>
+    string? SectionOf(string target) => null;
+    /// <summary>False if it is scrolled out of view.</summary>
+    bool InView(string target) => true;
     /// <summary>Opens an item without making the caller wait.</summary>
     void OpenSoon(string target);
 }
@@ -47,6 +53,14 @@ static class ScreenReader
         if (!AutomationInteropProvider.ClientsAreListening) return;
         AutomationEvent focus = AutomationElementIdentifiers.AutomationFocusChangedEvent;
         AutomationInteropProvider.RaiseAutomationEvent(focus, ((ItemsAccess)access).Find(target), new AutomationEventArgs(focus));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Switched(object access, string target, bool on)
+    {
+        if (!AutomationInteropProvider.ClientsAreListening) return;
+        ToggleState now = on ? ToggleState.On : ToggleState.Off, was = on ? ToggleState.Off : ToggleState.On;
+        AutomationInteropProvider.RaiseAutomationPropertyChangedEvent(((ItemsAccess)access).Find(target), new AutomationPropertyChangedEventArgs(TogglePatternIdentifiers.ToggleStateProperty, was, now));
     }
 
     /// <summary>Something to read out that isn't an item.</summary>
@@ -112,14 +126,14 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
     public IRawElementProviderFragment? ElementProviderFromPoint(double x, double y)
     {
         for (int i = 0; i < view.Targets.Count; i++)
-            if (view.Bounds(i).Contains((int)x, (int)y)) return At(i);
+            if (view.InView(view.Targets[i]) && view.Bounds(i).Contains((int)x, (int)y)) return At(i);
         return this;
     }
     public IRawElementProviderFragment? GetFocus() => view.Focused is { } target ? Get(target) : null;
 
     // ---------- a button ----------
 
-    sealed class Item(ItemsAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider, IRangeValueProvider
+    sealed class Item(ItemsAccess root, string target, int number) : StandardOleMarshalObject, IRawElementProviderFragment, IInvokeProvider, IRangeValueProvider, IToggleProvider
     {
         IReadable View => root.view;
         /// <summary>Its place now, or -1 once it has gone.</summary>
@@ -127,13 +141,16 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
 
         public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider | ProviderOptions.UseComThreading;
         public IRawElementProviderSimple? HostRawElementProvider => null;
-        public object? GetPatternProvider(int pattern) => !View.IsLine(target) && pattern == (View.Range(target) == null ? InvokePatternIdentifiers.Pattern : RangeValuePatternIdentifiers.Pattern).Id ? this : null;
+        public object? GetPatternProvider(int pattern) => !View.IsLine(target) && pattern == Pattern.Id ? this : null;
+        AutomationPattern Pattern => View.Range(target) != null ? RangeValuePatternIdentifiers.Pattern : View.On(target) != null ? TogglePatternIdentifiers.Pattern : InvokePatternIdentifiers.Pattern;
         public object? GetPropertyValue(int property) =>
             property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (View.IsLine(target) ? ControlType.Separator : View.Range(target) == null ? ControlType.Button : ControlType.Slider).Id
             : property == AutomationElementIdentifiers.NameProperty.Id ? View.Describe(target)
             : property == AutomationElementIdentifiers.AutomationIdProperty.Id ? target
             : property == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id ? true
             : property == AutomationElementIdentifiers.HasKeyboardFocusProperty.Id ? target.Equals(View.Focused, StringComparison.OrdinalIgnoreCase)
+            : property == AutomationElementIdentifiers.HelpTextProperty.Id ? View.SectionOf(target)
+            : property == AutomationElementIdentifiers.IsOffscreenProperty.Id ? !View.InView(target)
             : property == AutomationElementIdentifiers.IsEnabledProperty.Id ? Index >= 0
             : null;
 
@@ -150,6 +167,10 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
         };
         public void SetFocus() => View.UseKeys(target);
         public void Invoke() => View.OpenSoon(target);
+
+        // A switch.
+        public ToggleState ToggleState => View.On(target) == true ? ToggleState.On : ToggleState.Off;
+        public void Toggle() => View.OpenSoon(target);
 
         // A slider.
         public double Value => View.Range(target)?.Value ?? 0;

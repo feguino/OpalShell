@@ -150,7 +150,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Choose the first day of the week.** Same as Windows, Sunday, Monday or Saturday, for the calendar.
 - [x] **Choose the bar's sizes.** Sliders for the size of its items and the space around them. The bar grows with them.
 - [x] **Hide the bar.** Never (the default), when a window overlaps it, or always. While it can hide, it reserves no space.
-- [ ] **Make the parts for larger panels.** Sections, pages with a way back, lists that scroll, and one switch for all panels.
+- [x] **Make the parts for larger panels.** Sections, pages with a way back, lists that scroll, and one switch for all panels.
 - [ ] **Larger sound panel.** The microphone, a choice of output and input device for music and for calls, and a page for each device with the volume of every app.
 - [ ] **Keyboard panel.** Each language with the name of its layout, the one in use marked, and a link to Windows' settings.
 - [ ] **Larger Bluetooth panel.** Paired devices with their kind and whether they are connected, devices nearby while the panel is open, and pairing.

@@ -275,20 +275,10 @@ sealed class LauncherRenderer : IDisposable
     {
         var (first, end) = layout.Visible(scroll);
         for (int i = first; i < end; i++) if (made.Add(i)) AddItem(i);
-        Slide(content, -scroll);
+        content.SlideTo(-scroll, animate);
         if (layout.MaxScroll == 0) return;
         bar.Offset = bar.Offset with { X = Turn(layout.Width - layout.Padding / 2f - bar.Size.X / 2, bar, layout.Width) };
-        Slide(bar, layout.View.Y + (float)scroll / layout.MaxScroll * (layout.View.Height - BarHeight));
-
-        void Slide(Visual visual, float y)
-        {
-            visual.StopAnimation("Offset.Y");
-            if (!animate) { visual.Offset = visual.Offset with { Y = y }; return; }
-            using var a = compositor.CreateScalarKeyFrameAnimation();
-            a.InsertKeyFrame(1, y, compositor.Ease());
-            a.Duration = TimeSpan.FromMilliseconds(180);
-            visual.StartAnimation("Offset.Y", a);
-        }
+        bar.SlideTo(layout.View.Y + (float)scroll / layout.MaxScroll * (layout.View.Height - BarHeight), animate);
     }
 
     void AddItem(int index)
