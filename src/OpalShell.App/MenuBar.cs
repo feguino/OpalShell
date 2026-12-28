@@ -770,7 +770,7 @@ sealed class MenuBar : IDisposable
         List<Choice> all =
         [
             new(large ? Words.Of("bar.app.restore") : Words.Of("bar.app.maximise"), large ? "\uE923" : "\uE922", With(large ? WindowCommands.Restore : WindowCommands.Maximize), Off: !large && !WindowCommands.CanMaximize(window)),
-            new(Words.Of("bar.app.minimise"), "\uE921", With(w => { leaving = bar; WindowCommands.Minimize(w); }), Off: !WindowCommands.CanMinimize(window)),
+            new(Words.Of("bar.app.minimise"), "\uE921", With(w => { leaving = bar; docks.Minimize(w); }), Off: !WindowCommands.CanMinimize(window)),
         ];
         if (screens.Count > 1) all.Add(new(Words.Of("bar.app.move"), "\uE7F4", With(w => WindowCommands.ToNextScreen(w, screens))));
         all.AddRange([Line, new(Words.Of("bar.app.close"), "\uE8BB", With(w => { leaving = bar; WindowCommands.Close(w); }))]);

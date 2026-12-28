@@ -22,6 +22,7 @@ sealed class DockGroup : IDisposable
     MenuBar? menuBar; // only while it is turned on
     AppLauncher? launcher; // only while there is a way to open it
     UpdateCheck? updates; // only while the user wants it
+    Genie? genie; // only while it is turned on
     nint listening; // the dock that hears of titles and attention, or 0
     readonly HashSet<nint> attention = []; // windows that asked for it
     bool refreshing, refreshAgain, updating, disposed;
@@ -97,6 +98,7 @@ sealed class DockGroup : IDisposable
         HideTaskbar();
         FollowLauncher();
         FollowUpdates();
+        Log.Guard(FollowGenie);
         if (menuBar == null && preferences.MenuBar) queue.TryEnqueue(DispatcherQueuePriority.Low, FollowMenuBar); // the Dock is drawn first
         else FollowMenuBar();
     }
@@ -122,6 +124,31 @@ sealed class DockGroup : IDisposable
     /// <summary>Opens the Settings window.</summary>
     /// <param name="at">Where it starts: one of the arguments of SettingsProcess.</param>
     public void OpenSettings(string? at = null) => SettingsProcess.Open(preferences.Folder, at);
+
+    // ---------- minimizing ----------
+
+    void FollowGenie()
+    {
+        if (preferences.Genie) { genie ??= new Genie(); return; }
+        genie?.Dispose();
+        genie = null;
+    }
+
+    /// <summary>Minimizes a window, into its icon if the user wants that.</summary>
+    public void Minimize(nint window)
+    {
+        if (genie != null) genie.Minimize(window, IconsOf(window)); else WindowCommands.Minimize(window);
+    }
+
+    /// <summary>Brings a window to the front.</summary>
+    public void Activate(nint window)
+    {
+        if (genie != null && IsIconic(window)) { genie.Restore(window, IconsOf(window)); return; }
+        if (IsIconic(window)) WindowCommands.Restore(window);
+        SetForegroundWindow(window);
+    }
+
+    List<GenieIcon> IconsOf(nint window) => docks.Select(d => d.IconOf(window)).OfType<GenieIcon>().ToList();
 
     // ---------- new versions ----------
 
@@ -285,6 +312,7 @@ sealed class DockGroup : IDisposable
         attention.Remove(GetForegroundWindow()); // it has been looked at
         attention.RemoveWhere(w => !IsWindow(w));
         if (windows != null) ForEach(d => d.ShowWindows(windows));
+        genie?.Tidy();
         if (windows != null) Log.Guard(() => menuBar?.ShowWindows(windows));
         if (refreshAgain) { refreshAgain = false; Refresh(); }
     }
@@ -357,6 +385,7 @@ sealed class DockGroup : IDisposable
         taskbar.Dispose();
         launcher?.Dispose();
         updates?.Dispose();
+        genie?.Dispose();
         Log.Guard(() => menuBar?.Dispose());
         SettingsProcess.Close();
         foreach (DockWindow dock in docks) dock.Close();

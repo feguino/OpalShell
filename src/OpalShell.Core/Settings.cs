@@ -42,6 +42,8 @@ public sealed record Settings
     public bool Previews { get; set; } = true;
     /// <summary>Show unread counts, and which apps ask for attention.</summary>
     public bool Badges { get; set; } = true;
+    /// <summary>Minimized windows bend into their icon.</summary>
+    public bool Genie { get; set; }
     /// <summary>Slide the dock away while it is not in use.</summary>
     public bool AutoHide { get; set; }
     /// <summary>Hide the Windows taskbar while OpalShell runs.</summary>

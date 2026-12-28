@@ -421,6 +421,9 @@ sealed class DockWindow : IDisposable, IReadable
         return b with { X = placed.Left + b.X, Y = placed.Top + b.Y };
     }
 
+    /// <summary>Where the app of a window is on this dock, or null.</summary>
+    public GenieIcon? IconOf(nint window) => model.Items.ToList().FindIndex(i => i.Windows.Contains(window)) is >= 0 and var index ? new(Screen.Area, Bounds(index), geometry.Position, hwnd) : null;
+
     /// <summary>Opens an item for a screen reader, which must not wait for it.</summary>
     public void OpenSoon(string target) => queue.TryEnqueue(() => Guard(() =>
     {
@@ -514,7 +517,7 @@ sealed class DockWindow : IDisposable, IReadable
         // By handle, so the order stays the same whichever window was used last.
         preview = new PreviewWindow(hwnd, theme, target, model.Items[index].Windows.Order().ToList(), GetDpiForWindow(hwnd) / 96.0,
             geometry.Position, geometry.Upright ? placed.Top + place.Y : placed.Left + place.X, geometry.Upright ? placed.Left + place.X : placed.Top + place.Y, new RECT { Left = work.X, Top = work.Y, Right = work.Right, Bottom = work.Bottom });
-        preview.Chosen += window => { ClosePreview(); Activate(window); };
+        preview.Chosen += window => { ClosePreview(); docks.Activate(window); };
         preview.CloseRequested += window => PostMessageW(window, WM_SYSCOMMAND, 0xF060, 0); // SC_CLOSE: the app may still ask to save
         preview.PointerLeft += () => SetTimer(hwnd, PreviewTimer, 300, 0);
         renderer.HideLabel();
@@ -535,12 +538,6 @@ sealed class DockWindow : IDisposable, IReadable
         KillTimer(hwnd, PreviewTimer);
         preview?.Dispose();
         preview = null;
-    }
-
-    static void Activate(nint window)
-    {
-        if (IsIconic(window)) ShowWindowAsync(window, SW_RESTORE);
-        SetForegroundWindow(window);
     }
 
     void Press(int x, int y)
@@ -706,14 +703,15 @@ sealed class DockWindow : IDisposable, IReadable
     void Click(DockItem item)
     {
         if (PinTarget.IsLauncher(item.Target)) { docks.OpenLauncher(Screen); return; }
-        ClickAction action = DockModel.Click(item, GetForegroundWindow());
+        nint front = GetForegroundWindow();
+        ClickAction action = DockModel.Click(item, IsIconic(front) ? 0 : front); // Windows can leave a minimized window in front
         switch (action.Kind)
         {
             case ClickKind.Launch:
                 Start(item.Target, () => Launcher.Open(FollowUpdate(item.Target)));
                 break;
-            case ClickKind.Minimize: ShowWindowAsync(action.Window, SW_MINIMIZE); break;
-            case ClickKind.Activate: Activate(action.Window); break;
+            case ClickKind.Minimize: docks.Minimize(action.Window); break;
+            case ClickKind.Activate: docks.Activate(action.Window); break;
         }
     }
 
@@ -765,7 +763,7 @@ sealed class DockWindow : IDisposable, IReadable
         }
         int chosen = Choose(menu, at);
         if (disposed) return;
-        if (chosen >= FirstWindow && chosen < FirstWindow + windows.Count) Activate(windows[chosen - FirstWindow]);
+        if (chosen >= FirstWindow && chosen < FirstWindow + windows.Count) docks.Activate(windows[chosen - FirstWindow]);
         if (chosen == 15) RecycleBin.Empty(hwnd);
         if (chosen == 9) ChooseIcon(target);
         if (chosen == 10) UseIcon(target, null);

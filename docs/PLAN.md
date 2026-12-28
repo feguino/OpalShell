@@ -107,7 +107,7 @@ Use these as a reference for behavior, not as code to copy.
 | Drawing | `Anim.cs`, `GpuSurface.cs`, `LiveBlur.cs`, `Typography.cs` | Replace with one GPU path; `LiveBlur.cs` is a useful reference |
 | Installer | `installer/`, `Updater.cs` | Needs your own identity and signature checks |
 
-Later, if wanted: the island (`Island*.cs`), Control Center (`Cc*.cs`, `Panels.cs`) and desktop widgets (`Desk*.cs`). The minimize animation (`Genie*.cs`) is planned for 1.0.
+Later, if wanted: the island (`Island*.cs`), Control Center (`Cc*.cs`, `Panels.cs`) and desktop widgets (`Desk*.cs`). The minimize animation (`Genie*.cs`) is being [built](#genie-effect) for 1.0.
 
 ## What to drop
 
@@ -224,14 +224,18 @@ MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes 
 
 ### Genie effect
 
-Only a prototype so far, tried on 27 December 2026 on one PC with a 1920 x 1080 screen at 60 Hz.
+Built for minimizing from the Dock and the menu bar, and for coming back from the Dock. Tried on 27 December 2026 on one PC with two screens at 60 Hz. Frames and times were measured with a prototype.
 
 - **How it works.** A picture of the window is cut into 100 slices, across the way to the Dock. Windows' compositor moves and bends them, so OpalShell draws nothing during the flight.
 - **It is smooth.** Every flight had about 60 frames a second and none was dropped, also with a maximized window. A Dock at the left works the same way.
 - **Windows' own animation** can be turned off for one window. The window then goes in one step, instead of moving for another 0.14 s.
 - **From the Dock**, the window is gone 0.08 to 0.12 s after the click, because its picture has to be made first.
-- **From the window's own button**, Windows says so only when the window is already going. With the picture ready beforehand there was no gap in ten tries. So the picture has to be made when the pointer reaches the button.
-- **Still open:** minimizing from the keyboard or by the app itself, video and games, several screens, 120 Hz and more, and how long to keep pictures of minimized windows. They are needed for the way back, and take about 8 MB for a full screen.
+- **On its own thread**, so the Dock never waits. If a program takes over 0.3 s to give its picture, or anything else goes wrong, the window is minimized without the effect.
+- **Never over the whole screen.** Windows would take that for a full-screen app, and the Dock and the menu bar would hide. The effect's window is only as large as the flight needs.
+- **Pictures of minimized windows** are needed for the way back. They stay in memory, packed, up to 64 MB together, and are dropped when the window is back or closed. With the effect on, OpalShell used 41 to 66 MB of private memory in these tests, against 37 MB with it off.
+- **Tried:** the Dock at the bottom, left and right, a second screen, a maximized window, Calculator and Edge with a moving page, a click in mid-flight, and quitting in mid-flight.
+- **From the window's own button** it doesn't work yet. Windows says so only when the window is already going. With the picture ready beforehand there was no gap in ten tries. So the picture has to be made when the pointer reaches the button.
+- **Still open:** the window's own button, minimizing from the keyboard or by the app itself, video and games, and 120 Hz and more.
 
 ### Updates
 

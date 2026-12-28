@@ -1,0 +1,187 @@
+using System.Runtime.InteropServices;
+using OpalShell.Core;
+using OpalShell.Platform;
+using Windows.System;
+using static OpalShell.Platform.Native;
+
+namespace OpalShell.App;
+
+/// <summary>Where a window can fly to: its icon on one dock.</summary>
+/// <param name="Screen">The whole screen of that dock.</param>
+readonly record struct GenieIcon(Box Screen, Box Place, DockPosition Side, nint Dock);
+
+/// <summary>
+/// The genie effect: a window bends into its icon when it is minimized, and comes back out of it. It has a thread of its own, so
+/// the Dock never waits for it. Whatever goes wrong, the window is still minimized or brought back, only without the effect.
+/// </summary>
+sealed class Genie : IDisposable
+{
+    const int MostPacked = 64 << 20; // bytes, for all pictures together
+    static readonly TimeSpan patience = TimeSpan.FromMilliseconds(300); // a slow program gets no effect
+
+    /// <summary>The picture of a minimized window, for the way back. It is only ever in memory.</summary>
+    sealed class Kept(WindowPicture picture)
+    {
+        public Box At => picture.At;
+        IconImage? raw = picture.Image;
+        byte[]? packed;
+        public long Bytes => packed?.Length ?? 0;
+        public void Pack(byte[] bytes) => (packed, raw, picture) = (bytes, null, picture with { Image = new(picture.Image.Width, picture.Image.Height, []) });
+        public IconImage Read() => raw is { } image ? image : picture.Image with { Pixels = WindowPixels.Unpack(packed!, picture.Image.Width * picture.Image.Height * 4) };
+    }
+
+    /// <summary>Continues what waited on the effect's own thread.</summary>
+    sealed class Context(DispatcherQueue queue) : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback what, object? state) => queue.TryEnqueue(() => Log.Guard(() => what(state)));
+    }
+
+    readonly DispatcherQueue queue;
+    GenieLayer? layer; // all of these belong to the effect's thread
+    readonly Dictionary<nint, Kept> kept = [];
+    int flights;
+    nint current, returning; // the window of the last flight; the one that is on its way back
+    volatile bool disposed;
+
+    public Genie()
+    {
+        var ready = new TaskCompletionSource<DispatcherQueue>();
+        var thread = new Thread(() => Work(ready)) { IsBackground = true, Name = "genie" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        queue = ready.Task.GetAwaiter().GetResult(); // takes about a millisecond: the slow part comes after it
+    }
+
+    void Work(TaskCompletionSource<DispatcherQueue> ready)
+    {
+        try
+        {
+            Marshal.ThrowExceptionForHR(CreateDispatcherQueueController(new() { Size = 12, ThreadType = 2, ApartmentType = 0 }, out _));
+            var own = DispatcherQueue.GetForCurrentThread();
+            SynchronizationContext.SetSynchronizationContext(new Context(own));
+            ready.SetResult(own);
+        }
+        catch (Exception ex) { ready.TrySetException(ex); return; }
+        Log.Guard(() => layer = new GenieLayer()); // without it, windows are minimized as usual
+        while (GetMessageW(out MSG message, 0, 0, 0) > 0) DispatchMessageW(message);
+        Log.Guard(() => layer?.Dispose());
+    }
+
+    /// <param name="icons">Of that window, on every dock.</param>
+    public void Minimize(nint window, IReadOnlyList<GenieIcon> icons)
+    {
+        if (disposed || !queue.TryEnqueue(() => _ = Send(window, icons))) WindowCommands.Minimize(window);
+    }
+
+    /// <summary>Brings a minimized window back and gives it the keyboard.</summary>
+    public void Restore(nint window, IReadOnlyList<GenieIcon> icons)
+    {
+        if (disposed || !queue.TryEnqueue(() => _ = Return(window, icons))) BringBack(window);
+    }
+
+    /// <summary>Forgets the windows that have been closed, or brought back in another way.</summary>
+    public void Tidy() => queue.TryEnqueue(() =>
+    {
+        foreach (nint window in kept.Keys.Where(w => w != current && !IsIconic(w)).ToList()) kept.Remove(window);
+    });
+
+    static void BringBack(nint window)
+    {
+        if (IsIconic(window)) WindowCommands.Restore(window);
+        SetForegroundWindow(window);
+    }
+
+    /// <summary>Ends the flight that is under way, and starts to count another.</summary>
+    int Begin(nint window)
+    {
+        layer?.Finish();
+        layer?.Hide();
+        current = window;
+        return ++flights;
+    }
+
+    /// <summary>Takes the picture off the screen, unless another flight has begun meanwhile.</summary>
+    void End(int flight, nint window)
+    {
+        if (flight == flights) { layer?.Hide(); current = 0; }
+        if (current != window) WindowPicture.Animate(window, true);
+    }
+
+    static GenieIcon? Near(IReadOnlyList<GenieIcon> icons, Box window)
+    {
+        foreach (GenieIcon icon in icons) if (icon.Screen.Contains(window.X + window.Width / 2, window.Y + window.Height / 2)) return icon;
+        return null;
+    }
+
+    static IconImage Turned(IconImage image, DockPosition side) => side == DockPosition.Bottom ? image : new(image.Height, image.Width, WindowPixels.Turn(image.Pixels, image.Width, image.Height, side));
+
+    async Task Send(nint window, IReadOnlyList<GenieIcon> icons)
+    {
+        if (window == current) return; // a second click
+        int flight = Begin(window);
+        bool sent = false;
+        try
+        {
+            if (layer == null || !DockWindow.Animations || icons.Count == 0) return;
+            Task<WindowPicture?> taking = Task.Run(() => WindowPicture.Take(window));
+            if (await Task.WhenAny(taking, Task.Delay(patience)) != taking || await taking is not { } picture || Near(icons, picture.At) is not { } icon) return;
+            IconImage rows = await Task.Run(() => Turned(picture.Image, icon.Side));
+            if (flight != flights) return;
+            layer.Show(rows, picture.At, icon, away: false);
+            WindowPicture.Animate(window, false);
+            await Task.Run(() => { WindowPicture.WaitForScreen(); WindowPicture.WaitForScreen(); }); // now the picture covers the window
+            WindowCommands.Minimize(window);
+            sent = true;
+            if (!await Until(() => IsIconic(window))) return; // it doesn't want to
+            var mine = kept[window] = new Kept(picture);
+            if (flight == flights) await layer.Fly(away: true);
+            if (flight == flights) layer.Hide();
+            byte[] packed = await Task.Run(() => WindowPixels.Pack(picture.Image.Pixels));
+            if (!kept.TryGetValue(window, out Kept? still) || still != mine) return;
+            mine.Pack(packed);
+            foreach (nint old in kept.Keys.ToList()) if (old != window && kept.Values.Sum(k => k.Bytes) > MostPacked) kept.Remove(old);
+        }
+        catch (Exception ex) { Log.Error(ex); }
+        finally
+        {
+            if (!sent) WindowCommands.Minimize(window);
+            End(flight, window);
+        }
+    }
+
+    async Task Return(nint window, IReadOnlyList<GenieIcon> icons)
+    {
+        if (window == returning) return;
+        int flight = Begin(window);
+        returning = window;
+        try
+        {
+            if (!kept.Remove(window, out Kept? picture) || layer == null || !DockWindow.Animations || !IsIconic(window) || Near(icons, picture.At) is not { } icon) return;
+            IconImage rows = await Task.Run(() => Turned(picture.Read(), icon.Side));
+            if (flight != flights) return;
+            layer.Show(rows, picture.At, icon, away: true);
+            WindowPicture.Animate(window, false);
+            await layer.Fly(away: false);
+        }
+        catch (Exception ex) { Log.Error(ex); }
+        finally
+        {
+            BringBack(window);
+            if (returning == window) returning = 0;
+            if (flight == flights && await Until(() => !IsIconic(window))) await Task.Delay(120); // it draws itself below its picture
+            End(flight, window);
+        }
+    }
+
+    static async Task<bool> Until(Func<bool> done)
+    {
+        for (int i = 0; i < 40; i++) { if (done()) return true; await Task.Delay(8); }
+        return done();
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        queue.TryEnqueue(() => { layer?.Finish(); kept.Clear(); queue.TryEnqueue(DispatcherQueuePriority.Low, () => PostQuitMessage(0)); });
+    }
+}

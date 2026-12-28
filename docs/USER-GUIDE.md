@@ -176,6 +176,7 @@ Right-click any icon and choose **Settings...**. Changes show at once.
 - **Size and motion:** set the icon size, the spacing, how much icons grow under the pointer, and the animation time.
 - **Position on screen:** put the Dock at the bottom, left or right. With several screens, choose which one has it, or show it on all.
 - **Hide automatically:** the Dock slides away when you aren't using it. Rest the pointer at the edge of the screen to bring it back.
+- **Genie effect:** a window you minimize by clicking its Dock icon, or from the menu bar, bends into that icon. Click the icon and it comes back out. A window minimized with its own button, or on a screen without the Dock, goes the usual way. So does every window if Windows' animation effects are off.
 
 **One app's icon:** right-click the app and choose **Choose icon...**. A square picture with a transparent background looks best. **Use original icon** goes back.
 

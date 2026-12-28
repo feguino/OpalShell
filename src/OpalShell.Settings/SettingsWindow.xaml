@@ -395,6 +395,13 @@
                                         </StackPanel>
                                     </CheckBox>
                                     <Border Style="{StaticResource Line}" />
+                                    <CheckBox x:Name="GenieBox" AutomationProperties.Name="{local:Word settings.genie}" AutomationProperties.HelpText="{Binding ElementName=GenieNote, Path=Text}" Checked="GenieChanged" Unchecked="GenieChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.genie}" />
+                                            <TextBlock x:Name="GenieNote" Style="{StaticResource Note}" Text="{local:Word settings.genie.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <Border Style="{StaticResource Line}" />
                                     <CheckBox x:Name="TaskbarBox" AutomationProperties.Name="{local:Word settings.taskbar}" AutomationProperties.HelpText="{Binding ElementName=TaskbarNote, Path=Text}" Checked="TaskbarChanged" Unchecked="TaskbarChanged">
                                         <StackPanel>
                                             <TextBlock TextWrapping="Wrap" Text="{local:Word settings.taskbar}" />
