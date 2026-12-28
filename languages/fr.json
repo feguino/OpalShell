@@ -316,7 +316,7 @@
   "settings.genie": "Effet génie",
   "settings.genie.note": "Une fenêtre réduite à la souris se courbe vers son icône du Dock, et en ressort quand vous cliquez sur l'icône.",
   "settings.genie.keys": "Aussi au clavier",
-  "settings.genie.keys.note": "Avec la touche Windows et Bas, M ou D. Pour cela, OpalShell reçoit chaque touche que vous pressez tant que cette option est activée. Il ne réagit qu'à celles-ci, et n'enregistre ni n'envoie rien.",
+  "settings.genie.keys.note": "Avec la touche Windows et Bas, M ou D. Pour cela, OpalShell reçoit chaque touche que vous pressez tant que cette option est activée. Il ne réagit qu'à la touche Windows, et n'enregistre ni n'envoie rien.",
   "settings.startup": "Démarrer avec Windows",
   "settings.startup.note": "Ouvre le Dock quand vous vous connectez.",
   "settings.profile.note": "Un profil est un fichier avec vos applications épinglées et votre thème, à conserver ou à partager.",

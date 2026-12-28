@@ -50,23 +50,6 @@ public sealed class GenieTests
     }
 
     [Fact]
-    public void Knows_the_keys_that_minimize()
-    {
-        var keys = new MinimizeKeys();
-        foreach (int key in new[] { 'M', 'D', 0x28, 'A' }) Assert.Equal(MinimizeKey.None, keys.Hear(key, true)); // without the Windows key
-        Assert.Equal(MinimizeKey.Ready, keys.Hear(0x5B, true));
-        Assert.Equal(MinimizeKey.None, keys.Hear(0x5B, true)); // held
-        Assert.Equal(MinimizeKey.Down, keys.Hear(0x28, true));
-        Assert.Equal(MinimizeKey.None, keys.Hear(0x28, false));
-        Assert.Equal(MinimizeKey.None, keys.Hear('M', true));
-        Assert.Equal(MinimizeKey.None, keys.Hear('D', true));
-        Assert.Equal(MinimizeKey.Other, keys.Hear(0x26, true)); // the arrow up
-        Assert.Equal(MinimizeKey.None, keys.Hear(0x26, false));
-        Assert.Equal(MinimizeKey.Done, keys.Hear(0x5B, false));
-        Assert.Equal(MinimizeKey.None, keys.Hear('M', true));
-    }
-
-    [Fact]
     public void Turns_columns_into_rows()
     {
         byte[] pixels = Of(1, 2, 3, 4, 5, 6); // 3 wide, 2 high

@@ -53,7 +53,7 @@ sealed class Genie : IDisposable
     DispatcherQueueTimer? soon, rest; // to look where the pointer is; to forget the picture if nothing happens
     bool looking;
     MinimizeKeyWatch? keys;
-    long keysUntil, staysUntil; // the time until which the window in use may be minimized with the keyboard; until which it surely isn't
+    long keysUntil; // the time until which the window in use may be minimized with the keyboard
 
     /// <param name="iconsOf">The icons of a window, on every dock. Called on the effect's thread.</param>
     public Genie(Func<nint, Task<List<GenieIcon>>> iconsOf)
@@ -195,29 +195,17 @@ sealed class Genie : IDisposable
         else keys ??= new(layer.Handle, Hear);
     }));
 
-    void Hear(MinimizeKey key)
+    void Hear(bool down)
     {
-        switch (key)
-        {
-            case MinimizeKey.Ready:
-                keysUntil = long.MaxValue;
-                if (looking) soon!.Start(); else _ = Look(); // there is hardly a tenth of a second
-                break;
-            case MinimizeKey.Done:
-                keysUntil = Environment.TickCount64 + 400; // Windows may still be about to minimize it
-                soon!.Start();
-                break;
-            case MinimizeKey.Other or MinimizeKey.Down when key == MinimizeKey.Other || WindowCommands.IsMaximized(GetForegroundWindow()):
-                staysUntil = Environment.TickCount64 + 400; // it is moved, maximized or restored, and Windows' own animation should play
-                Forget();
-                break;
-        }
+        // After it is up, Windows may still be about to minimize the window.
+        keysUntil = down ? long.MaxValue : Environment.TickCount64 + 400;
+        if (down && !looking) _ = Look(); else soon!.Start(); // there is hardly a tenth of a second
     }
 
     /// <summary>The window in use, while the Windows key is down and shortly after; or 0.</summary>
     nint ByKeys()
     {
-        if (keysUntil == long.MaxValue && !MinimizeKeyWatch.IsWindowsKeyDown) keysUntil = Environment.TickCount64 + 400;
+        if (keysUntil == long.MaxValue && !MinimizeKeyWatch.IsDown) keysUntil = Environment.TickCount64 + 400;
         if (Environment.TickCount64 >= keysUntil) return 0;
         if (keysUntil != long.MaxValue) soon!.Start(); // to look again until the time is over
         nint window = GetForegroundWindow();
@@ -233,7 +221,6 @@ sealed class Genie : IDisposable
         {
             int flight = flights;
             nint window = ByKeys();
-            if (window != 0 && Environment.TickCount64 < staysUntil) { soon!.Start(); return; }
             if (window == 0) window = await Task.Run(MinimizeWatch.Under);
             if (flight != flights) return;
             Box? place = window == 0 ? null : WindowPicture.PlaceOf(window);
@@ -242,7 +229,7 @@ sealed class Genie : IDisposable
             Task<WindowPicture?> taking = Task.Run(() => WindowPicture.Take(window));
             if (await Task.WhenAny(taking, Task.Delay(patience)) != taking || await taking is not { } picture || Near(await iconsOf(window), picture.At) is not { } icon) return;
             IconImage rows = await Task.Run(() => Turned(picture.Image, icon.Side));
-            if (disposed || flight != flights || IsIconic(window) || Environment.TickCount64 < staysUntil) return;
+            if (disposed || flight != flights || IsIconic(window)) return;
             layer.Show(rows, picture.At, icon, away: false, secret: true);
             WindowPicture.Animate(window, false); // only now: without a picture, Windows' own animation plays
             prepared = new(window, picture, place, Environment.TickCount64);
