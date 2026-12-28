@@ -44,6 +44,8 @@ public sealed record Settings
     public bool Badges { get; set; } = true;
     /// <summary>Minimized windows bend into their icon.</summary>
     public bool Genie { get; set; }
+    /// <summary>Also when the user minimizes with the keyboard, for which OpalShell has to hear the keys.</summary>
+    public bool GenieKeys { get; set; }
     /// <summary>Slide the dock away while it is not in use.</summary>
     public bool AutoHide { get; set; }
     /// <summary>Hide the Windows taskbar while OpalShell runs.</summary>

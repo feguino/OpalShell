@@ -321,6 +321,7 @@ public sealed partial class SettingsWindow : Window
             PreviewsBox.IsChecked = preferences.Previews;
             BadgesBox.IsChecked = preferences.Badges;
             GenieBox.IsChecked = preferences.Genie;
+            GenieKeysBox.IsChecked = preferences.GenieKeys;
             BinBox.IsChecked = preferences.Pins.Any(PinTarget.IsBin);
             LauncherButtonBox.IsChecked = preferences.Pins.Any(PinTarget.IsLauncher);
             StartupBox.IsChecked = Startup.Enabled;
@@ -639,6 +640,7 @@ public sealed partial class SettingsWindow : Window
     void TaskbarChanged(object sender, RoutedEventArgs e) => Set(TaskbarBox, preferences.SetHideTaskbar);
     void PreviewsChanged(object sender, RoutedEventArgs e) => Set(PreviewsBox, preferences.SetPreviews);
     void GenieChanged(object sender, RoutedEventArgs e) => Set(GenieBox, preferences.SetGenie);
+    void GenieKeysChanged(object sender, RoutedEventArgs e) => Set(GenieKeysBox, preferences.SetGenieKeys);
 
     void BadgesChanged(object sender, RoutedEventArgs e) => Set(BadgesBox, preferences.SetBadges);
     void StartupChanged(object sender, RoutedEventArgs e) => Set(StartupBox, Startup.Set);

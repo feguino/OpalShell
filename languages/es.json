@@ -315,6 +315,8 @@
   "settings.badges.note": "Muestra el número de mensajes sin leer de las aplicaciones que lo ponen en el título de su ventana, y un punto cuando una aplicación pide atención.",
   "settings.genie": "Efecto genio",
   "settings.genie.note": "Una ventana que minimizas con el ratón se curva hacia su icono del Dock, y vuelve a salir de él al hacer clic en el icono.",
+  "settings.genie.keys": "También con el teclado",
+  "settings.genie.keys.note": "Con la tecla Windows y Abajo, M o D. Para ello, OpalShell recibe cada tecla que pulsas mientras esté activado. Solo reacciona a estas, y no guarda ni envía nada.",
   "settings.startup": "Iniciar con Windows",
   "settings.startup.note": "Abre el Dock al iniciar sesión.",
   "settings.profile.note": "Un perfil es un archivo con tus aplicaciones ancladas y tu tema, para guardarlo o compartirlo.",

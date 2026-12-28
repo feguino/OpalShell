@@ -9,7 +9,7 @@ namespace OpalShell.Platform;
 /// </summary>
 public sealed class OutsideWatch : IDisposable
 {
-    public const uint Message = 0xFF; // WM_INPUT
+    public const uint Message = RawInput.Message;
     readonly nint window, hook;
     readonly uint program;
     readonly WinEventProc proc;
@@ -25,7 +25,7 @@ public sealed class OutsideWatch : IDisposable
         (this.window, this.program, this.ours, this.left) = (window, program, ours, left);
         proc = (_, _, front, _, _, _, _) => { if (front != window && !Stays(front)) left(); };
         hook = SetWinEventHook(3, 3, 0, proc, 0, 0, 0); // EVENT_SYSTEM_FOREGROUND
-        Register(0x100, window); // RIDEV_INPUTSINK: also while another window is in use
+        RawInput.Start(RawInput.Mouse, window);
     }
 
     /// <summary>A menu has no title bar. A window that has one is what the user went on to.</summary>
@@ -39,25 +39,19 @@ public sealed class OutsideWatch : IDisposable
     public void Receive(nint input)
     {
         var data = new byte[64];
-        int size = data.Length, header = 8 + 2 * nint.Size;
-        if (GetRawInputData(input, 0x10000003, data, ref size, header) <= header) return; // RID_INPUT
-        int pressed = BitConverter.ToUInt16(data, header + 4); // RAWMOUSE.usButtonFlags
+        if (!RawInput.Read(input, data)) return;
+        int pressed = BitConverter.ToUInt16(data, RawInput.Header + 4); // RAWMOUSE.usButtonFlags
         if ((pressed & 0x15) == 0) return; // the left, right or middle button down
         GetCursorPos(out POINT at);
         if (!Stays(GetAncestor(WindowFromPoint(at), 2))) left(); // GA_ROOT
     }
 
-    static void Register(uint flags, nint target) => RegisterRawInputDevices([new Device { Page = 1, Usage = 2, Flags = flags, Target = target }], 1, Marshal.SizeOf<Device>()); // the mouse
-
     public void Dispose()
     {
         UnhookWinEvent(hook);
-        Register(1, 0); // RIDEV_REMOVE
+        RawInput.Stop(RawInput.Mouse);
         GC.KeepAlive(proc);
     }
 
-    [StructLayout(LayoutKind.Sequential)] struct Device { public ushort Page, Usage; public uint Flags; public nint Target; }
-    [DllImport("user32")] static extern bool RegisterRawInputDevices(Device[] devices, int count, int size);
-    [DllImport("user32")] static extern int GetRawInputData(nint input, uint command, byte[] data, ref int size, int header);
     [DllImport("user32")] static extern nint WindowFromPoint(POINT p);
 }

@@ -30,6 +30,7 @@ public sealed class Preferences
     public bool Badges { get; private set; }
     /// <summary>Minimized windows bend into their icon.</summary>
     public bool Genie { get; private set; }
+    public bool GenieKeys { get; private set; }
     public bool HideTaskbar { get; private set; }
     public bool AutoHide { get; private set; }
     public DockPosition Position { get; private set; }
@@ -94,7 +95,7 @@ public sealed class Preferences
         (Language, Screen, Font) = (settings.Language, settings.Screen, AppFont.Find(settings.Font));
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
-        (LookForUpdates, Genie) = (settings.LookForUpdates, settings.Genie);
+        (LookForUpdates, Genie, GenieKeys) = (settings.LookForUpdates, settings.Genie, settings.GenieKeys);
         SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0);
         (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -343,6 +344,12 @@ public sealed class Preferences
     {
         Genie = on;
         Save(s => s with { Genie = on });
+    }
+
+    public void SetGenieKeys(bool on)
+    {
+        GenieKeys = on;
+        Save(s => s with { GenieKeys = on });
     }
 
     public void SetBadges(bool on)

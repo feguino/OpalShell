@@ -13,6 +13,9 @@ public sealed class MinimizeWatch : IDisposable
     readonly WinEventProc proc; // kept alive while Windows holds the pointer
     readonly List<nint> hooks = [];
 
+    /// <summary>A window whose moves are told as well, or 0.</summary>
+    public nint Follow { get; set; }
+
     /// <param name="moved">Can come a thousand times a second.</param>
     /// <param name="minimizing">Windows is about to take this window away.</param>
     public MinimizeWatch(Action moved, Action<nint> minimizing)
@@ -20,7 +23,7 @@ public sealed class MinimizeWatch : IDisposable
         proc = (_, what, window, part, _, _, _) =>
         {
             if (what == 0x16) minimizing(window);
-            else if (what == 3 || part == -9) moved(); // OBJID_CURSOR
+            else if (what == 3 || part == -9 || part == 0 && window == Follow) moved(); // OBJID_CURSOR
         };
         foreach (uint what in (uint[])[3, 0x16, 0x800B]) // foreground, minimize start, location change
             if (SetWinEventHook(what, what, 0, proc, 0, 0, 0) is not 0 and var hook) hooks.Add(hook);

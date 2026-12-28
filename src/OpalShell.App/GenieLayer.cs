@@ -23,6 +23,7 @@ sealed class GenieLayer : IDisposable
     static bool registered;
 
     readonly nint hwnd;
+    public nint Handle => hwnd;
     readonly Compositor compositor = new();
     readonly DesktopWindowTarget target;
     readonly SurfaceFactory surfaces;

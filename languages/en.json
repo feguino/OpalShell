@@ -315,6 +315,8 @@
   "settings.badges.note": "Show unread counts from apps that put them in their window titles, and a dot when an app asks for attention.",
   "settings.genie": "Genie effect",
   "settings.genie.note": "A window you minimize with the mouse bends into its Dock icon, and comes back out of it when you click the icon.",
+  "settings.genie.keys": "Also from the keyboard",
+  "settings.genie.keys.note": "With the Windows key and Down, M or D. For this, OpalShell hears every key you press while this is on. It reacts only to these, and keeps and sends nothing.",
   "settings.startup": "Start with Windows",
   "settings.startup.note": "Open the Dock when you sign in.",
   "settings.profile.note": "A profile is one file with your pinned apps and theme, to keep or to share.",

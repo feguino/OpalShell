@@ -238,7 +238,9 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 - **Which button it is.** Programs are asked what is under the pointer, but only near a window's top corner. Windows' own answer still follows the narrower buttons of old versions, so the place counts too. It worked with a classic window, Edge, Calculator and Terminal.
 - **The pointer is followed** with events that Windows puts in a queue, so it is never held up. At 1,000 of them a second, the most a usual mouse sends, this took 1 to 5% of one core in a test program, and nothing while the pointer was still.
 - **A pointer that rests** on the button for 10 s lets the picture go. When it moves there again, a new one is made.
-- **Still open:** minimizing from the keyboard or by the app itself, video and games, and 120 Hz and more.
+- **From the keyboard**, there is also no warning, so the picture is made when the Windows key goes down. With Down pressed 0.06 to 0.15 s later, it was ready in all of six tries. Windows' own animation is turned off with it, because at the Down key it can be too late, and both would play. Any other key turns it on again, because windows are also moved and maximized that way.
+- **Hearing the keys** has a switch of its own, off by default. Windows tells a program of all keys or of none, and OpalShell otherwise promises not to watch the keyboard. The keys arrive in a queue, so typing is never held up.
+- **Still open:** a try with Windows key+M and D, minimizing by touch or by the app itself, video and games, and 120 Hz and more.
 
 ### Updates
 

@@ -129,7 +129,7 @@ sealed class DockGroup : IDisposable
 
     void FollowGenie()
     {
-        if (preferences.Genie) { genie ??= new Genie(IconsSoon); return; }
+        if (preferences.Genie) { (genie ??= new Genie(IconsSoon)).HearKeys(preferences.GenieKeys); return; }
         genie?.Dispose();
         genie = null;
     }

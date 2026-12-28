@@ -13,7 +13,7 @@ readonly record struct GenieIcon(Box Screen, Box Place, DockPosition Side, nint 
 /// <summary>
 /// The genie effect: a window bends into its icon when it is minimized, and comes back out of it. It has a thread of its own, so
 /// the Dock never waits for it. A window that is minimized with its own button is gone at once, so its picture is made when the
-/// pointer reaches the button. Whatever goes wrong, the window is still minimized or brought back, only without the effect.
+/// pointer reaches the button or, if the user wants that, when the Windows key goes down. Whatever goes wrong, the window is still minimized or brought back, only without the effect.
 /// </summary>
 sealed class Genie : IDisposable
 {
@@ -45,13 +45,15 @@ sealed class Genie : IDisposable
     nint current, returning; // the window of the last flight; the one that is on its way back
     volatile bool disposed;
 
-    /// <summary>The picture of a window whose minimize button is under the pointer. It is already in the layer, but not seen.</summary>
-    sealed record Prepared(nint Window, WindowPicture Picture, long At);
+    /// <summary>The picture of a window that may be minimized next. It is already in the layer, but not seen.</summary>
+    sealed record Prepared(nint Window, WindowPicture Picture, Box? Place, long At);
     readonly Func<nint, Task<List<GenieIcon>>> iconsOf;
     Prepared? prepared;
     MinimizeWatch? watch;
     DispatcherQueueTimer? soon, rest; // to look where the pointer is; to forget the picture if nothing happens
     bool looking;
+    MinimizeKeyWatch? keys;
+    long keysUntil, staysUntil; // the time until which the window in use may be minimized with the keyboard; until which it surely isn't
 
     /// <param name="iconsOf">The icons of a window, on every dock. Called on the effect's thread.</param>
     public Genie(Func<nint, Task<List<GenieIcon>>> iconsOf)
@@ -75,8 +77,13 @@ sealed class Genie : IDisposable
         }
         catch (Exception ex) { ready.TrySetException(ex); return; }
         Log.Guard(() => { layer = new GenieLayer(); Watch(); }); // without it, windows are minimized as usual
-        while (GetMessageW(out MSG message, 0, 0, 0) > 0) DispatchMessageW(message);
+        while (GetMessageW(out MSG message, 0, 0, 0) > 0)
+        {
+            if (message.Message == MinimizeKeyWatch.Message) Log.Guard(() => keys?.Receive(message.L));
+            DispatchMessageW(message);
+        }
         watch?.Dispose();
+        keys?.Dispose();
         Log.Guard(() => layer?.Dispose());
     }
 
@@ -169,7 +176,7 @@ sealed class Genie : IDisposable
         foreach (nint old in kept.Keys.ToList()) if (old != window && kept.Values.Sum(k => k.Bytes) > MostPacked) kept.Remove(old);
     }
 
-    // ---------- the window's own button ----------
+    // ---------- the window's own button, and the keyboard ----------
 
     void Watch()
     {
@@ -181,7 +188,43 @@ sealed class Genie : IDisposable
         watch = new(() => { if (!soon.IsRunning) soon.Start(); }, window => Log.Guard(() => Gone(window)));
     }
 
-    /// <summary>Makes a picture ready if the pointer is on a minimize button.</summary>
+    /// <summary>Whether to listen for the keys that minimize a window.</summary>
+    public void HearKeys(bool on) => queue.TryEnqueue(() => Log.Guard(() =>
+    {
+        if (!on || layer == null) { keys?.Dispose(); keys = null; keysUntil = 0; }
+        else keys ??= new(layer.Handle, Hear);
+    }));
+
+    void Hear(MinimizeKey key)
+    {
+        switch (key)
+        {
+            case MinimizeKey.Ready:
+                keysUntil = long.MaxValue;
+                if (looking) soon!.Start(); else _ = Look(); // there is hardly a tenth of a second
+                break;
+            case MinimizeKey.Done:
+                keysUntil = Environment.TickCount64 + 400; // Windows may still be about to minimize it
+                soon!.Start();
+                break;
+            case MinimizeKey.Other or MinimizeKey.Down when key == MinimizeKey.Other || WindowCommands.IsMaximized(GetForegroundWindow()):
+                staysUntil = Environment.TickCount64 + 400; // it is moved, maximized or restored, and Windows' own animation should play
+                Forget();
+                break;
+        }
+    }
+
+    /// <summary>The window in use, while the Windows key is down and shortly after; or 0.</summary>
+    nint ByKeys()
+    {
+        if (keysUntil == long.MaxValue && !MinimizeKeyWatch.IsWindowsKeyDown) keysUntil = Environment.TickCount64 + 400;
+        if (Environment.TickCount64 >= keysUntil) return 0;
+        if (keysUntil != long.MaxValue) soon!.Start(); // to look again until the time is over
+        nint window = GetForegroundWindow();
+        return WindowCommands.CanMinimize(window) ? window : 0;
+    }
+
+    /// <summary>Makes a picture ready if the pointer is on a minimize button, or the Windows key is down.</summary>
     async Task Look()
     {
         if (disposed || layer == null || current != 0 || !DockWindow.Animations || MinimizeWatch.Pressed) return; // in a flight, or a button is held down
@@ -189,26 +232,31 @@ sealed class Genie : IDisposable
         try
         {
             int flight = flights;
-            nint window = await Task.Run(MinimizeWatch.Under);
+            nint window = ByKeys();
+            if (window != 0 && Environment.TickCount64 < staysUntil) { soon!.Start(); return; }
+            if (window == 0) window = await Task.Run(MinimizeWatch.Under);
             if (flight != flights) return;
-            if (window == 0 || window != prepared?.Window) Forget();
+            Box? place = window == 0 ? null : WindowPicture.PlaceOf(window);
+            if (window == 0 || window != prepared?.Window || place != prepared.Place) Forget();
             if (window == 0 || prepared != null && Environment.TickCount64 - prepared.At < Fresh) return;
             Task<WindowPicture?> taking = Task.Run(() => WindowPicture.Take(window));
             if (await Task.WhenAny(taking, Task.Delay(patience)) != taking || await taking is not { } picture || Near(await iconsOf(window), picture.At) is not { } icon) return;
             IconImage rows = await Task.Run(() => Turned(picture.Image, icon.Side));
-            if (disposed || flight != flights || IsIconic(window)) return;
+            if (disposed || flight != flights || IsIconic(window) || Environment.TickCount64 < staysUntil) return;
             layer.Show(rows, picture.At, icon, away: false, secret: true);
             WindowPicture.Animate(window, false); // only now: without a picture, Windows' own animation plays
-            prepared = new(window, picture, Environment.TickCount64);
+            prepared = new(window, picture, place, Environment.TickCount64);
+            watch!.Follow = window;
             rest!.Start();
         }
         catch (Exception ex) { Log.Error(ex); }
         finally { looking = false; }
     }
 
-    /// <summary>The pointer has left the button, or something else happens.</summary>
+    /// <summary>The window isn't about to be minimized after all.</summary>
     void Forget()
     {
+        if (watch != null) watch.Follow = 0;
         rest?.Stop();
         if (prepared is not { } old) return;
         prepared = null;
@@ -221,6 +269,7 @@ sealed class Genie : IDisposable
     {
         if (prepared is not { } ready || ready.Window != window || layer == null) return;
         prepared = null;
+        watch!.Follow = 0;
         rest?.Stop();
         current = window;
         _ = Leave(window, ready.Picture, ++flights);

@@ -19,7 +19,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - **Position**, in the right-click menu, puts the Dock at the bottom, left or right of the screen
 - **Screen**, in the right-click menu when more than one is connected, chooses which screen has the Dock, or puts one on every screen
 - **Hide automatically**, in the right-click menu, slides the Dock away when you are not using it. Rest the pointer at the edge of the screen, or just beside the taskbar if it is on that edge, to bring it back
-- **Genie effect**, in Settings, bends a window into its Dock icon when you minimize it with the mouse, and back out of it when you click the icon (off by default)
+- **Genie effect**, in Settings, bends a window into its Dock icon when you minimize it with the mouse or, if you turn that on too, the keyboard, and back out of it when you click the icon (off by default)
 - **Hide the Windows taskbar**, in the right-click menu, leaves the Dock on its own (off by default). See [below](#the-windows-taskbar)
 - Drag to reorder. Drag a running app across the separator to pin it
 - Right-click an app to pin or unpin it, choose its icon, or go to one of its windows. For the options of the Dock itself, right-click between two icons or at either end, or open **Settings...**. Below, "the right-click menu" means that one

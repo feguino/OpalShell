@@ -55,6 +55,27 @@ public static class MinimizeButton
     static int FromEdge(Box window, int x, bool mirrored) => mirrored ? x - window.X : window.Right - 1 - x;
 }
 
+public enum MinimizeKey { None, Ready, Down, Other, Done }
+
+/// <summary>Tells the keys that minimize windows from the others. It remembers nothing but the Windows key.</summary>
+public sealed class MinimizeKeys
+{
+    public const int LeftWindows = 0x5B, RightWindows = 0x5C;
+    bool windows;
+
+    /// <returns>Ready and Done for the Windows key. Between them, Down for the arrow, which first restores a maximized window, None for M and D, which always minimize, and Other for the rest.</returns>
+    public MinimizeKey Hear(int key, bool down)
+    {
+        if (key is LeftWindows or RightWindows)
+        {
+            if (windows == down) return MinimizeKey.None; // a held key repeats
+            windows = down;
+            return down ? MinimizeKey.Ready : MinimizeKey.Done;
+        }
+        return !windows || !down ? MinimizeKey.None : key switch { 0x28 => MinimizeKey.Down, 'M' or 'D' => MinimizeKey.None, _ => MinimizeKey.Other };
+    }
+}
+
 /// <summary>What is done with the picture of a window: four bytes for each pixel, the color already multiplied by the alpha.</summary>
 public static class WindowPixels
 {
