@@ -22,7 +22,8 @@ sealed class BarRenderer : IDisposable
     readonly DesktopWindowTarget target;
     readonly SurfaceFactory surfaces;
     readonly Theme theme;
-    readonly double scale;
+    readonly BarMeasures sizes;
+    readonly double scale; // of the items
     readonly ContainerVisual root, background, marks, content;
     readonly Dictionary<string, SpriteVisual> pieces = []; // of texts with numbers
     int digitWidth;
@@ -38,9 +39,9 @@ sealed class BarRenderer : IDisposable
     sealed record Pill(ContainerVisual Frame, SpriteVisual Plate, RectangleClip Edge) { public Box? Place { get; set; } public Wave? Wave { get; set; } }
     readonly Dictionary<string, (BarButton Button, ContainerVisual Visual)> drawn = []; // by key; a button that stays the same isn't drawn again
 
-    public BarRenderer(nint hwnd, Theme theme, int width, int height, double scale)
+    public BarRenderer(nint hwnd, Theme theme, int width, int height, BarMeasures sizes)
     {
-        (this.theme, this.scale) = (theme, scale);
+        (this.theme, this.sizes, scale) = (theme, sizes, sizes.Items);
         target = compositor.CreateTarget(hwnd);
         surfaces = new SurfaceFactory(compositor);
         root = compositor.CreateContainerVisual();
@@ -50,7 +51,7 @@ sealed class BarRenderer : IDisposable
         background.Size = root.Size;
         SetBackground(theme);
         var edge = compositor.CreateSpriteVisual();
-        float line = MathF.Max(1, MathF.Round((float)scale));
+        float line = MathF.Max(1, MathF.Round((float)sizes.Scale));
         edge.Brush = compositor.Gradient(theme.BarBorder ?? theme.Border);
         edge.Size = new(width, line);
         edge.Offset = new(0, height - line, 0);
@@ -126,13 +127,13 @@ sealed class BarRenderer : IDisposable
             if (pill.Wave == null) // it goes on while the text beside it changes
             {
                 pill.Wave = new(compositor, theme.ActiveIndicator with { A = 255 }, WaveBar, WaveStep, Px(14));
-                pill.Wave.Visual.Centre(new(Words.RightToLeft ? -Px(10) - WaveWidth : Px(10), 0, WaveWidth, (int)root.Size.Y));
+                pill.Wave.Visual.Centre(new(Words.RightToLeft ? -PillSide - WaveWidth : PillSide, 0, WaveWidth, (int)root.Size.Y));
                 pill.Frame.Children.InsertAtTop(pill.Wave.Visual);
             }
             pill.Wave.Show(plays, DockWindow.Animations);
         }
         int width = (int)root.Size.X;
-        BarLayout layout = BarLayout.Create(width, scale, app == null ? null : (app.Key, Width(app)), right.Select(b => (b.Key, Width(b))).ToList(), Words.RightToLeft, middle.Select(b => (b.Key, Width(b))).ToList());
+        BarLayout layout = BarLayout.Create(width, sizes, app == null ? null : (app.Key, Width(app)), right.Select(b => (b.Key, Width(b))).ToList(), Words.RightToLeft, middle.Select(b => (b.Key, Width(b))).ToList());
         foreach (var (key, (_, visual)) in drawn)
         {
             Box? box = layout.Find(key);
@@ -162,6 +163,7 @@ sealed class BarRenderer : IDisposable
         content.Children.InsertAtTop(button.Visual);
     }
 
+    int PillSide => Math.Max(sizes.Beside(10), Px(6)); // its ends are round
     int WaveBar => Math.Max(2, Px(2));
     int WaveStep => 2 * WaveBar;
     int WaveWidth => Wave.WidthOf(WaveBar, WaveStep);
@@ -241,7 +243,7 @@ sealed class BarRenderer : IDisposable
     ContainerVisual Draw(BarButton button)
     {
         var visual = compositor.CreateContainerVisual();
-        int height = (int)root.Size.Y, side = Px(button.Pill ? 10 : 6), x = side;
+        int height = (int)root.Size.Y, side = button.Pill ? PillSide : sizes.Beside(6), x = side;
         Argb ink = button.Strong ? theme.OnAccent : theme.Label;
         SpriteVisual? picture = button.Image != null ? compositor.Picture(surfaces, button.Image) : button.Symbol != "" ? compositor.Text(surfaces, button.Symbol, Px(16), 2 * height, ink, Visuals.Symbols) : null;
         if (button.Faint && picture != null) picture.Opacity = 0.45f;
@@ -250,7 +252,7 @@ sealed class BarRenderer : IDisposable
         int front = button.Wave != null ? WaveWidth : (int)(picture?.Size.X ?? 0);
         if (button.Text == "")
         {
-            int width = button.Pill ? front + 2 * side : Px(24); // the icons stand close together
+            int width = button.Pill ? front + 2 * side : Px(16) + 2 * sizes.Beside(4); // the icons stand close together
             picture?.Centre(new(0, 0, width, height));
             visual.Size = new(width, height);
         }

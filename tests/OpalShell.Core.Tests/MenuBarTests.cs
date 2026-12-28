@@ -57,7 +57,7 @@ public sealed class MenuBarTests
     [InlineData(true)]
     public void Buttons_of_an_item_move_as_one(bool mirrored)
     {
-        BarLayout bar = BarLayout.Create(1000, 1, ("app", 100), [("t1", 24), ("t2", 24), ("sound", 24), ("clock", 90)], mirrored);
+        BarLayout bar = BarLayout.Create(1000, new(1), ("app", 100), [("t1", 24), ("t2", 24), ("sound", 24), ("clock", 90)], mirrored);
         var all = bar.Movable(key => key switch { "app" => BarItem.App, "sound" => BarItem.Sound, "clock" => BarItem.Clock, _ => BarItem.Tray }, mirrored);
         Assert.Equal([(BarItem.Tray, new DockSlot(856, 48)), (BarItem.Sound, new DockSlot(892, 24)), (BarItem.Clock, new DockSlot(949, 90))], all);
     }
@@ -264,7 +264,7 @@ public sealed class MenuBarTests
     [Fact]
     public void App_is_at_the_left_and_the_rest_at_the_right()
     {
-        BarLayout bar = BarLayout.Create(1000, 1.5, ("app", 200), [("sound", 50), ("clock", 150)]);
+        BarLayout bar = BarLayout.Create(1000, new(1.5), ("app", 200), [("sound", 50), ("clock", 150)]);
         Assert.Equal(48, bar.Height);
         Assert.Equal(new Box(9, 0, 200, 48), bar.Find("app"));
         Assert.Equal(new Box(841, 0, 150, 48), bar.Find("clock"));
@@ -276,25 +276,25 @@ public sealed class MenuBarTests
     [Fact]
     public void Narrow_bar_shortens_the_app_and_keeps_the_clock()
     {
-        BarLayout bar = BarLayout.Create(400, 1, ("app", 300), [("sound", 50), ("clock", 150)]);
+        BarLayout bar = BarLayout.Create(400, new(1), ("app", 300), [("sound", 50), ("clock", 150)]);
         Assert.Equal(182, bar.Find("app")!.Value.Width);
-        BarLayout tiny = BarLayout.Create(190, 1, ("app", 300), [("sound", 50), ("clock", 150)]);
+        BarLayout tiny = BarLayout.Create(190, new(1), ("app", 300), [("sound", 50), ("clock", 150)]);
         Assert.Equal(["clock"], tiny.Cells.Select(c => c.Key));
     }
 
     [Fact]
     public void Island_is_in_the_middle_while_there_is_room()
     {
-        BarLayout bar = BarLayout.Create(1000, 1, ("app", 200), [("clock", 150)], middle: [("island", 300)]);
+        BarLayout bar = BarLayout.Create(1000, new(1), ("app", 200), [("clock", 150)], middle: [("island", 300)]);
         Assert.Equal(new Box(350, 0, 300, 32), bar.Find("island"));
         Assert.Equal(["app", "island", "clock"], bar.Cells.Select(c => c.Key)); // for the keyboard
 
-        bar = BarLayout.Create(1000, 1, ("app", 500), [("clock", 450)], middle: [("island", 300)]); // moves aside, and the app gets shorter
+        bar = BarLayout.Create(1000, new(1), ("app", 500), [("clock", 450)], middle: [("island", 300)]); // moves aside, and the app gets shorter
         Assert.Equal(new Box(238, 0, 300, 32), bar.Find("island"));
         Assert.Equal(new Box(6, 0, 226, 32), bar.Find("app"));
 
-        Assert.Null(BarLayout.Create(300, 1, ("app", 200), [("clock", 150)], middle: [("island", 300)]).Find("island"));
-        Assert.Equal(350, BarLayout.Create(1000, 1, null, [("clock", 150)], true, [("island", 300)]).Find("island")!.Value.X);
+        Assert.Null(BarLayout.Create(300, new(1), ("app", 200), [("clock", 150)], middle: [("island", 300)]).Find("island"));
+        Assert.Equal(350, BarLayout.Create(1000, new(1), null, [("clock", 150)], true, [("island", 300)]).Find("island")!.Value.X);
     }
 
     [Fact]
@@ -304,7 +304,7 @@ public sealed class MenuBarTests
             for (int width = 100; width <= 2000; width += 37)
                 for (int island = 40; island <= 400; island += 60)
                 {
-                    var cells = BarLayout.Create(width, scale, ("app", 180), [("sound", 40), ("clock", 150)], middle: [("timer", 84), ("island", island)]).Cells;
+                    var cells = BarLayout.Create(width, new(scale), ("app", 180), [("sound", 40), ("clock", 150)], middle: [("timer", 84), ("island", island)]).Cells;
                     for (int i = 0; i < cells.Count; i++) Assert.True(cells[i].Box.X >= (i == 0 ? 0 : cells[i - 1].Box.Right) && cells[i].Box.Right <= width);
                 }
     }
@@ -390,11 +390,11 @@ public sealed class MenuBarTests
     [Fact]
     public void Timer_stays_when_there_is_no_room_for_the_music()
     {
-        BarLayout bar = BarLayout.Create(1000, 1, null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
+        BarLayout bar = BarLayout.Create(1000, new(1), null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
         Assert.Equal((new Box(305, 0, 84, 32), new Box(395, 0, 300, 32)), (bar.Find("timer"), bar.Find("island")));
-        bar = BarLayout.Create(400, 1, null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
+        bar = BarLayout.Create(400, new(1), null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
         Assert.Equal((84, 142), (bar.Find("timer")!.Value.Width, bar.Find("island")!.Value.Width));
-        bar = BarLayout.Create(300, 1, null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
+        bar = BarLayout.Create(300, new(1), null, [("clock", 150)], middle: [("timer", 84), ("island", 300)]);
         Assert.Equal(["timer", "clock"], bar.Cells.Select(c => c.Key));
     }
 

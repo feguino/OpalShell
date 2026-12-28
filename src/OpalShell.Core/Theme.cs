@@ -52,6 +52,10 @@ public sealed record Theme
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarTint { get; set; }
     /// <summary>The line below the menu bar. Without it, that is like the Dock's border.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? BarBorder { get; set; }
+    /// <summary>The menu bar's icons, or null for 16. Its texts keep their proportion to them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? BarItemSize { get; set; }
+    /// <summary>Above and below the menu bar's icons, or null for 8. What is beside them keeps its proportion to it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? BarItemSpace { get; set; }
     /// <summary>What is behind OpalShell's windows is blurred. Without it, it is sharp.</summary>
     public bool Blur { get; set; } = true;
     public Argb Indicator { get; set; } = Argb.Parse("#C0FFFFFF");
@@ -103,8 +107,11 @@ public sealed record Theme
     public double Get(Adjustable measure) => measure switch
     {
         Adjustable.IconSize => IconSize, Adjustable.Spacing => Spacing, Adjustable.Magnification => Magnification,
-        Adjustable.Transparency => Transparency(Tint), Adjustable.BarTransparency => Transparency(Bar), _ => AnimationMs,
+        Adjustable.Transparency => Transparency(Tint), Adjustable.BarTransparency => Transparency(Bar),
+        Adjustable.BarItemSize => BarSizes(1).Size, Adjustable.BarItemSpace => BarSizes(1).Space, _ => AnimationMs,
     };
+
+    public BarMeasures BarSizes(double scale) => new(scale, BarItemSize ?? 16, BarItemSpace ?? 8);
 
     /// <summary>How see-through the most solid of these colors is, from 0 to 100.</summary>
     static double Transparency(IReadOnlyList<Argb> tint) => Math.Round(100 - tint.Max(c => c.A) / 2.55);
@@ -126,7 +133,7 @@ public sealed record Theme
     public static (double Min, double Max) Range(Adjustable measure) => measure switch
     {
         Adjustable.IconSize => (24, 128), Adjustable.Spacing => (0, 40), Adjustable.Magnification => (1, 2.5),
-        Adjustable.Transparency or Adjustable.BarTransparency => (0, 100), _ => (1, 1000),
+        Adjustable.Transparency or Adjustable.BarTransparency => (0, 100), Adjustable.BarItemSize => (14, 32), Adjustable.BarItemSpace => (4, 24), _ => (1, 1000),
     };
 
     static double Limit(double value, Adjustable measure) => Math.Clamp(value, Range(measure).Min, Range(measure).Max);
@@ -149,6 +156,8 @@ public sealed record Theme
         CornerRadius = Math.Clamp(CornerRadius, 0, 64),
         Magnification = Limit(Magnification, Adjustable.Magnification),
         MagnificationRange = Math.Clamp(MagnificationRange, 1, 6),
+        BarItemSize = BarItemSize is { } size ? Limit(size, Adjustable.BarItemSize) : null,
+        BarItemSpace = BarItemSpace is { } space ? Limit(space, Adjustable.BarItemSpace) : null,
         AnimationMs = Limit(AnimationMs, Adjustable.AnimationMs),
         Tint = Tint is { Count: > 0 and <= 16 } ? Tint : new Theme().Tint,
         Border = Border is { Count: > 0 and <= 16 } ? Border : new Theme().Border,

@@ -472,6 +472,17 @@
                                         <TextBlock x:Name="BarHideNote" Style="{StaticResource Note}" Margin="14,-2,14,10" Text="{local:Word settings.bar.hide.note}" />
                                     </StackPanel>
                                 </Border>
+                                <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.bar.size}" />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <StackPanel x:Name="BarSliders" Margin="14,8" Grid.IsSharedSizeScope="True" />
+                                        <Border Style="{StaticResource Line}" />
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <Button x:Name="BarResetButton" DockPanel.Dock="Right" Content="{local:Word settings.size.reset}" Margin="12,0,0,0" Click="BarResetClicked" />
+                                            <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="{local:Word settings.size.note}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
                                 <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.bar.items}" />
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel x:Name="BarItemList" />

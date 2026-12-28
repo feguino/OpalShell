@@ -183,7 +183,7 @@ public sealed class LanguageTests : IDisposable
     [Fact]
     public void The_menu_bar_starts_at_the_right()
     {
-        BarLayout plain = BarLayout.Create(1000, 1, ("app", 100), [("sound", 30), ("clock", 90)]), mirrored = BarLayout.Create(1000, 1, ("app", 100), [("sound", 30), ("clock", 90)], mirrored: true);
+        BarLayout plain = BarLayout.Create(1000, new(1), ("app", 100), [("sound", 30), ("clock", 90)]), mirrored = BarLayout.Create(1000, new(1), ("app", 100), [("sound", 30), ("clock", 90)], mirrored: true);
         Assert.Equal(plain.Cells.Select(c => c.Key), mirrored.Cells.Select(c => c.Key));
         Assert.Equal(1000 - 6, mirrored.Find("app")!.Value.Right);
         Assert.Equal(6, mirrored.Find("clock")!.Value.X);

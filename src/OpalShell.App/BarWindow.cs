@@ -28,6 +28,7 @@ sealed class BarWindow : IReadable
     IReadOnlyList<BarButton> middle = []; // the status island
     IReadOnlyList<BarButton> right = [];
     Box place; // on the screen
+    Box kept; // the part of the screen that is reserved
     bool reserved; // other windows keep clear of it
     HideWhen hides;
     bool tucked, approaching, overlapped, inside; // hidden at the edge; the pointer is at the edge; a window is over its place; the pointer is on the bar
@@ -73,18 +74,23 @@ sealed class BarWindow : IReadable
         AppBar.Register(hwnd, WM_APPBAR);
     }
 
+    /// <summary>The scale of its icons and texts.</summary>
+    public double ItemScale => owner.Look.BarSizes(Scale).Items;
+
     /// <summary>Takes its place on a screen, and draws itself again if the place or theme is new.</summary>
-    public void Place(Screen screen, Theme theme, string font)
+    /// <param name="trial">A slider is still moving. The space for windows stays, or they would all change their size at every step.</param>
+    public void Place(Screen screen, Theme theme, string font, bool trial = false)
     {
         if (closed) return;
         if (screen.Id != Screen.Id) SetWindowPos(hwnd, 0, screen.Area.X, screen.Area.Y, 1, 1, SWP_NOACTIVATE | 0x4); // there first, so the scale is that screen's
         Screen = screen;
         double scale = Scale;
-        int height = (int)Math.Round(BarLayout.BarHeight * scale);
+        int height = theme.BarSizes(scale).Height;
         bool reserve = owner.Hides == HideWhen.Never, changed = hides != owner.Hides;
         hides = owner.Hides;
         if (reserved && !reserve) AppBar.ReserveNothing(hwnd, screen.Area);
-        place = reserve ? AppBar.ReserveTop(hwnd, screen.Area, height, reserved ? place : default) : AppBar.FindTop(hwnd, screen.Area, height);
+        if (trial && reserved && reserve) place = kept with { Height = height };
+        else place = kept = reserve ? AppBar.ReserveTop(hwnd, screen.Area, height, reserved ? kept : default) : AppBar.FindTop(hwnd, screen.Area, height);
         reserved = reserve;
         SetWindowPos(hwnd, -1, place.X, place.Y, place.Width, place.Height, SWP_NOACTIVATE);
         var wanted = (theme, font, place, scale, Words.RightToLeft);
@@ -93,7 +99,7 @@ sealed class BarWindow : IReadable
         drawnFor = wanted;
         if (colourOnly) { renderer!.SetBackground(theme); Reappear(); return; } // follows a slider without flickering
         renderer?.Dispose();
-        renderer = new BarRenderer(hwnd, theme, place.Width, place.Height, scale);
+        renderer = new BarRenderer(hwnd, theme, place.Width, place.Height, theme.BarSizes(scale));
         if (tucked) { renderer.Slide(true, false); renderer.Rest(); }
         Draw();
         if (first) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -514,7 +520,7 @@ sealed class BarWindow : IReadable
                 if (message == taskbarCreated) // Explorer restarted, and knows nothing of the reserved space
                 {
                     AppBar.Register(hwnd, WM_APPBAR);
-                    (place, reserved) = (default, false);
+                    (place, kept, reserved) = (default, default, false);
                     owner.PlaceSoon();
                 }
                 return DefWindowProcW(hwnd, message, w, l);

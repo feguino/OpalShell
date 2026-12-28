@@ -407,7 +407,7 @@ sealed class DockGroup : IDisposable
     {
         if (!Enum.IsDefined(measure)) return;
         preferences.TryOut(measure, value);
-        if (measure == Adjustable.BarTransparency) menuBar?.PlaceSoon(); else ForEach(d => d.TryValue(measure));
+        if (measure is Adjustable.BarTransparency or Adjustable.BarItemSize or Adjustable.BarItemSpace) menuBar?.PlaceSoon(trial: true); else ForEach(d => d.TryValue(measure));
     }
 
     /// <summary>A window has gone. Unless that was only its screen, OpalShell quits.</summary>

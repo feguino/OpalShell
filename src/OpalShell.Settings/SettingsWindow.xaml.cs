@@ -56,6 +56,8 @@ public sealed partial class SettingsWindow : Window
         AddSlider(Adjustable.Spacing, "settings.size.spacing", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
         AddSlider(Adjustable.Magnification, "settings.size.magnification", 0.05, v => v == 1 ? Words.Of("off") : Words.Of("settings.unit.percent", $"{v * 100:0}"));
         AddSlider(Adjustable.AnimationMs, "settings.size.animation", 10, v => Words.Of("settings.unit.ms", $"{v:0}"));
+        AddSlider(Adjustable.BarItemSize, "settings.bar.size.items", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
+        AddSlider(Adjustable.BarItemSpace, "settings.bar.size.space", 1, v => Words.Of("settings.unit.px", $"{v:0}"));
         AddSlider(LauncherSliders, "settings.launcher.columns", (LauncherLook.FewestColumns, LauncherLook.MostColumns), 1, v => $"{v:0}", () => preferences.LauncherLook.Columns,
             v => LookMoved(look => look with { Columns = (int)v }));
         AddSlider(LauncherSliders, "settings.launcher.space", (LauncherLook.LeastSpace, LauncherLook.MostSpace), 1, v => Words.Of("settings.unit.px", $"{v:0}"), () => preferences.LauncherLook.RowSpace,
@@ -146,11 +148,11 @@ public sealed partial class SettingsWindow : Window
     /// <summary>For a part of the theme.</summary>
     void AddSlider(Adjustable measure, string name, double step, Func<double, string> show)
     {
-        bool background = IsBackground(measure);
-        AddSlider(background ? BackgroundSliders : Sliders, name, Theme.Range(measure), step, show, () => preferences.Theme.Get(measure), v =>
+        var (list, reset) = GroupOf(measure);
+        AddSlider(list, name, Theme.Range(measure), step, show, () => preferences.Theme.Get(measure), v =>
         {
             unsaved[measure] = v;
-            (background ? BackgroundResetButton : ResetButton).IsEnabled = true;
+            reset.IsEnabled = true;
             tryOut(measure, v);
         });
     }
@@ -194,7 +196,13 @@ public sealed partial class SettingsWindow : Window
         sliders.Add((slider, saved, () => value.Text = show(slider.Value)));
     }
 
-    static bool IsBackground(Adjustable measure) => measure is Adjustable.Transparency or Adjustable.BarTransparency;
+    /// <summary>Where its slider is, and the button there that brings back the theme's values.</summary>
+    (Panel List, Button Reset) GroupOf(Adjustable measure) => measure switch
+    {
+        Adjustable.Transparency or Adjustable.BarTransparency => (BackgroundSliders, BackgroundResetButton),
+        Adjustable.BarItemSize or Adjustable.BarItemSpace => (BarSliders, BarResetButton),
+        _ => (Sliders, ResetButton),
+    };
 
     void SaveSliders()
     {
@@ -216,16 +224,14 @@ public sealed partial class SettingsWindow : Window
         changed();
     }
 
-    void ResetClicked(object sender, RoutedEventArgs e)
-    {
-        foreach (Adjustable measure in unsaved.Keys.Where(m => !IsBackground(m)).ToList()) unsaved.Remove(measure);
-        Change(() => preferences.SetAdjustments(preferences.Adjustments.WithoutSizes()));
-    }
+    void ResetClicked(object sender, RoutedEventArgs e) => Reset(ResetButton, a => a.WithoutSizes());
+    void BackgroundResetClicked(object sender, RoutedEventArgs e) => Reset(BackgroundResetButton, a => a.WithoutBackground());
+    void BarResetClicked(object sender, RoutedEventArgs e) => Reset(BarResetButton, a => a.WithoutBarSizes());
 
-    void BackgroundResetClicked(object sender, RoutedEventArgs e)
+    void Reset(Button button, Func<Adjustments, Adjustments> without)
     {
-        foreach (Adjustable measure in unsaved.Keys.Where(IsBackground).ToList()) unsaved.Remove(measure);
-        Change(() => preferences.SetAdjustments(preferences.Adjustments.WithoutBackground()));
+        foreach (Adjustable measure in unsaved.Keys.Where(m => GroupOf(m).Reset == button).ToList()) unsaved.Remove(measure);
+        Change(() => preferences.SetAdjustments(without(preferences.Adjustments)));
     }
 
     void LauncherResetClicked(object sender, RoutedEventArgs e)
@@ -341,8 +347,10 @@ public sealed partial class SettingsWindow : Window
             foreach (var (slider, saved, _) in sliders) slider.Value = saved();
             LauncherNamesBox.IsChecked = preferences.LauncherLook.Names;
             LauncherResetButton.IsEnabled = preferences.LauncherLook != new LauncherLook { Names = preferences.LauncherLook.Names };
-            ResetButton.IsEnabled = preferences.Adjustments.WithoutBackground().Any;
-            BackgroundResetButton.IsEnabled = preferences.Adjustments.WithoutSizes().Any;
+            Adjustments own = preferences.Adjustments;
+            ResetButton.IsEnabled = own != own.WithoutSizes();
+            BackgroundResetButton.IsEnabled = own != own.WithoutBackground();
+            BarResetButton.IsEnabled = own != own.WithoutBarSizes();
         }
         finally { showing = false; }
     }

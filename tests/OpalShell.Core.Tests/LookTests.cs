@@ -82,6 +82,28 @@ public sealed class LookTests : IDisposable
     }
 
     [Fact]
+    public void The_menu_bar_has_its_own_sizes_within_limits()
+    {
+        Assert.Equal((16, 8), (new Theme().Get(Adjustable.BarItemSize), new Theme().Get(Adjustable.BarItemSpace)));
+        Open().SetAdjustments(new() { IconSize = 60, BarItemSize = 99, BarItemSpace = 1, Blur = false });
+        Preferences p = Open();
+        Assert.Equal((32, 4), (p.Theme.Get(Adjustable.BarItemSize), p.Theme.Get(Adjustable.BarItemSpace)));
+        Assert.Equal(new Adjustments { IconSize = 60, Blur = false }, p.Adjustments.WithoutBarSizes());
+        Assert.Equal((99, 1), (p.Adjustments.WithoutSizes().WithoutBackground().BarItemSize, p.Adjustments.WithoutSizes().WithoutBackground().BarItemSpace));
+    }
+
+    [Fact]
+    public void The_menu_bar_grows_with_its_items()
+    {
+        foreach (double scale in new[] { 1, 1.25, 1.5, 1.75, 2 }) // as it was before there were sizes
+            Assert.Equal((scale, (int)Math.Round(32 * scale), (int)Math.Round(6 * scale)), (new BarMeasures(scale).Items, new BarMeasures(scale).Height, new BarMeasures(scale).Beside(6)));
+        var large = new BarMeasures(1.5, 24, 12);
+        Assert.Equal((2.25, 72, 14), (large.Items, large.Height, large.Beside(6)));
+        BarLayout bar = BarLayout.Create(1000, large, null, [("clock", 150)]);
+        Assert.Equal(new Box(836, 0, 150, 72), bar.Find("clock"));
+    }
+
+    [Fact]
     public void The_font_is_inter_unless_another_is_chosen()
     {
         Preferences p = Open();

@@ -26,7 +26,7 @@ sealed class MenuBar : IDisposable
     readonly AppIcons icons;
     readonly List<BarWindow> bars = [];
     PanelWindow? panel;
-    bool placing, drawing;
+    bool placing, trying, drawing;
     volatile bool disposed;
 
     // The active app.
@@ -72,6 +72,7 @@ sealed class MenuBar : IDisposable
 
     bool IsOn(BarItem item) => preferences.BarItems.Any(i => i.Item == item && i.On);
 
+    public Theme Look => docks.Theme;
     public HideWhen Hides => preferences.BarHide;
     public (int Show, int Hide) Delays => (preferences.ShowDelay, preferences.HideDelay);
     /// <summary>The timer is over, and the user has to be able to see why there is a sound.</summary>
@@ -98,7 +99,7 @@ sealed class MenuBar : IDisposable
             bar.Place(screen, docks.Theme, preferences.Font.Id);
         }
         docks.LookSoon(); // a new bar doesn't know yet what is over it
-        var needed = new IconStyle((int)Math.Ceiling(18 * bars.Max(b => b.Scale)), preferences.IconPack, docks.Theme.IsDark, preferences.IconEdition);
+        var needed = new IconStyle((int)Math.Ceiling(18 * bars.Max(b => b.ItemScale)), preferences.IconPack, docks.Theme.IsDark, preferences.IconEdition);
         if (needed != style)
         {
             style = needed;
@@ -111,15 +112,23 @@ sealed class MenuBar : IDisposable
     }
 
     /// <summary>Follows once after several changes. Called in the middle of Windows' own messages.</summary>
-    public void PlaceSoon()
+    /// <param name="trial">Only shows a slider's value that isn't saved yet.</param>
+    public void PlaceSoon(bool trial = false)
     {
+        trying = trial && (trying || !placing);
         if (placing) return;
         placing = true;
         queue.TryEnqueue(() =>
         {
             placing = false;
-            if (!disposed) Log.Guard(Follow);
+            if (!disposed) Log.Guard(trying ? ShowTry : Follow);
         });
+    }
+
+    /// <summary>Icons are stretched until the value is saved: loading them again would take longer than the slider's next step.</summary>
+    void ShowTry()
+    {
+        foreach (BarWindow bar in bars) bar.Place(bar.Screen, docks.Theme, preferences.Font.Id, trial: true);
     }
 
     // ---------- items ----------
@@ -241,7 +250,7 @@ sealed class MenuBar : IDisposable
 
         ReadKeyboard();
 
-        int size = (int)Math.Round(16 * bars.Max(b => b.Scale));
+        int size = (int)Math.Round(16 * bars.Max(b => b.ItemScale));
         if (tray != null && (!IsOn(BarItem.Tray) || size != traySize))
         {
             tray.Dispose();
@@ -383,10 +392,11 @@ sealed class MenuBar : IDisposable
     void NoticeIcons(string target, Action<(IconImage, IconImage)> give)
     {
         IconStyle its = style;
+        int large = (int)Math.Ceiling(32 * bars.Max(b => b.Scale)); // for the panel, which doesn't grow with the bar
         string? chosen = preferences.ChosenIcon(target);
         docks.Shell.Run(() =>
         {
-            var both = (icons.Load(target, its, chosen), icons.Load(target, its with { Pixels = its.Pixels * 16 / 9 }, chosen)); // 18 and 32
+            var both = (icons.Load(target, its, chosen), icons.Load(target, its with { Pixels = large }, chosen));
             queue.TryEnqueue(() => Log.Guard(() => give(both)));
         });
     }

@@ -148,7 +148,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Start faster.** The published Dock shows after 0.32 s, 37% before MacDock's, with the launcher and menu bar on. The target was 30%. What slowed it is in the [plan](PLAN.md#startup).
 - [x] **Choose the date format.** The region's own, a ready-made one, or your own, such as `ddd D MMM, yy | hh:mm A`, with the result shown while you type.
 - [x] **Choose the first day of the week.** Same as Windows, Sunday, Monday or Saturday, for the calendar.
-- [ ] **Choose the bar's sizes.** Sliders for the size of its items and the space around them. The bar grows with them.
+- [x] **Choose the bar's sizes.** Sliders for the size of its items and the space around them. The bar grows with them.
 - [x] **Hide the bar.** Never (the default), when a window overlaps it, or always. While it can hide, it reserves no space.
 - [ ] **Make the parts for larger panels.** Sections, pages with a way back, lists that scroll, and one switch for all panels.
 - [ ] **Larger sound panel.** The microphone, a choice of output and input device for music and for calls, and a page for each device with the volume of every app.
