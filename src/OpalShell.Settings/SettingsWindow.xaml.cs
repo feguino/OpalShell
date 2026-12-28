@@ -24,6 +24,8 @@ public sealed partial class SettingsWindow : Window
 {
     /// <summary>The Dock finds the window by it.</summary>
     public const string Mark = "OpalShell.Settings";
+    /// <summary>A message for the open window: show what is pinned to the taskbar.</summary>
+    public const uint TaskbarPinsMessage = Native.WM_APP + 1;
 
     readonly Preferences preferences;
     readonly LanguageStore languages;
@@ -41,7 +43,7 @@ public sealed partial class SettingsWindow : Window
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
+    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, bool taskbarPins, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
         (this.preferences, this.languages, this.packs, language, this.changed, this.tryOut, this.quit, this.log) = (preferences, languages, packs, preferences.Language, changed, tryOut, quit, log);
         InitializeComponent();
@@ -70,13 +72,19 @@ public sealed partial class SettingsWindow : Window
         Closing += (_, _) => Try(SaveSliders);
         SourceInitialized += (_, _) =>
         {
-            WindowMark.Set(new WindowInteropHelper(this).Handle, Mark);
+            WindowMark.Set(Handle, Mark);
+            HwndSource.FromHwnd(Handle).AddHook((nint _, int message, nint _, nint _, ref bool _) =>
+            {
+                if (message == TaskbarPinsMessage && OwnedWindows.Count == 0) Dispatcher.BeginInvoke(ShowTaskbarPins);
+                return 0;
+            });
             Look.Dress(this);
         };
         SystemParameters.StaticPropertyChanged += (_, e) => { if (e.PropertyName == nameof(SystemParameters.HighContrast)) Look.Use(this.preferences.Theme); };
         Turn();
         ShowCurrent();
-        Pages.SelectedItem = menuBar ? BarTab : update ? AboutTab : GeneralTab;
+        Pages.SelectedItem = menuBar ? BarTab : taskbarPins ? DockTab : update ? AboutTab : GeneralTab;
+        if (taskbarPins) ContentRendered += (_, _) => ShowTaskbarPins();
         if (update) Loaded += async (_, _) => await LookForUpdate();
         Activated += (_, _) => Try(Reload, tell: false); // the Dock's own menu may have changed something
     }
@@ -84,13 +92,14 @@ public sealed partial class SettingsWindow : Window
     /// <summary>Shows the window and returns when it is closed. Needs an STA thread.</summary>
     /// <param name="menuBar">Start at the part about the menu bar.</param>
     /// <param name="update">Start by looking for a new version.</param>
+    /// <param name="taskbarPins">Start by showing what is pinned to the taskbar.</param>
     /// <param name="changed">Called after each change is saved.</param>
     /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
     /// <param name="quit">Closes the Dock, which then closes this window.</param>
-    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
+    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, bool taskbarPins, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, update, changed, tryOut, quit, log));
+        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, update, taskbarPins, changed, tryOut, quit, log));
     }
 
     /// <summary>Keeps the title in view on a screen that is lower than the main one.</summary>
@@ -660,6 +669,21 @@ public sealed partial class SettingsWindow : Window
     void AddFileClicked(object sender, RoutedEventArgs e) => Pin(() => Dialogs.OpenFile(Handle, Words.Of("dialog.file")));
     void AddFolderClicked(object sender, RoutedEventArgs e) => Pin(() => Dialogs.OpenFolder(Handle, Words.Of("dialog.folder")));
     void AddLinkClicked(object sender, RoutedEventArgs e) => Pin(() => PinTarget.FindLink(OpalShell.Platform.Clipboard.Text(Handle)) ?? throw new IOException(Words.Of("error.link")));
+
+    void AddTaskbarClicked(object sender, RoutedEventArgs e) => ShowTaskbarPins();
+
+    void ShowTaskbarPins()
+    {
+        DockTab.IsSelected = true;
+        string copies = Path.Combine(preferences.Folder, "shortcuts");
+        IReadOnlyList<TaskbarPin> chosen = TaskbarPinsWindow.Choose(this, preferences.Pins, copies, log);
+        if (chosen.Count == 0) return;
+        Change(() =>
+        {
+            List<string> pins = [.. preferences.Pins, .. chosen.Select(p => TaskbarPinList.Keep(p, copies))];
+            preferences.SavePins([.. pins.Distinct(StringComparer.OrdinalIgnoreCase)]);
+        });
+    }
 
     void BinChanged(object sender, RoutedEventArgs e) => Set(BinBox, on => SetPinned(PinTarget.RecycleBin, PinTarget.IsBin, on));
     void LauncherButtonChanged(object sender, RoutedEventArgs e) => Set(LauncherButtonBox, on => SetPinned(PinTarget.Launcher, PinTarget.IsLauncher, on));

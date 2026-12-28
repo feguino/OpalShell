@@ -99,7 +99,7 @@ static class Look
         {
             int most = Math.Max(c.R, Math.Max(c.G, c.B)), least = Math.Min(c.R, Math.Min(c.G, c.B));
             bool grey = most - least < 12;
-            if (key.Contains("OnAccent")) return key.Contains("Disabled") ? c : Solid(theme.OnAccent) with { A = c.A };
+            if (key.Contains("OnAccent") || key.StartsWith("AccentButtonForeground", StringComparison.Ordinal)) return key.Contains("Disabled") ? c : Solid(theme.OnAccent) with { A = c.A };
             if (key.Contains("Accent") && !key.Contains("Disabled") || !grey && accents.Contains(c with { A = 255 })) return Solid(theme.ActiveIndicator) with { A = c.A };
             if (!grey || c.A == 0) return c; // red for a mistake keeps its meaning
             bool text = most > 128 == theme.IsDark; // or another strong color: white in the dark, black in the light

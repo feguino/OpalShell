@@ -18,6 +18,9 @@ static class SettingsProcess
     /// <summary>Goes with Argument, to start by looking for a new version.</summary>
     public const string UpdateArgument = "--update";
 
+    /// <summary>Goes with Argument, to start by showing what is pinned to the taskbar.</summary>
+    public const string TaskbarPinsArgument = "--taskbar-pins";
+
     public static void Open(string dataFolder, string? at = null)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath!);
@@ -30,7 +33,7 @@ static class SettingsProcess
     /// <param name="args">Of the program.</param>
     [MethodImpl(MethodImplOptions.NoInlining)] // or WPF would be loaded into the Dock along with the caller
     public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, string[] args) =>
-        SettingsWindow.Run(preferences, languages, packs, args.Contains(MenuBarArgument), args.Contains(UpdateArgument), () => Tell(DockWindow.SettingsChanged, 0, 0),
+        SettingsWindow.Run(preferences, languages, packs, args.Contains(MenuBarArgument), args.Contains(UpdateArgument), args.Contains(TaskbarPinsArgument), () => Tell(DockWindow.SettingsChanged, 0, 0),
             (measure, value) => Tell(DockWindow.TryOut, (nint)measure, (nint)Math.Round(value * 1000)), () => Tell(WM_CLOSE, 0, 0), Log.Write);
 
     static void Tell(uint message, nint w, nint l)
@@ -57,10 +60,12 @@ static class SettingsProcess
 
     public static bool Close() => Window is not 0 and var window && PostMessageW(window, WM_CLOSE, 0, 0);
 
-    public static void BringToFront()
+    /// <param name="args">Of the program that found it open.</param>
+    public static void BringToFront(string[] args)
     {
         if (Window is not (not 0 and var window)) return;
         if (IsIconic(window)) ShowWindowAsync(window, SW_RESTORE);
         SetForegroundWindow(window);
+        if (args.Contains(TaskbarPinsArgument)) PostMessageW(window, SettingsWindow.TaskbarPinsMessage, 0, 0);
     }
 }

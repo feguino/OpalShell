@@ -15,6 +15,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - An app pinned from the Start menu keeps one icon while it runs.
 - Pins follow apps that move to a new folder with each version, such as Discord, Slack and GitHub Desktop.
 - Pin files, folders and web links with **Add to Dock** in the right-click menu.
+- Add pins from the Windows taskbar: **Add to Dock > From the taskbar...** shows them, and you choose which to add.
 - Separators, from **Add to Dock**: thin lines between your pins, as many as you like. Drag them to move them.
 - Recycle Bin, from **Add to Dock**: shows whether it is empty, takes dropped files, and asks before emptying.
 - Drop files on an app to open them with it, or drop apps, files, folders and web links between icons to pin them.

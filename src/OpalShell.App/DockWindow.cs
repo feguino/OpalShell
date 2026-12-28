@@ -818,6 +818,7 @@ sealed class DockWindow : IDisposable, IReadable
         AppendMenuW(addMenu, 0, 12, Words.Of("menu.add.file"));
         AppendMenuW(addMenu, 0, 13, Words.Of("menu.add.folder"));
         AppendMenuW(addMenu, 0, 14, Words.Of("menu.add.link"));
+        AppendMenuW(addMenu, 0, 26, Words.Of("menu.add.taskbar"));
         if (!model.Pins.Any(PinTarget.IsLauncher)) AppendMenuW(addMenu, 0, 20, Words.Of("menu.add.launcher"));
         if (!model.Pins.Any(PinTarget.IsBin)) AppendMenuW(addMenu, 0, 16, Words.Of("menu.add.bin"));
         AppendMenuW(addMenu, 0, 25, Words.Of("separator"));
@@ -926,6 +927,7 @@ sealed class DockWindow : IDisposable, IReadable
         if (chosen == 14) Add(() => PinTarget.FindLink(Clipboard.Text(hwnd)) ?? throw new IOException(Words.Of("error.link")));
         if (chosen == 16) Add(() => PinTarget.RecycleBin);
         if (chosen == 24) docks.OpenSettings(SettingsProcess.UpdateArgument);
+        if (chosen == 26) docks.OpenSettings(SettingsProcess.TaskbarPinsArgument);
         if (chosen == 20) Add(() => PinTarget.Launcher);
         if (chosen == 25)
         {

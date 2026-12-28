@@ -34,7 +34,7 @@ static class Program
         using var single = new Mutex(true, settings ? @"Local\OpalShell.Settings" : @"Local\OpalShell", out bool first);
         // Opening OpalShell again while the Dock is running shows its settings.
         using var second = first || settings ? null : new Mutex(true, @"Local\OpalShell.Settings", out first);
-        if (!first) { SettingsProcess.BringToFront(); return 0; }
+        if (!first) { SettingsProcess.BringToFront(args); return 0; }
         settings |= second != null;
         if (!settings) SurfaceFactory.Prepare();
         try

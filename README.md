@@ -30,7 +30,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - **Start with Windows**, in the right-click menu (off by default)
 - Badges show unread counts from apps that put them in their window titles, such as "(3) Discord", and a dot when an app asks for attention. Turn them off with **Badges** in the right-click menu
 - Rest the pointer on a running app to see its windows live. Click one to go to it, or its cross to close it. Turn this off with **Window previews** in the right-click menu
-- **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied
+- **Add to Dock** in the right-click menu pins a file, a folder, or a web link you have copied. **From the taskbar...** shows what is pinned to the Windows taskbar, to choose what to add
 - **Add to Dock > Recycle Bin** shows whether the bin is empty. Click to open it, drop files on it to move them there, or right-click to empty it (Windows asks before emptying)
 - Drop files on the middle of an app's icon to open them with it. Drop apps, files, folders or web links between icons to pin them there
 - **Add to Dock > App launcher** adds a button that opens the launcher, with the apps you have pinned there and **All apps** at the top right. Or set a shortcut for it in Settings. Type to search: small typing mistakes are forgiven, initials work ("vsc" for Visual Studio Code), and apps you open often come first. Arrow keys and Enter, or a click, open one. Drag an app to the Dock to pin it, or right-click it to pin or unpin it, run it as administrator, or open its file location

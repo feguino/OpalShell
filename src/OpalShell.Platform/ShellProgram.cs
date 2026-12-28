@@ -8,6 +8,7 @@ public static class ShellProgram
     static readonly PropertyKey LinkTarget = new() { Format = new("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), Id = 2 };      // System.Link.TargetParsingPath
     static readonly PropertyKey LinkArguments = new() { Format = new("436F2667-14E2-4FEB-B30A-146C53B5B674"), Id = 100 }; // System.Link.Arguments
 
+    static readonly PropertyKey AppId = new() { Format = new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 };         // System.AppUserModel.ID
     static readonly PropertyKey AppHost = new() { Format = new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 14 };      // System.AppUserModel.HostEnvironment: 1 for a Store app without a desktop program
 
     /// <summary>The program a desktop app's Start menu entry or shortcut file starts, or null for any other target. Slow: call it from ShellWorker.</summary>
@@ -30,6 +31,14 @@ public static class ShellProgram
     /// <summary>What a Start menu entry opens, and with which arguments. Nothing for a Store app.</summary>
     internal static (string? Opens, string? Arguments) Link(object item) =>
         item is IShellItem2 link ? (Text(link, LinkTarget), Text(link, LinkArguments)) : default;
+
+    /// <summary>What a shortcut file opens, with which arguments, and the Start menu ID that it has. Slow: call it from ShellWorker.</summary>
+    internal static (string? Opens, string? Arguments, string? Id) Shortcut(string file)
+    {
+        if (SHCreateItemFromParsingName(file, 0, typeof(IShellItem2).GUID, out IShellItem2? item) != 0 || item == null) return default;
+        try { return (Text(item, LinkTarget), Text(item, LinkArguments), Text(item, AppId)); }
+        finally { Marshal.ReleaseComObject(item); }
+    }
 
     /// <summary>Whether Windows offers "Run as administrator" for a Start menu entry: not for apps made only for the Store, nor for parts of Explorer.</summary>
     internal static bool Elevates(object item, string? opens) =>

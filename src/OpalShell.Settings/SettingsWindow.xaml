@@ -439,7 +439,8 @@
                                     <WrapPanel Style="{StaticResource Row}">
                                         <Button Content="{local:Word menu.add.file}" Margin="0,0,8,0" Click="AddFileClicked" />
                                         <Button Content="{local:Word menu.add.folder}" Margin="0,0,8,0" Click="AddFolderClicked" />
-                                        <Button Content="{local:Word menu.add.link}" Click="AddLinkClicked" />
+                                        <Button Content="{local:Word menu.add.link}" Margin="0,0,8,0" Click="AddLinkClicked" />
+                                        <Button x:Name="TaskbarPinsButton" Content="{local:Word menu.add.taskbar}" Click="AddTaskbarClicked" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>

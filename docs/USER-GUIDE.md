@@ -56,6 +56,8 @@ Right-click between two icons, or at either end of the Dock. Right-clicking an i
 
 From **Add to Dock** you can pin a file, a folder, a web link that you have copied, the app launcher, or the Recycle Bin. Drop files on the Recycle Bin to move them there.
 
+**Bring your pins from the Windows taskbar:** choose **Add to Dock > From the taskbar...**, untick what you don't want, and choose **Add**. The taskbar keeps its pins. Windows has no official way to read them, so some may be missing: add those from the launcher, or drop them on the Dock.
+
 Most options are also in Settings: right-click any icon and choose **Settings...**.
 
 ## Open any app with the launcher
