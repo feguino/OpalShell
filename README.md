@@ -58,7 +58,7 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - **Tray icons:** the icons other programs put beside the Windows clock. The ones Windows hides are behind the arrow. Windows' own settings decide which are which: right-click the arrow to choose
 - **Keyboard language:** shows the one you are typing in, such as EN. Click it to see each language with its layout, and to change it. It appears when you have added more than one to Windows, and can't change it for a program that runs as administrator
 - **System information:** how busy the processor is, and how full the memory and the drive with Windows are. Click for the details
-- **Bluetooth:** click to turn it on or off and to see the connected devices
+- **Bluetooth:** click to turn it on or off, to see your devices, and to pair one that is nearby
 - **Sound and brightness:** click for a slider. The sound panel also has the microphone, the devices to choose from, and the volume of every app. Turning the wheel over an icon works too. Each screen has its own brightness. A separate screen needs DDC/CI, which is sometimes turned off in the screen's own menu; one that doesn't have it isn't listed
 - **Network and battery:** click one for Windows' quick settings. The battery shows only on PCs that have one
 - **Date and time:** written as in your region, or in a format you choose in Settings. Click for a calendar, whose weeks can start on another day, with a button for notifications

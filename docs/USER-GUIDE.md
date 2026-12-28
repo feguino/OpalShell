@@ -96,7 +96,7 @@ To leave its space to your windows, set **Hide automatically** on the same page 
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click for your languages and the layout of each, and choose one. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details. Choose in Settings which of them to show |
-| Bluetooth | Click to turn it on or off, and to see what is connected |
+| Bluetooth | Click to turn it on or off, to see your devices, and to [pair a new one](#pair-a-bluetooth-device) |
 | Sound | Click for the volume, the microphone, [the devices and the apps](#choose-a-sound-device-and-change-the-volume-of-an-app), or turn the mouse wheel over the icon |
 | Brightness | Click for a slider, or turn the mouse wheel over the icon |
 | Network, battery | Click for Windows' quick settings |
@@ -172,6 +172,15 @@ Click the sound icon in the menu bar. Below the sliders are all devices that are
 - **Change the volume of one app:** click the arrow beside the device it plays on. Each app that uses the device has its own slider, and a click on its icon mutes it. An app is listed once it has played something.
 
 Esc goes back. If Windows doesn't let OpalShell choose a device, its sound settings open instead.
+
+### Pair a Bluetooth device
+
+1. Turn the device on, keep it close, and make it ready to pair. Its manual says how; often you hold a button until a light blinks.
+2. Click the Bluetooth icon in the menu bar. OpalShell looks for devices for as long as the panel is open.
+3. Click the device under **Nearby**, then **Pair**. If it isn't listed, try **Show devices without a name**.
+4. If a code shows, follow what the panel says: compare it with the one on the device, or type it there.
+
+Pair only devices you know. To remove a device, click it under **Paired**: that opens Windows' settings.
 
 ### See what happens to your devices
 

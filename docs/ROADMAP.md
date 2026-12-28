@@ -154,7 +154,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Larger sound panel.** The microphone, a choice of output and input device for music and for calls, and a page for each device with the volume of every app.
 - [x] **Keyboard panel.** Each language with the name of its layout, the one in use marked, and a link to Windows' settings.
 - [x] **Keyboard shortcuts in Settings.** One page for the shortcuts of the Dock, the menu bar and the launcher, with a list of the other keys.
-- [ ] **Larger Bluetooth panel.** Paired devices with their kind and whether they are connected, devices nearby while the panel is open, and pairing.
+- [x] **Larger Bluetooth panel.** Paired devices with their kind and whether they are connected, devices nearby while the panel is open, and pairing.
+- [ ] **Pair real devices.** Headphones, a phone that shows a code, and a keyboard that wants one typed. So far, pairing was only tried with pretend answers.
 - [ ] **Network panel.** Adapters with their address and a button to copy it, a Wi-Fi switch, and the networks nearby to connect to. Windows shows those only if desktop apps may use the location; the panel explains that.
 - [ ] **Mobile hotspot in the network panel.** Turn it on or off. First try whether Windows lets OpalShell do that.
 - [ ] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes.

@@ -172,9 +172,11 @@ abstract class PanelWindow : IReadable
         held = null;
         (lines, moving, lineMarks, bar, scroll, section, note) = (null, null, null, null, default, null, null);
         Fill();
-        if (focused != null && Find(focused) == null) focused = null;
+        bool lost = focused != null && Find(focused) == null;
+        if (lost) focused = null;
         if (over != null) Hover(UnderPointer()); // something else may be there now
         Mark();
+        if (lost && Page != null) Focus(buttons.FirstOrDefault()?.Key); // the way back, so that the keyboard stays in the panel
         if (access == null) return;
         ScreenReader.ItemsChanged(access);
         foreach (PanelButton was in switches) if (Find(was.Key)?.On is { } on && on != was.On) ScreenReader.Switched(access, was.Key, on);
@@ -267,9 +269,13 @@ abstract class PanelWindow : IReadable
     protected bool GoBack()
     {
         if (closed || pages.Back() is not { } was) return false;
+        PageLeft();
         TurnPage(was.Scroll, was.From, Title);
         return true;
     }
+
+    /// <summary>The user has gone back from a page.</summary>
+    protected virtual void PageLeft() { }
 
     void TurnPage(int scrollTo, string? button, string title)
     {
@@ -307,7 +313,7 @@ abstract class PanelWindow : IReadable
     /// <summary>The lines that follow are under this heading.</summary>
     protected void SetSection(string text) => section = text;
     /// <summary>A sentence shown instead of lines, which a screen reader must say too.</summary>
-    protected void SetNote(string text) => note = text;
+    protected void SetNote(string text) => note = note == null ? text : $"{note} {text}";
 
     // ---------- sliders ----------
 

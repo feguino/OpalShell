@@ -111,6 +111,24 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
         line += high;
     }
 
+    /// <summary>A code in large digits, with what to do with it above.</summary>
+    protected void AddCode(string text, string code)
+    {
+        AddNote(text);
+        AddText(code, 30, new(Px(Edge), Px(line), Px(Wide - 2 * Edge), Px(52)));
+        SetNote(code);
+        line += 52;
+    }
+
+    /// <summary>One or two buttons beside each other.</summary>
+    protected void AddChoice(params (string Key, string Text, Action Press, bool Main)[] all)
+    {
+        int room = Wide - 2 * Edge, wide = (room - 8 * (all.Length - 1)) / all.Length;
+        for (int i = 0; i < all.Length; i++)
+            Press(all[i].Key, all[i].Text, Turn(new(Px(Edge + i * (wide + 8)), Px(line + 6), Px(wide), Px(36))), all[i].Press, all[i].Main);
+        line += 48;
+    }
+
     /// <summary>A slider in a line, as in AddSliderRow.</summary>
     /// <param name="caption">Written above it.</param>
     protected void AddSliderLine(string key, string name, string symbol, string symbolName, Action? press, int value, Action<int> set, string? caption = null, IconImage? picture = null)
@@ -191,32 +209,6 @@ sealed class BrightnessPanel(Theme theme, double scale, Box below, Box screen, n
         screens = now;
         if (!same) Resize(Wide, High(now.Count)); // which also draws it
         else foreach (var (id, _, level) in now) ShowSlider(id, level);
-    }
-}
-
-/// <param name="turn">Turns Bluetooth on or off.</param>
-sealed class BluetoothPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, BluetoothState state, Action<bool> turn, Action settings)
-    : ControlPanel(theme, scale, Top + LineRow + 6 + Foot, below, screen, cameFrom)
-{
-    IReadOnlyList<string>? devices; // null while they are being read
-    public override string Title => Words.Of("settings.bar.bluetooth");
-
-    protected override void Fill()
-    {
-        Heading(Title);
-        HeadingSwitch("switch", Title, state.On, turn);
-        Lines(() =>
-        {
-            if (!state.On || devices is not { Count: > 0 }) AddNote(Words.Of(!state.On ? "panel.bluetooth.off" : devices == null ? "panel.bluetooth.looking" : "panel.bluetooth.none"));
-            else foreach (string name in devices) AddLine("device:" + name, name, "\uE702", () => { Close(false); settings(); });
-        }, "settings", Words.Of("bar.menu.bluetooth"), settings);
-    }
-
-    public void Update(BluetoothState now, IReadOnlyList<string>? found)
-    {
-        if (now == state && (found ?? []).SequenceEqual(devices ?? []) && found == null == (devices == null)) return;
-        (state, devices) = (now, found);
-        Refill();
     }
 }
 

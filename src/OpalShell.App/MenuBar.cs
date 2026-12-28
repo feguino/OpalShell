@@ -373,7 +373,7 @@ sealed class MenuBar : IDisposable
 
     void BluetoothChanged()
     {
-        (panel as BluetoothPanel)?.Update(bluetooth!.State, bluetooth.Devices);
+        (panel as BluetoothPanel)?.Update();
         DrawSoon();
     }
 
@@ -717,7 +717,7 @@ sealed class MenuBar : IDisposable
         }
         else if (key == BluetoothKey && bluetooth is { } its)
         {
-            Open(bar, key, keys, new BluetoothPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, its.State, its.Turn, () => Open(Words.Of("bar.menu.bluetooth"), BluetoothSettings)));
+            Open(bar, key, keys, new BluetoothPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, its, () => Open(Words.Of("bar.menu.bluetooth"), BluetoothSettings)));
             panel!.Closed += () => its.Watch(false);
             its.Watch(true);
         }
