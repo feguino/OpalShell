@@ -51,6 +51,16 @@ public static class AppWindows
         return places;
     }
 
+    /// <summary>The user is at the desktop. As quick as Places.</summary>
+    /// <param name="before">What the answer was until now.</param>
+    public static bool DesktopInUse(bool before)
+    {
+        nint front = GetForegroundWindow();
+        GetWindowThreadProcessId(front, out uint pid);
+        var name = new char[128];
+        return DesktopUse.Now(before, pid == Environment.ProcessId, front == 0 ? null : new string(name, 0, GetClassNameW(front, name, name.Length)), () => Places().Count > 0);
+    }
+
     /// <param name="dialogs">Also those that belong to another window.</param>
     static bool IsAppWindow(nint h, char[] name, out bool frame, bool dialogs = false)
     {

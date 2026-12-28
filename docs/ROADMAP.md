@@ -108,7 +108,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Hide the Windows taskbar, optionally.** Off by default, in the right-click menu and Settings. A small second process brings the taskbar back if the Dock crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` does it by hand.
 - [x] **Hide when a window overlaps.** Never, when a window overlaps the Dock, or always, instead of only on and off.
 - [x] **Choose the delays.** How long before a hidden Dock shows, 100 ms at first, and before it hides again, 800 ms at first.
-- [ ] **Show it when it is wanted.** Two switches: show a hidden Dock while the desktop is in use, and while the launcher is open.
+- [x] **Show it when it is wanted.** Two switches: show a hidden Dock while the desktop is in use, and while the launcher is open.
 - [x] **Add pins from the Windows taskbar.** Show what is pinned there and choose what to add. Windows has no supported way to read this, so some apps may be missing.
 
 ## Phase 6: App launcher

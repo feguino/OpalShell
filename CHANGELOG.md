@@ -28,7 +28,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Screen readers can read and use the Dock, and it follows Windows' contrast themes.
 - The right-click menu lists an app's open windows.
 - Badges: unread counts from apps that put them in their window titles, and a dot when an app asks for attention. They can be turned off.
-- Hide automatically: the Dock slides away when not in use, always or only while a window overlaps it, and returns when the pointer rests at the edge of the screen. Off by default. Both delays can be set.
+- Hide automatically: the Dock slides away when not in use, always or only while a window overlaps it, and returns when the pointer rests at the edge of the screen. Off by default. Both delays can be set, and it can stay in sight while the desktop is in use or the launcher is open.
 - Genie effect: a window minimized with its own button, from the Dock or from the menu bar bends into its Dock icon, and comes back out of it. Off by default. **Also from the keyboard** does the same for Windows key+Down, M and D.
 - Hide the Windows taskbar, off by default. It comes back when OpalShell closes, crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` brings it back by hand.
 - App launcher: all your installed apps in one panel, opened from a Dock button (**Add to Dock > App launcher**) or a shortcut chosen in Settings. Off until you add one of them. Its icons are loaded by a second `OpalShell.exe` that runs for a few seconds, which saves about 36 MB of memory.

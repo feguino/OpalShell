@@ -40,6 +40,11 @@ public sealed class Preferences
     /// <summary>In milliseconds.</summary>
     public int ShowDelay { get; private set; }
     public int HideDelay { get; private set; }
+    /// <summary>A dock that hides shows itself while the desktop is in use.</summary>
+    public bool ShowOnDesktop { get; private set; }
+    public bool ShowWithLauncher { get; private set; }
+    /// <summary>Somebody has to follow whether the desktop is in use.</summary>
+    public bool FollowsDesktop => ShowOnDesktop && Hide != HideWhen.Never;
     public DockPosition Position { get; private set; }
     /// <summary>For Screen.Pick.</summary>
     public string Screen { get; private set; } = "";
@@ -112,6 +117,7 @@ public sealed class Preferences
         (LookForUpdates, Genie, GenieKeys) = (settings.LookForUpdates, settings.Genie, settings.GenieKeys);
         SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0);
         (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
+        (ShowOnDesktop, ShowWithLauncher) = (settings.ShowOnDesktop, settings.ShowWithLauncher);
         (ShowDelay, HideDelay, DateFormat, FirstDay) = (Limited(settings.ShowDelay), Limited(settings.HideDelay), BarClock.Clean(settings.DateFormat), CalendarMonth.FirstDay(settings.FirstDay));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
         LauncherLook = new LauncherLook(settings.LauncherColumns, settings.LauncherRowSpace, settings.LauncherNames).Limited();
@@ -397,6 +403,18 @@ public sealed class Preferences
     {
         Hide = when;
         Save(s => s with { AutoHide = when != HideWhen.Never, HideOverlapped = when == HideWhen.Overlapped });
+    }
+
+    public void SetShowOnDesktop(bool on)
+    {
+        ShowOnDesktop = on;
+        Save(s => s with { ShowOnDesktop = on });
+    }
+
+    public void SetShowWithLauncher(bool on)
+    {
+        ShowWithLauncher = on;
+        Save(s => s with { ShowWithLauncher = on });
     }
 
     static int Limited(int delay) => Math.Clamp(delay, 0, Settings.LongestDelay);

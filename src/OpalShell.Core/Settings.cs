@@ -57,6 +57,9 @@ public sealed record Settings
     public int HideDelay { get; set; } = 800;
     /// <summary>The longest that either can be.</summary>
     public const int LongestDelay = 2000;
+    /// <summary>A dock that hides shows itself while the desktop is in use, or while the launcher is open.</summary>
+    public bool ShowOnDesktop { get; set; }
+    public bool ShowWithLauncher { get; set; }
     /// <summary>Hide the Windows taskbar while OpalShell runs.</summary>
     public bool HideTaskbar { get; set; }
     /// <summary>"bottom", "left" or "right". Text, so an unknown value doesn't spoil the rest of the file.</summary>

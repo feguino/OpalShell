@@ -25,6 +25,10 @@ sealed class AppLauncher : IDisposable
     bool listed;
     volatile bool disposed;
 
+    public bool IsOpen => window != null;
+    /// <summary>It has opened or closed.</summary>
+    public event Action? Toggled;
+
     /// <param name="scale">Of the screen it will probably open on.</param>
     public AppLauncher(DockGroup docks, Preferences preferences, double scale)
     {
@@ -46,7 +50,7 @@ sealed class AppLauncher : IDisposable
     {
         if (window != null) { window.Close(true); return; }
         window = new LauncherWindow(docks.Theme, screen, preferences.LauncherLook, docks.IsPinned);
-        window.Closed += () => window = null;
+        window.Closed += () => { window = null; Toggled?.Invoke(); };
         window.Chosen += app =>
         {
             window?.Close(false);
@@ -82,6 +86,7 @@ sealed class AppLauncher : IDisposable
         user.Picture = Account.Picture(style.Pixels) is { } file ? UserPicture + file : "";
         LoadPictures();
         Show();
+        Toggled?.Invoke();
     }
 
     void Show() => window?.Show(source.Apps, preferences.LauncherPins, user, text => search.Find(text, app => use.Score(app, Today)), pictures.GetValueOrDefault, listed ? Words.Of("launcher.none") : Words.Of("launcher.looking"), DockWindow.Animations);

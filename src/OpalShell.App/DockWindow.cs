@@ -441,7 +441,14 @@ sealed class DockWindow : IDisposable, IReadable
     /// <summary>How far the dock goes to be out of sight.</summary>
     float HiddenBy => geometry.Depth - geometry.BarTop;
 
-    bool MayHide => preferences.Hide == HideWhen.Always || preferences.Hide == HideWhen.Overlapped && overlapped;
+    bool MayHide => !docks.Wanted && (preferences.Hide == HideWhen.Always || preferences.Hide == HideWhen.Overlapped && overlapped);
+
+    /// <summary>The group wants the docks to be seen, or no longer does.</summary>
+    public void FollowWanted()
+    {
+        if (disposed || preferences.Hide == HideWhen.Never) return;
+        if (docks.Wanted) Reveal(); else HideSoon();
+    }
 
     /// <summary>Takes in where the windows are now.</summary>
     public void SeeWindows(List<Box> windows)

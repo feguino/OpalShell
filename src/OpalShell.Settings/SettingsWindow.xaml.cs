@@ -343,6 +343,9 @@ public sealed partial class SettingsWindow : Window
             HideBox.ItemsSource = WaysToHide;
             HideBox.SelectedIndex = (int)preferences.Hide; // listed in the same order
             DelaySliders.IsEnabled = preferences.Hide != HideWhen.Never || preferences.MenuBar && preferences.BarHide != HideWhen.Never;
+            OnDesktopBox.IsEnabled = WithLauncherBox.IsEnabled = preferences.Hide != HideWhen.Never;
+            OnDesktopBox.IsChecked = preferences.ShowOnDesktop;
+            WithLauncherBox.IsChecked = preferences.ShowWithLauncher;
             TaskbarBox.IsChecked = preferences.HideTaskbar;
             PreviewsBox.IsChecked = preferences.Previews;
             BadgesBox.IsChecked = preferences.Badges;
@@ -777,6 +780,8 @@ public sealed partial class SettingsWindow : Window
 
     void MatchChanged(object sender, RoutedEventArgs e) => Set(MatchBox, preferences.SetMatchWindows);
     void TaskbarChanged(object sender, RoutedEventArgs e) => Set(TaskbarBox, preferences.SetHideTaskbar);
+    void OnDesktopChanged(object sender, RoutedEventArgs e) => Set(OnDesktopBox, preferences.SetShowOnDesktop);
+    void WithLauncherChanged(object sender, RoutedEventArgs e) => Set(WithLauncherBox, preferences.SetShowWithLauncher);
     void PreviewsChanged(object sender, RoutedEventArgs e) => Set(PreviewsBox, preferences.SetPreviews);
     void GenieChanged(object sender, RoutedEventArgs e) => Set(GenieBox, preferences.SetGenie);
     void GenieKeysChanged(object sender, RoutedEventArgs e) => Set(GenieKeysBox, preferences.SetGenieKeys);

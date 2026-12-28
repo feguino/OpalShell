@@ -104,6 +104,20 @@ public sealed class MatchWindowsTests : IDisposable
     }
 
     [Fact]
+    public void A_dock_that_hides_can_show_itself_when_it_is_wanted()
+    {
+        Preferences p = Open();
+        Assert.Equal((false, false, false), (p.ShowOnDesktop, p.ShowWithLauncher, p.FollowsDesktop));
+        p.SetShowOnDesktop(true);
+        Assert.Equal((true, false, false), (Open().ShowOnDesktop, Open().ShowWithLauncher, p.FollowsDesktop)); // the dock is always there
+        p.SetHide(HideWhen.Always);
+        Assert.True(p.FollowsDesktop);
+        p.SetShowOnDesktop(false);
+        p.SetShowWithLauncher(true);
+        Assert.Equal((false, true, false), (Open().ShowOnDesktop, Open().ShowWithLauncher, p.FollowsDesktop));
+    }
+
+    [Fact]
     public void Windows_are_followed_only_while_something_hides_for_them()
     {
         Preferences p = Open();

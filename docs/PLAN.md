@@ -224,7 +224,7 @@ MacDock's island has about 25,000 lines in more than 100 files. OpalShell takes 
 
 ### New options and controls
 
-Planned on 28 December 2026. Steps 1 and 2 are built, the rest is not. The tasks are in the [roadmap](ROADMAP.md), in phases 3, 5 and 7.
+Planned on 28 December 2026. All the steps are built. The tasks are in the [roadmap](ROADMAP.md), in phases 3, 5 and 7.
 
 **Order of work.** Each step is useful by itself, and the risky parts come last:
 
@@ -253,6 +253,7 @@ Planned on 28 December 2026. Steps 1 and 2 are built, the rest is not. The tasks
 - **Date format.** Written as in `ddd D MMM, yy | hh:mm A`, which gives "Mon 28 Dec, 26 | 02:05 PM". The names of days and months stay in the region's language. Settings shows the result while you type. A format without a time or a date is fine, but there are no seconds, because the bar would then have to be drawn every second instead of every minute.
 - **Accent color.** It is what marks the active app, sliders, switches and the selected item. Text on it turns black or white, whichever is easier to read. A color that would be hard to see on the theme is moved toward the color of its text, until the contrast is 3 to 1. Windows' contrast themes always win.
 - **When a window overlaps.** Windows has events for windows that move, so nothing is polled. They come very often during a move, so they are only listened to while this option is on, and looked at a few times a second at most. Only visible windows on the same screen count. On 28 December 2026, this took no CPU while nothing moved, 0.8% of one core with 1,000 simulated pointer events a second, and 1.6% while a window was moved all the time.
+- **Showing a hidden Dock when it is wanted.** **Built.** The desktop is in use when it is the window in front. The taskbar can stay in front after the last window has gone, so then the Dock looks whether any window is left. OpalShell's own panels change nothing, or opening one on the desktop would hide the Dock. This uses the events for windows that open, close and come to the front, which OpalShell follows anyway. Both switches work with either way of hiding, and show the Dock on every screen that has one.
 - **The bar's sizes.** The size is that of an icon, and texts keep their proportion to it. The space is that above and below, and the space between items follows it. Panels keep their own size. While a slider moves, the bar grows over the windows, and they get out of its way only when the value is saved. Otherwise all of them would change their size at every step.
 - **A menu bar that hides** gives its space back, or windows would keep clear of an empty strip. It returns when the pointer rests at the top edge, with the same delays as the Dock, and while the keyboard or one of its panels is in use. It also shows when the timer is over, so that the sound has an explanation. While it is hidden, the top 2 pixels of the screen (at 100%) belong to it, so a click there does nothing.
 - **Reserving space again** did nothing while tray icons were on: Windows shares memory for it with the first taskbar it finds, which is then OpalShell's own hidden one. That one now steps behind the real taskbar for a moment. App bars of other programs still have this problem while tray icons are on.

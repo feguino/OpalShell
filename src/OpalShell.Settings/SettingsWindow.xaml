@@ -394,6 +394,18 @@
                                     </DockPanel>
                                     <TextBlock x:Name="HideNote" Style="{StaticResource Note}" Margin="14,-2,14,10" Text="{local:Word settings.hide.note}" />
                                     <StackPanel x:Name="DelaySliders" Margin="14,0,14,10" Grid.IsSharedSizeScope="True" />
+                                    <CheckBox x:Name="OnDesktopBox" AutomationProperties.Name="{local:Word settings.hide.desktop}" AutomationProperties.HelpText="{Binding ElementName=OnDesktopNote, Path=Text}" Checked="OnDesktopChanged" Unchecked="OnDesktopChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.hide.desktop}" />
+                                            <TextBlock x:Name="OnDesktopNote" Style="{StaticResource Note}" Text="{local:Word settings.hide.desktop.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <CheckBox x:Name="WithLauncherBox" AutomationProperties.Name="{local:Word settings.hide.launcher}" AutomationProperties.HelpText="{Binding ElementName=WithLauncherNote, Path=Text}" Checked="WithLauncherChanged" Unchecked="WithLauncherChanged">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Text="{local:Word settings.hide.launcher}" />
+                                            <TextBlock x:Name="WithLauncherNote" Style="{StaticResource Note}" Text="{local:Word settings.hide.launcher.note}" />
+                                        </StackPanel>
+                                    </CheckBox>
                                     <Border Style="{StaticResource Line}" />
                                     <CheckBox x:Name="PreviewsBox" AutomationProperties.Name="{local:Word settings.previews}" Checked="PreviewsChanged" Unchecked="PreviewsChanged">
                                         <StackPanel>

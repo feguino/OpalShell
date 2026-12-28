@@ -28,6 +28,7 @@ sealed class DockGroup : IDisposable
     nint listening; // the dock that hears of titles and attention, or 0
     readonly HashSet<nint> attention = []; // windows that asked for it
     bool refreshing, refreshAgain, updating, disposed;
+    bool desktop; // it is in use. Followed only while that matters
 
     public ShellWorker Shell { get; } = new(Log.Error);
 
@@ -113,28 +114,43 @@ sealed class DockGroup : IDisposable
 
     // ---------- windows over the docks and the menu bar ----------
 
-    /// <summary>Follows the setting. Call it after a change.</summary>
+    /// <summary>Follows the settings. Call it after a change.</summary>
     public void FollowMoves()
     {
-        if (preferences.HidesForWindows) { moves ??= new MoveWatch(LookSoon); LookSoon(); return; }
-        moves?.Dispose();
-        moves = null;
-        look.Stop();
+        if (preferences.HidesForWindows) moves ??= new MoveWatch(LookSoon);
+        else
+        {
+            moves?.Dispose();
+            moves = null;
+        }
+        if (!preferences.FollowsDesktop) desktop = false;
+        if (Looks) LookSoon(); else look.Stop();
     }
 
-    /// <summary>A window may have come over a dock or the menu bar, or left it. However often this is called, the windows are looked at five times a second at most.</summary>
+    bool Looks => moves != null || preferences.FollowsDesktop;
+
+    /// <summary>A window may have come over a dock or the menu bar, or left it, or the desktop may be in use. However often this is called, the windows are looked at five times a second at most.</summary>
     public void LookSoon()
     {
-        if (moves != null && !disposed && !look.IsRunning) look.Start();
+        if (Looks && !disposed && !look.IsRunning) look.Start();
     }
 
     void Look()
     {
-        if (disposed || moves == null) return;
+        if (disposed) return;
+        if (preferences.FollowsDesktop && AppWindows.DesktopInUse(desktop) is var now && now != desktop)
+        {
+            desktop = now;
+            ForEach(d => d.FollowWanted());
+        }
+        if (moves == null) return;
         List<Box> windows = AppWindows.Places();
         ForEach(d => d.SeeWindows(windows));
         menuBar?.SeeWindows(windows);
     }
+
+    /// <summary>The docks show themselves, although they may hide: the desktop is in use or the launcher is open.</summary>
+    public bool Wanted => desktop || preferences.ShowWithLauncher && launcher is { IsOpen: true };
 
     // ---------- menu bar ----------
 
@@ -271,7 +287,12 @@ sealed class DockGroup : IDisposable
     public void FollowLauncher()
     {
         if (disposed || docks.Count == 0) return;
-        if (preferences.UsesLauncher) launcher ??= new AppLauncher(this, preferences, GetDpiForWindow(docks[0].Handle) / 96.0);
+        if (preferences.UsesLauncher)
+        {
+            if (launcher != null) return;
+            launcher = new AppLauncher(this, preferences, GetDpiForWindow(docks[0].Handle) / 96.0);
+            launcher.Toggled += () => { if (!disposed) ForEach(d => d.FollowWanted()); };
+        }
         else
         {
             launcher?.Dispose();
