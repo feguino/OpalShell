@@ -196,6 +196,13 @@ The password goes straight to Windows, which saves it as usual. OpalShell doesn'
 - **To disconnect,** click the network you are connected to, then **Disconnect**.
 - **To copy the address of this PC,** click the connection at the top of the panel.
 
+### Share your internet with a hotspot
+
+1. Click the network icon in the menu bar and turn on **Mobile hotspot**. This can take a few seconds, and Wi-Fi has to be on.
+2. On the other device, connect to the name that shows below the switch.
+
+For the password, or to change the name, click that line: it opens Windows' settings. Windows can turn the hotspot off by itself after a few minutes without devices. The switch is there only while this PC has internet to share.
+
 ### See what happens to your devices
 
 The middle of the bar says for a few seconds when:

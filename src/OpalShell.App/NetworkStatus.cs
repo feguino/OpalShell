@@ -13,7 +13,8 @@ sealed class NetworkStatus : IDisposable
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly ShellWorker worker = new(Log.Error);
     readonly DispatcherQueueTimer look, late;
-    Network? network; // these two belong to the worker
+    readonly Hotspot hotspot = new(); // these three belong to the worker
+    Network? network;
     Wifi? wifi;
     bool disposed;
     volatile bool pending;
@@ -27,6 +28,11 @@ sealed class NetworkStatus : IDisposable
     public WifiState Wifi { get; private set; } = WifiState.None;
     /// <summary>Windows didn't let Wi-Fi be turned on or off.</summary>
     public bool Refused { get; private set; }
+    public HotspotState Hotspot { get; private set; }
+    /// <summary>The user has just turned the hotspot on or off, and Windows is still busy with it.</summary>
+    public bool Turning { get; private set; }
+    /// <summary>What came of turning the hotspot on or off last.</summary>
+    public HotspotResult Turned { get; private set; }
     /// <summary>Networks nearby may still come.</summary>
     public bool Looking { get; private set; } = true;
     /// <summary>The network that the user has asked for, and how far that is. None is connected, and null that nothing was asked.</summary>
@@ -39,6 +45,7 @@ sealed class NetworkStatus : IDisposable
         look.Tick += (_, _) => Log.Guard(() =>
         {
             worker.Run(() => wifi?.Look());
+            ReadSoon(); // Windows doesn't say when the hotspot changes
             if (!Looking) return;
             Looking = false;
             Changed?.Invoke();
@@ -73,10 +80,11 @@ sealed class NetworkStatus : IDisposable
     {
         IReadOnlyList<NetworkAdapter> adapters = Network.Adapters();
         WifiState now = wifi?.Read() ?? WifiState.None;
+        HotspotState shared = hotspot.Read();
         queue.TryEnqueue(() => Log.Guard(() =>
         {
-            if (disposed || Loaded && refused == Refused && now.Same(Wifi) && adapters.SequenceEqual(Adapters)) return;
-            (Loaded, Refused, Wifi, Adapters) = (true, refused, now, adapters);
+            if (disposed || Loaded && refused == Refused && shared == Hotspot && now.Same(Wifi) && adapters.SequenceEqual(Adapters)) return;
+            (Loaded, Refused, Hotspot, Wifi, Adapters) = (true, refused, shared, now, adapters);
             Changed?.Invoke();
         }));
     }
@@ -87,6 +95,27 @@ sealed class NetworkStatus : IDisposable
         if (refused) Log.Write("Windows didn't let Wi-Fi be turned on or off");
         Read(refused);
     });
+
+    public void TurnHotspot(bool on)
+    {
+        if (Turning) return;
+        (Turning, Turned) = (true, HotspotResult.Done);
+        Changed?.Invoke();
+        worker.Run(() => hotspot.Turn(on, (result, words) =>
+        {
+            if (result != HotspotResult.Done) Log.Write($"The hotspot couldn't be turned {(on ? "on" : "off")}: {words}");
+            worker.Run(() =>
+            {
+                Read(); // first, so that the switch doesn't go back for a moment
+                queue.TryEnqueue(() => Log.Guard(() =>
+                {
+                    if (disposed) return;
+                    (Turning, Turned) = (false, result);
+                    Changed?.Invoke();
+                }));
+            });
+        }));
+    }
 
     // ---------- connecting ----------
 

@@ -63,7 +63,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - System information in the menu bar: processor, memory and the drive with Windows, with the details one click away.
 - Every menu bar item has a right-click menu with what goes with it, and can be hidden from there.
 - Tray icons behind the arrow stay open after a right click, so you can use several.
-- Network panel: your connections with their address to copy, a switch for Wi-Fi, and the networks nearby to connect to. Passwords go straight to Windows.
+- Network panel: your connections with their address to copy, switches for Wi-Fi and the mobile hotspot, and the networks nearby to connect to. Passwords go straight to Windows.
 - Click the battery for Windows' quick settings. They are also in the network's right-click menu.
 - What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.

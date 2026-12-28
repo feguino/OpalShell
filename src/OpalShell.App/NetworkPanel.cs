@@ -3,7 +3,7 @@ using OpalShell.Platform;
 
 namespace OpalShell.App;
 
-/// <summary>The connections of the PC with their addresses, a switch for Wi-Fi, the networks nearby, and a page to connect to one.</summary>
+/// <summary>The connections of the PC with their addresses, switches for the mobile hotspot and Wi-Fi, the networks nearby, and a page to connect to one.</summary>
 /// <param name="open">Opens a page of Windows' settings: its name, and its address.</param>
 sealed class NetworkPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, NetworkStatus network, Action<string, string> open)
     : ControlPanel(theme, scale, Top + LineRow + 6 + Foot, below, screen, cameFrom)
@@ -36,8 +36,27 @@ sealed class NetworkPanel(Theme theme, double scale, Box below, Box screen, nint
                 else AddLine(Adapter + a.Id, a.Name, symbol, () => CopyAddress(a), a.Id == copied ? Words.Of("panel.network.copied") : Words.Of("panel.network.copy"), a.InUse, below: a.InUse ? Words.Of("panel.network.using", a.Address) : a.Address);
             }
             if (copyFailed) AddNote(Words.Of("panel.network.copyFailed"));
+            FillHotspot(network.Hotspot);
             if (network.Wifi.Available) FillWifi(network.Wifi); else if (network.Adapters.Count == 0) AddNote(Words.Of("panel.network.nothing"));
         }, "settings", Words.Of("bar.menu.network"), Settings);
+    }
+
+    void FillHotspot(HotspotState hotspot)
+    {
+        void Windows() { Close(false); open(Words.Of("panel.network.hotspot.settings"), "ms-settings:network-mobilehotspot"); }
+        string title = Words.Of("panel.network.hotspot");
+        if (hotspot.Use == HotspotUse.Elsewhere)
+        {
+            AddSection(title);
+            AddLine("hotspot.settings", Words.Of("panel.network.hotspot.settings"), "\uE88A", Windows);
+        }
+        if (hotspot.Use != HotspotUse.Ready) return; // without internet there is nothing to share
+        AddSwitchSection("hotspot", title, hotspot.On, network.TurnHotspot);
+        if (network.Turning || hotspot.Changing) AddNote(Words.Of("panel.network.hotspot.turning"));
+        else if (network.Turned != HotspotResult.Done)
+            AddNote(network.Turned switch { HotspotResult.WifiOff => Words.Of("panel.network.hotspot.wifi"), HotspotResult.Offline => Words.Of("panel.network.hotspot.offline"), _ => Words.Of("panel.network.hotspot.failed") });
+        if (hotspot.On || network.Turned == HotspotResult.Failed)
+            AddLine("hotspot.settings", hotspot.Name, "\uE88A", Windows, below: hotspot.On ? Words.Of("panel.network.hotspot.devices", hotspot.Devices) : Words.Of("panel.network.hotspot.settings")); // which also show its password
     }
 
     void FillWifi(WifiState wifi)

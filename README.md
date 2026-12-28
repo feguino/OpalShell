@@ -60,7 +60,7 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - **System information:** how busy the processor is, and how full the memory and the drive with Windows are. Click for the details
 - **Bluetooth:** click to turn it on or off, to see your devices, and to pair one that is nearby
 - **Sound and brightness:** click for a slider. The sound panel also has the microphone, the devices to choose from, and the volume of every app. Turning the wheel over an icon works too. Each screen has its own brightness. A separate screen needs DDC/CI, which is sometimes turned off in the screen's own menu; one that doesn't have it isn't listed
-- **Network:** click to see your connections and copy their address, to turn Wi-Fi on or off, and to connect to a network nearby. Windows shows those only if desktop apps may use your location
+- **Network:** click to see your connections and copy their address, to turn Wi-Fi or the mobile hotspot on or off, and to connect to a network nearby. Windows shows those only if desktop apps may use your location
 - **Battery:** click for Windows' quick settings. It shows only on PCs that have a battery
 - **Date and time:** written as in your region, or in a format you choose in Settings. Click for a calendar, whose weeks can start on another day, with a button for notifications
 - Make its items larger or smaller, and choose the space around them, with two sliders in Settings. The bar grows with them
