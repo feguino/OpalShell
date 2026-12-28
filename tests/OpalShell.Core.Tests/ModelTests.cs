@@ -113,6 +113,21 @@ public class ModelTests
         Assert.DoesNotContain("z", m.Pins);
     }
 
+    [Fact]
+    public void Separators_are_pins_of_their_own()
+    {
+        var m = new DockModel(["a", "b"]);
+        for (int i = 0; i < 2; i++) m.PinAt(1, [PinTarget.NewSeparator(m.Pins)]);
+        Assert.Equal(4, m.Pins.Count);
+        Assert.Equal([false, true, true, false], m.Pins.Select(PinTarget.IsSeparator));
+        Assert.All(m.Pins.Skip(1).Take(2), p => Assert.True(Profile.Allowed(p)));
+        string first = m.Pins[1];
+        m.Unpin(first);
+        Assert.Equal(first, PinTarget.NewSeparator(m.Pins)); // its name is free again
+        Assert.False(PinTarget.IsSeparator("opalshell:separator:"));
+        Assert.False(PinTarget.IsSeparator("opalshell:separator:x"));
+    }
+
     [Theory]
     [InlineData(38, 0, -1)]  // the middle of the first icon
     [InlineData(95, -1, 2)]  // the middle of one that opens nothing, just right of its center

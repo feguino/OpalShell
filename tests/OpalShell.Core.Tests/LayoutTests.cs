@@ -63,5 +63,37 @@ public class LayoutTests
     }
 
     [Fact]
+    public void A_separator_among_the_pins_is_narrow()
+    {
+        var layout = new DockLayout(3, 1, 46, 10, 10, isLine: i => i == 1); // the pins start at 10, 66 and 84, and end at 140
+        Assert.Equal(18, layout.Slots[1].Width);
+        Assert.Equal(new DockLayout(3, 1, 46, 10, 10).Width - 38, layout.Width);
+        Assert.Equal([10, 66, 84, 140], Enumerable.Range(0, 4).Select(layout.Before));
+        Assert.Equal([0, 1, 1, 2], new double[] { 65, 67, 83, 85 }.Select(layout.HitTest));
+        Assert.Equal(1, layout.IconAt(67)); // all of it is its own
+        Assert.Equal(-1, layout.IconAt(63));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Something_dragged_past_another_width_stays_where_it_went(int dragged)
+    {
+        DockSlot[] slots = [new(28, 56), new(65, 18), new(102, 56)];
+        for (double x = 0; x < 130; x += 0.5)
+        {
+            int to = DockSlot.Place(slots, dragged, x);
+            var order = slots.Select(s => s.Width).ToList();
+            order.RemoveAt(dragged);
+            order.Insert(to, slots[dragged].Width);
+            double start = 0;
+            List<DockSlot> moved = order.Select(w => new DockSlot((start += w) - w / 2, w)).ToList();
+            Assert.Equal(to, DockSlot.Place(moved, to, x));
+        }
+        Assert.Equal(2, DockSlot.Place(slots, dragged, 130));
+        Assert.Equal(0, DockSlot.Place(slots, dragged, 0));
+    }
+
+    [Fact]
     public void Empty_dock_is_only_padding() => Assert.Equal(20, new DockLayout(0, 0, 46, 10, 10).Width);
 }

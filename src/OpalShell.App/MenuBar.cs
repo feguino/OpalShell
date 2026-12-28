@@ -549,6 +549,23 @@ sealed class MenuBar : IDisposable
 
     // ---------- what is shown ----------
 
+    IReadOnlyList<(BarItem Item, bool On)>? trial; // the order while an item is dragged
+
+    /// <summary>Shows an item where another one is, without saving that. It counts from the saved order each time, so going back undoes it.</summary>
+    public void TryPlace(BarItem item, BarItem place)
+    {
+        trial = BarItems.Move(preferences.BarItems, item, place);
+        Draw();
+    }
+
+    public void EndPlacing(bool keep)
+    {
+        if (trial is not { } order) return;
+        trial = null;
+        if (keep) { if (!order.SequenceEqual(preferences.BarItems)) preferences.SetBarItems(order); }
+        else DrawSoon();
+    }
+
     void DrawSoon()
     {
         if (drawing) return;
@@ -565,7 +582,7 @@ sealed class MenuBar : IDisposable
         BarButton? app = null;
         if (IsOn(BarItem.App) && activeTarget != null && apps.TryGetValue(activeTarget, out var a)) app = new(AppKey, a.Name, a.Name, "", a.Image);
         var right = new List<BarButton>();
-        foreach (var (item, on) in preferences.BarItems)
+        foreach (var (item, on) in trial ?? preferences.BarItems)
             if (on) right.AddRange(Buttons(item));
         var island = new List<BarButton>();
         if (timer?.Current is { } left)
@@ -896,8 +913,9 @@ sealed class MenuBar : IDisposable
         _ => [.. IsOn(BarItem.Island) ? new[] { TimerChoice(bar) } : [], Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager)],
     };
 
-    static BarItem? ItemOf(string? key) => key switch
+    public static BarItem? ItemOf(string? key) => key switch
     {
+        _ when key?.StartsWith(TrayPrefix, StringComparison.Ordinal) == true => BarItem.Tray,
         AppKey => BarItem.App, IslandKey => BarItem.Island, ArrowKey => BarItem.Tray, SystemKey => BarItem.System, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
         SoundKey => BarItem.Sound, BrightnessKey => BarItem.Brightness, BatteryKey => BarItem.Battery, ClockKey => BarItem.Clock, _ => null,
     };

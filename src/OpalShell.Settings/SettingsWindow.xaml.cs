@@ -432,8 +432,8 @@ public sealed partial class SettingsWindow : Window
         for (int i = 0; i < preferences.BarItems.Count; i++)
         {
             if (i > 0) BarItemList.Children.Add(new Border { Style = (Style)FindResource("Line") });
-            BarItemList.Children.Add(ItemRow(i));
             var (item, on) = preferences.BarItems[i];
+            BarItemList.Children.Add(ItemRow(item, on));
             if (item == BarItem.Island)
             {
                 AddPart(Words.Of(found is { Notices: false } ? "settings.bar.notices.denied" : "settings.bar.notices"), "notices", on, preferences.BarNotices, preferences.SetBarNotices);
@@ -445,11 +445,8 @@ public sealed partial class SettingsWindow : Window
             foreach (var (part, name) in new[] { (SystemParts.Processor, Words.Of("panel.processor")), (SystemParts.Memory, Words.Of("panel.memory")), (SystemParts.Drive, Words.Of("panel.drive", SystemInfo.Drive.TrimEnd('\\', ':'))) })
                 AddPart(name, part, on, preferences.SystemParts.HasFlag(part), now => preferences.SetSystemPart(part, now));
         }
-        if (had is not (BarItem or (BarItem, int) or SystemParts or "notices" or "devices" or "capture" or "lyrics")) return;
-        List<Control> controls = BarItemList.Children.OfType<DockPanel>().SelectMany(r => r.Children.OfType<Control>()).ToList();
-        Control? same = controls.Find(c => had.Equals(c.Tag));
-        if (same is { IsEnabled: false }) same = controls.Find(c => c.IsEnabled && c.Tag is (BarItem item, int) && had is (BarItem before, int) && item == before); // at the end: the other direction
-        same?.Focus();
+        if (had is not (BarItem or SystemParts or "notices" or "devices" or "capture" or "lyrics")) return;
+        BarItemList.Children.OfType<DockPanel>().SelectMany(r => r.Children.OfType<Control>()).FirstOrDefault(c => had.Equals(c.Tag))?.Focus();
     }
 
     /// <summary>A choice that belongs to the item above it.</summary>
@@ -469,10 +466,8 @@ public sealed partial class SettingsWindow : Window
         BarItemList.Children.Add(row);
     }
 
-    DockPanel ItemRow(int index)
+    DockPanel ItemRow(BarItem item, bool on)
     {
-        IReadOnlyList<(BarItem Item, bool On)> items = preferences.BarItems;
-        var (item, on) = items[index];
         string name = item switch
         {
             BarItem.App => Words.Of("settings.bar.app"), BarItem.Island => Words.Of("settings.bar.island"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.System => Words.Of("settings.bar.system"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
@@ -488,19 +483,6 @@ public sealed partial class SettingsWindow : Window
             _ => name,
         };
         var row = new DockPanel { Margin = new Thickness(14, 5, 14, 5) };
-        foreach (int by in new[] { 1, -1 }) // the last one is at the right edge
-        {
-            bool left = by < 0 != Words.RightToLeft; // the first item is at the right in those languages
-            var move = new Button
-            {
-                Content = new TextBlock { Text = by < 0 ? "\uE70E" : "\uE70D", FontFamily = new("Segoe Fluent Icons"), FontSize = 11 }, Width = 32, Height = 32, Padding = new(0), Margin = new(6, 0, 0, 0),
-                ToolTip = Words.Of(left ? "settings.bar.left" : "settings.bar.right"), Tag = (item, by), IsEnabled = !BarItems.Move(items, item, by).SequenceEqual(items),
-            };
-            AutomationProperties.SetName(move, Words.Of(left ? "settings.bar.item.left" : "settings.bar.item.right", name));
-            move.Click += (_, _) => Change(() => preferences.SetBarItems(BarItems.Move(preferences.BarItems, item, by)));
-            DockPanel.SetDock(move, Dock.Right);
-            row.Children.Add(move);
-        }
         var box = new CheckBox { Content = new TextBlock { Text = shown, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Tag = item, Padding = new(0, 5, 8, 5), VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(box, shown);
         box.Checked += Changed; // not Click, which a screen reader does not raise

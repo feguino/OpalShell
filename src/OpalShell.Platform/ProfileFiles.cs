@@ -24,7 +24,7 @@ public static class ProfileFiles
         bool own = preferences.IsBackup(path);
         var (usable, skipped) = Preferences.Check(profile, own);
         List<string> links = usable.Where(PinTarget.IsLink).Select(PinTarget.LinkName).ToList();
-        List<string> parts = [Words.Of("profile.replace", usable.Count, profile.Theme!.Name)];
+        List<string> parts = [Words.Of("profile.replace", usable.Count(p => !PinTarget.IsSeparator(p)), profile.Theme!.Name)];
         if (links.Count > 0) parts.Add($"{Words.Of("profile.links")}\n{Some(links)}");
         if (skipped.Count > 0) parts.Add($"{Words.Of("profile.skipped")}\n{Some(skipped)}");
         parts.Add(Words.Of("profile.backup", preferences.BackupFile));

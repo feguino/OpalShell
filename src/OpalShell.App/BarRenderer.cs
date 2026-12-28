@@ -29,6 +29,9 @@ sealed class BarRenderer : IDisposable
     readonly Dictionary<string, Pill> pills = []; // the parts of the island, by key
     bool disposed;
 
+    /// <summary>Buttons slide to a new place instead of being there at once.</summary>
+    public bool Slides { get; set; }
+
     /// <summary>The frame of a part of the island. It stays while what is in it is drawn again, so that it can change its size smoothly.</summary>
     /// <param name="Frame">Its zero is where reading starts: at the right for languages written from right to left.</param>
     /// <param name="Edge">Cuts the plate and the text to the size of now.</param>
@@ -71,6 +74,7 @@ sealed class BarRenderer : IDisposable
     {
         List<BarButton> all = app == null ? [.. middle, .. right] : [app, .. middle, .. right];
         bool animate = drawn.Count > 0 && DockWindow.Animations;
+        var made = new HashSet<string>();
         foreach (string gone in drawn.Keys.Except(all.Select(b => b.Key)).ToList())
         {
             if (pills.Remove(gone, out Pill? its)) { its.Wave?.Stop(); drawn.Remove(gone); Leave(its.Frame, animate, whole: true); }
@@ -86,6 +90,7 @@ sealed class BarRenderer : IDisposable
             }
             ContainerVisual visual = Draw(button);
             drawn[button.Key] = (button, visual);
+            made.Add(button.Key);
             if (!button.Pill) { content.Children.InsertAtTop(visual); continue; }
             if (!pills.TryGetValue(button.Key, out Pill? pill))
             {
@@ -118,12 +123,27 @@ sealed class BarRenderer : IDisposable
             if (pills.TryGetValue(key, out Pill? pill)) { Move(pill, box, animate); continue; }
             visual.IsVisible = box != null;
             if (box is not { } b) continue;
-            visual.Offset = new(b.X, 0, 0);
+            if (Slides && animate && !made.Contains(key)) Animate(visual, "Offset.X", null, b.X); else Put(visual, b.X);
             visual.Clip = visual.Size.X > b.Width ? compositor.Rounded(new(b.Width, b.Height), 0) : null;
         }
         return layout;
 
         int Width(BarButton b) => (int)drawn[b.Key].Visual.Size.X;
+    }
+
+    static void Put(Visual visual, float x)
+    {
+        visual.StopAnimation("Offset.X");
+        visual.Offset = new(x, 0, 0);
+    }
+
+    /// <summary>Puts a dragged button at the pointer, above the others. The next Show puts it back in its place.</summary>
+    public void Hold(string key, float x)
+    {
+        if (!drawn.TryGetValue(key, out var button)) return;
+        Put(button.Visual, x);
+        content.Children.Remove(button.Visual);
+        content.Children.InsertAtTop(button.Visual);
     }
 
     int WaveBar => Math.Max(2, Px(2));

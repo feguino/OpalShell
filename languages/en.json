@@ -2,6 +2,7 @@
   "language": "English",
 
   "apps": "Apps",
+  "separator": "Separator",
   "off": "Off",
   "screen": "Screen {0} ({1} x {2})",
   "screen.main": "Main screen",
@@ -30,6 +31,7 @@
 
   "menu.pin": "Pin to Dock",
   "menu.unpin": "Unpin from Dock",
+  "menu.removeSeparator": "Remove separator",
   "menu.emptyBin": "Empty Recycle Bin...",
   "menu.chooseIcon": "Choose icon...",
   "menu.originalIcon": "Use original icon",
@@ -326,7 +328,7 @@
   "settings.bar.show.note": "A thin bar at the top of the screen, with the active app, the clock and status icons. Other windows keep clear of it.",
   "settings.bar.screen": "S_creen",
   "settings.bar.items": "Items, from left to right",
-  "settings.bar.items.note": "The active app stays at the left edge. The status island stays in the middle, and shows while a player is open, a timer is set or an app uses the microphone or camera, and for a moment when a notification comes or something happens to a device. To set a timer, click the date and time. Windows decides which tray icons show on the bar and which are behind the arrow: right-click the arrow to choose.",
+  "settings.bar.items.note": "The active app stays at the left edge. The status island stays in the middle, and shows while a player is open, a timer is set or an app uses the microphone or camera, and for a moment when a notification comes or something happens to a device. To set a timer, click the date and time. Windows decides which tray icons show on the bar and which are behind the arrow: right-click the arrow to choose. To change the order of the items at the right, drag them along the bar. From the keyboard, go to one and press Ctrl+Left or Ctrl+Right.",
   "settings.bar.app": "Active app",
   "settings.bar.island": "Status island: music, timer, notifications, devices, microphone and camera",
   "settings.bar.notices": "New notifications",
@@ -347,10 +349,6 @@
   "settings.bar.brightness": "Brightness",
   "settings.bar.brightness.none": "Brightness (your screens don't let programs change it)",
   "settings.bar.clock": "Date and time",
-  "settings.bar.left": "Move left",
-  "settings.bar.right": "Move right",
-  "settings.bar.item.left": "Move {0} left",
-  "settings.bar.item.right": "Move {0} right",
   "settings.bar.shortcut": "Go to the _menu bar with the keyboard",
   "settings.bar.shortcut.note": "Then use the arrow keys, Enter and Esc. Backspace turns the shortcut off.",
 

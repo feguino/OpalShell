@@ -11,6 +11,7 @@ public static class ShellName
     {
         if (PinTarget.IsLink(target)) return PinTarget.LinkName(target);
         if (PinTarget.IsLauncher(target)) return Words.Of("apps");
+        if (PinTarget.IsSeparator(target)) return Words.Of("separator");
         if (!PinTarget.IsApp(target)) return ItemName(target) ?? (Path.GetFileName(target) is { Length: > 0 } file ? file : target);
         // Explorer's own file calls it "Windows Explorer"; its Start menu entry has the familiar, translated name.
         if (Path.GetFileName(target).Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)) target = AppWindows.AppsFolder + "Microsoft.Windows.Explorer";

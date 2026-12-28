@@ -30,18 +30,37 @@ public sealed class MenuBarTests
     [Fact]
     public void Order_and_choices_survive_the_file()
     {
-        var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, -1), BarItem.Network, false);
+        var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, BarItem.Battery), BarItem.Network, false);
         Assert.Equal([BarItem.App, BarItem.Island, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
         Assert.Equal(items, BarItems.From(BarItems.Write(items)));
     }
 
     [Theory]
-    [InlineData(BarItem.App, 1)]
-    [InlineData(BarItem.Island, 1)]
-    [InlineData(BarItem.Tray, -1)]
-    [InlineData(BarItem.Clock, 1)]
-    public void The_active_app_stays_first_and_nothing_leaves_the_bar(BarItem item, int by) =>
-        Assert.Equal(BarItems.From(null), BarItems.Move(BarItems.From(null), item, by));
+    [InlineData(BarItem.App, BarItem.Clock)]
+    [InlineData(BarItem.Island, BarItem.Tray)]
+    [InlineData(BarItem.Tray, BarItem.Island)]
+    [InlineData(BarItem.Clock, BarItem.Clock)]
+    public void The_active_app_and_the_island_keep_their_places(BarItem item, BarItem place) =>
+        Assert.Equal(BarItems.From(null), BarItems.Move(BarItems.From(null), item, place));
+
+    [Fact]
+    public void An_item_moves_to_where_another_one_is()
+    {
+        Assert.Equal([BarItem.System, BarItem.Keyboard, BarItem.Tray, BarItem.Bluetooth], Move(BarItem.Tray, BarItem.Keyboard).Take(4)); // after it
+        Assert.Equal([BarItem.Clock, BarItem.Tray, BarItem.System], Move(BarItem.Clock, BarItem.Tray).Take(3)); // before it
+
+        IEnumerable<BarItem> Move(BarItem item, BarItem place) => BarItems.Move(BarItems.From(null), item, place).Select(i => i.Item).Skip(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Buttons_of_an_item_move_as_one(bool mirrored)
+    {
+        BarLayout bar = BarLayout.Create(1000, 1, ("app", 100), [("t1", 24), ("t2", 24), ("sound", 24), ("clock", 90)], mirrored);
+        var all = bar.Movable(key => key switch { "app" => BarItem.App, "sound" => BarItem.Sound, "clock" => BarItem.Clock, _ => BarItem.Tray }, mirrored);
+        Assert.Equal([(BarItem.Tray, new DockSlot(856, 48)), (BarItem.Sound, new DockSlot(892, 24)), (BarItem.Clock, new DockSlot(949, 90))], all);
+    }
 
     [Fact]
     public void Preferences_keep_the_bar()

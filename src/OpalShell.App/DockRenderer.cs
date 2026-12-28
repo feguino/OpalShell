@@ -45,7 +45,8 @@ sealed partial class DockRenderer : IDisposable
         }
     }
 
-    sealed record ItemVisuals(Place Place, SpriteVisual Icon, SpriteVisual Dot);
+    /// <param name="Line">Instead of an icon, for a separator among the pins.</param>
+    sealed record ItemVisuals(Place Place, SpriteVisual Icon, SpriteVisual Dot, SpriteVisual? Line);
 
     public const int SlideMs = 200;
 
@@ -210,28 +211,48 @@ sealed partial class DockRenderer : IDisposable
     {
         var place = new Place(compositor, centre);
         var icon = compositor.CreateSpriteVisual();
-        if (!icons.TryGetValue(target, out var brush)) icons[target] = brush = compositor.CreateSurfaceBrush();
-        icon.Brush = brush;
-        icon.Size = new(g.IconSize);
-        icon.CenterPoint = Place3(g, g.IconSize / 2, g.Position == DockPosition.Left ? 0 : g.IconSize); // grows away from the edge
+        float length = g.IconSize;
+        SpriteVisual? line = null;
+        if (PinTarget.IsSeparator(target)) // it moves with the icons, but keeps its size
+        {
+            length = (float)g.Layout.LineRoom;
+            line = Line(g);
+            line.Offset = Place3(g, MathF.Floor((length - LineWidth(g)) / 2), g.Across(g.IconSize * 0.15f, g.IconSize * 0.7f) - g.Across(0, g.IconSize));
+            icon.Children.InsertAtTop(line);
+        }
+        else
+        {
+            if (!icons.TryGetValue(target, out var brush)) icons[target] = brush = compositor.CreateSurfaceBrush();
+            icon.Brush = brush;
+            icon.CenterPoint = Place3(g, length / 2, g.Position == DockPosition.Left ? 0 : g.IconSize); // grows away from the edge
+            Follow(icon, "Scale", place, $"Vector3({Grow}, {Grow}, 1)");
+        }
+        icon.Size = Size2(g, length, g.IconSize);
         icon.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize, g.IconSize));
-        Follow(icon, Along, place, At(g.IconSize / 2, g.IconSize));
-        Follow(icon, "Scale", place, $"Vector3({Grow}, {Grow}, 1)");
+        Follow(icon, Along, place, At(length / 2, length));
         itemLayer.Children.InsertAtTop(icon);
         var dot = compositor.CreateSpriteVisual();
         itemLayer.Children.InsertAtBottom(dot);
-        return new(place, icon, dot);
+        return new(place, icon, dot, line);
+    }
+
+    static float LineWidth(DockGeometry g) => MathF.Max(1, MathF.Round(g.Scale));
+
+    SpriteVisual Line(DockGeometry g)
+    {
+        var line = compositor.CreateSpriteVisual();
+        line.Brush = compositor.Paint(theme.Separator);
+        line.Size = Size2(g, LineWidth(g), g.IconSize * 0.7f);
+        return line;
     }
 
     void AddSeparator(DockGeometry g)
     {
         if (g.Layout.Separator is not { } x) { separator = null; return; }
         separator ??= new Place(compositor, g.BarLeft + (float)x);
-        var line = compositor.CreateSpriteVisual();
-        line.Brush = compositor.Paint(theme.Separator);
-        line.Size = Size2(g, MathF.Max(1, MathF.Round(g.Scale)), g.IconSize * 0.7f);
+        SpriteVisual line = Line(g);
         line.Offset = Place3(g, 0, g.Across(g.IconBottom - g.IconSize * 0.85f, g.IconSize * 0.7f));
-        Follow(line, Along, separator, At(0, MathF.Max(1, MathF.Round(g.Scale))));
+        Follow(line, Along, separator, At(0, LineWidth(g)));
         barLayer.Children.InsertAtTop(line);
     }
 
@@ -242,6 +263,7 @@ sealed partial class DockRenderer : IDisposable
         foreach (DockItem item in model)
         {
             if (!items.TryGetValue(item.Target, out var visuals)) continue;
+            if (visuals.Line != null) visuals.Line.Brush = compositor.Paint(theme.Separator); // the theme may be another one
             SpriteVisual dot = visuals.Dot;
             dot.IsVisible = item.Running;
             if (!item.Running) continue;
@@ -312,16 +334,17 @@ sealed partial class DockRenderer : IDisposable
         focus = null;
         if (geometry is not { } g || target == null || !items.TryGetValue(target, out var item)) return;
         // Two rings, one light and one dark, so it stands out on any background. It grows and moves with the icon.
-        float line = MathF.Max(2, MathF.Round(2 * g.Scale)), room = 3 * line, size = g.IconSize + 2 * room;
+        float line = MathF.Max(2, MathF.Round(2 * g.Scale)), room = 3 * line;
+        Vector2 size = item.Icon.Size + new Vector2(2 * room);
         focus = compositor.CreateShapeVisual();
-        focus.Size = new(size);
+        focus.Size = size;
         focus.Offset = new(-room, -room, 0);
         foreach (var (inset, colour) in new[] { (line / 2, theme.LabelBackground), (line * 1.5f, theme.Label) })
         {
             var ring = compositor.CreateRoundedRectangleGeometry();
             ring.Offset = new(inset);
-            ring.Size = new(size - 2 * inset);
-            ring.CornerRadius = new(g.IconSize * 0.25f);
+            ring.Size = size - new Vector2(2 * inset);
+            ring.CornerRadius = new(MathF.Min(g.IconSize * 0.25f, MathF.Min(ring.Size.X, ring.Size.Y) / 2));
             var shape = compositor.CreateSpriteShape(ring);
             shape.StrokeBrush = compositor.Paint(colour);
             shape.StrokeThickness = line;

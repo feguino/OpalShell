@@ -36,6 +36,7 @@ The Dock appears at the bottom of your main screen, just above the Windows taskb
 | Keep an open app on the Dock | Right-click it and choose **Pin to Dock** |
 | Take an app off the Dock | Right-click it and choose **Unpin from Dock** |
 | Change the order | Drag the icons |
+| Put a line between two icons | Right-click between them and choose **Add to Dock > Separator**. Drag it to move it. Right-click it to remove it |
 | Open a file with an app | Drop the file on the middle of the app's icon |
 | Pin an app, file, folder or web link | Drop it between two icons |
 
@@ -100,7 +101,9 @@ Right-click an item for more, such as **Mute** or **Task Manager**, or to hide i
 
 ![The sound slider, below its icon in the menu bar](images/sound.png)
 
-In Settings you can turn items off, change their order, and choose the screens that have the bar.
+**Change the order.** Drag an item at the right to another place on the bar. The tray icons move together. The active app and the status island keep their places.
+
+In Settings you can turn items off, and choose the screens that have the bar.
 
 ### Set a timer
 
@@ -197,7 +200,7 @@ You can also [write your own theme](../README.md#settings).
 | Enter | Open the item |
 | Menu key or Shift+F10 | Open the item's menu |
 | A letter, on the Dock | Go to the next app that starts with it |
-| Ctrl+arrow, on the Dock | Move the app. In the launcher, Ctrl+Left and Ctrl+Right move a pinned app |
+| Ctrl+arrow, on the Dock | Move the app. On the menu bar, Ctrl+Left and Ctrl+Right move an item at the right. In the launcher, Ctrl+Left and Ctrl+Right move a pinned app |
 | Tab, in the launcher | Go to **All apps**, or to the buttons at the bottom |
 | F2, in the launcher | Rename the selected folder |
 | Esc | Go back |

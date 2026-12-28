@@ -30,13 +30,18 @@ public static class BarItems
     public static IReadOnlyList<(BarItem Item, bool On)> Set(IReadOnlyList<(BarItem Item, bool On)> items, BarItem item, bool on) =>
         items.Select(i => i.Item == item ? (item, on) : i).ToList();
 
-    /// <summary>Moves an item one place. The active app and the island can't move, and nothing can take their places.</summary>
-    public static IReadOnlyList<(BarItem Item, bool On)> Move(IReadOnlyList<(BarItem Item, bool On)> items, BarItem item, int by)
+    /// <summary>The active app and the island can't move, and nothing can take their places.</summary>
+    public static bool CanMove(BarItem item) => item >= Movable;
+
+    /// <summary>Moves an item to where another one is: before it, or after it if it comes from the left. All others keep their order, also those that don't show.</summary>
+    public static IReadOnlyList<(BarItem Item, bool On)> Move(IReadOnlyList<(BarItem Item, bool On)> items, BarItem item, BarItem place)
     {
         var all = items.ToList();
-        int from = all.FindIndex(i => i.Item == item), to = from + by;
-        if (from < (int)Movable || to < (int)Movable || to >= all.Count) return items;
-        (all[from], all[to]) = (all[to], all[from]);
+        int from = all.FindIndex(i => i.Item == item), to = all.FindIndex(i => i.Item == place);
+        if (from == to || !CanMove(item) || !CanMove(place)) return items;
+        var moved = all[from];
+        all.RemoveAt(from);
+        all.Insert(to, moved);
         return all;
     }
 }

@@ -57,7 +57,7 @@ If you speak one of these, please read it through and tell us what sounds wrong.
 
 ## Languages written from right to left
 
-For languages such as Arabic and Hebrew, OpalShell turns its windows round by itself: the first icon, app and menu bar item are at the right. Write "right" where the English says "left" when it is about the order of things, as in `settings.bar.items` and `settings.bar.items.note`. `settings.bar.left` and `settings.bar.right` are the exception: they are about the direction itself, and OpalShell swaps them when needed.
+For languages such as Arabic and Hebrew, OpalShell turns its windows round by itself: the first icon, app and menu bar item are at the right. Write "right" where the English says "left" when it is about the order of things, as in `settings.bar.items` and `settings.bar.items.note`.
 
 ## For developers
 

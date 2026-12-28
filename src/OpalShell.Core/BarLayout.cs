@@ -56,6 +56,16 @@ public sealed record BarLayout(int Width, int Height, IReadOnlyList<BarCell> Cel
         return null;
     }
 
+    /// <summary>The items that can be moved, in reading order. All buttons of an item move together.</summary>
+    /// <returns>Their places, measured from where reading starts.</returns>
+    public IReadOnlyList<(BarItem Item, DockSlot Slot)> Movable(Func<string, BarItem?> itemOf, bool mirrored) =>
+        Cells.Select(c => (Item: itemOf(c.Key), c.Box)).Where(c => c.Item is { } i && BarItems.CanMove(i)).GroupBy(c => c.Item!.Value, c => c.Box).Select(g =>
+        {
+            int left = g.Min(b => b.X), right = g.Max(b => b.Right);
+            double center = (left + right) / 2.0;
+            return (g.Key, new DockSlot(mirrored ? Width - center : center, right - left));
+        }).ToList();
+
     public Box? Find(string key)
     {
         foreach (BarCell cell in Cells) if (cell.Key == key) return cell.Box;

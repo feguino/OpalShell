@@ -1,6 +1,6 @@
 namespace OpalShell.Core;
 
-/// <summary>What a pin points to: an app, a web link, the Recycle Bin, the launcher, or any other file or folder.</summary>
+/// <summary>What a pin points to: an app, a web link, the Recycle Bin, the launcher, a separator, or any other file or folder.</summary>
 public static class PinTarget
 {
     const string AppsFolder = @"shell:AppsFolder\";
@@ -11,6 +11,17 @@ public static class PinTarget
     /// <summary>The button that opens the app launcher. OpalShell's own name; Windows doesn't know it.</summary>
     public const string Launcher = "opalshell:launcher";
     public static bool IsLauncher(string target) => target.Equals(Launcher, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A thin line between two pins. Each has a number of its own, because no two pins are the same.</summary>
+    const string Separator = "opalshell:separator:";
+    public static bool IsSeparator(string target) => target.StartsWith(Separator, StringComparison.OrdinalIgnoreCase) && target.Length > Separator.Length && target[Separator.Length..].All(char.IsAsciiDigit);
+
+    /// <summary>One that is not among these pins yet.</summary>
+    public static string NewSeparator(IReadOnlyList<string> pins)
+    {
+        for (int n = 1; ; n++)
+            if (Separator + n is var target && !pins.Contains(target, StringComparer.OrdinalIgnoreCase)) return target;
+    }
 
     public static bool IsApp(string target) => target.StartsWith(AppsFolder, StringComparison.OrdinalIgnoreCase)
         || (target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !IsLink(target));

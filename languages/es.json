@@ -2,6 +2,7 @@
   "language": "Español",
 
   "apps": "Aplicaciones",
+  "separator": "Separador",
   "off": "Desactivado",
   "screen": "Pantalla {0} ({1} x {2})",
   "screen.main": "Pantalla principal",
@@ -30,6 +31,7 @@
 
   "menu.pin": "Anclar al Dock",
   "menu.unpin": "Desanclar del Dock",
+  "menu.removeSeparator": "Quitar separador",
   "menu.emptyBin": "Vaciar Papelera de reciclaje...",
   "menu.chooseIcon": "Elegir icono...",
   "menu.originalIcon": "Usar el icono original",
@@ -326,7 +328,7 @@
   "settings.bar.show.note": "Una barra fina en la parte superior de la pantalla, con la aplicación activa, el reloj y los iconos de estado. Las demás ventanas le dejan sitio.",
   "settings.bar.screen": "Pa_ntalla",
   "settings.bar.items": "Elementos, de izquierda a derecha",
-  "settings.bar.items.note": "La aplicación activa se queda en el borde izquierdo. La isla de estado se queda en el centro y se ve mientras hay un reproductor abierto, un temporizador en marcha o una aplicación que usa el micrófono o la cámara, y un momento cuando llega una notificación o cambia algo en un dispositivo. Para poner un temporizador, haz clic en la fecha y hora. Windows decide qué iconos de la bandeja se ven en la barra y cuáles quedan detrás de la flecha: haz clic derecho en la flecha para elegir.",
+  "settings.bar.items.note": "La aplicación activa se queda en el borde izquierdo. La isla de estado se queda en el centro y se ve mientras hay un reproductor abierto, un temporizador en marcha o una aplicación que usa el micrófono o la cámara, y un momento cuando llega una notificación o cambia algo en un dispositivo. Para poner un temporizador, haz clic en la fecha y hora. Windows decide qué iconos de la bandeja se ven en la barra y cuáles quedan detrás de la flecha: haz clic derecho en la flecha para elegir. Para cambiar el orden de los elementos de la derecha, arrástralos por la barra. Con el teclado, ve a uno y pulsa Ctrl+Izquierda o Ctrl+Derecha.",
   "settings.bar.app": "Aplicación activa",
   "settings.bar.island": "Isla de estado: música, temporizador, notificaciones, dispositivos, micrófono y cámara",
   "settings.bar.notices": "Notificaciones nuevas",
@@ -347,10 +349,6 @@
   "settings.bar.brightness": "Brillo",
   "settings.bar.brightness.none": "Brillo (tus pantallas no permiten que los programas lo cambien)",
   "settings.bar.clock": "Fecha y hora",
-  "settings.bar.left": "Mover a la izquierda",
-  "settings.bar.right": "Mover a la derecha",
-  "settings.bar.item.left": "Mover {0} a la izquierda",
-  "settings.bar.item.right": "Mover {0} a la derecha",
   "settings.bar.shortcut": "Ir a la barra de _menús con el teclado",
   "settings.bar.shortcut.note": "Después usa las teclas de dirección, Entrar y Esc. Retroceso desactiva el atajo.",
 

@@ -19,6 +19,8 @@ interface IReadable
     /// <summary>Where an item is on the screen.</summary>
     Box Bounds(int index);
     void UseKeys(string? target = null);
+    /// <summary>Whether it only separates others, and does nothing itself.</summary>
+    bool IsLine(string target) => false;
     /// <summary>For a slider: its value, from 0 to 100, and what sets it. Null for a button.</summary>
     (int Value, Action<int> Set)? Range(string target) => null;
     /// <summary>Opens an item without making the caller wait.</summary>
@@ -125,9 +127,9 @@ sealed class ItemsAccess : StandardOleMarshalObject, IRawElementProviderFragment
 
         public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider | ProviderOptions.UseComThreading;
         public IRawElementProviderSimple? HostRawElementProvider => null;
-        public object? GetPatternProvider(int pattern) => pattern == (View.Range(target) == null ? InvokePatternIdentifiers.Pattern : RangeValuePatternIdentifiers.Pattern).Id ? this : null;
+        public object? GetPatternProvider(int pattern) => !View.IsLine(target) && pattern == (View.Range(target) == null ? InvokePatternIdentifiers.Pattern : RangeValuePatternIdentifiers.Pattern).Id ? this : null;
         public object? GetPropertyValue(int property) =>
-            property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (View.Range(target) == null ? ControlType.Button : ControlType.Slider).Id
+            property == AutomationElementIdentifiers.ControlTypeProperty.Id ? (View.IsLine(target) ? ControlType.Separator : View.Range(target) == null ? ControlType.Button : ControlType.Slider).Id
             : property == AutomationElementIdentifiers.NameProperty.Id ? View.Describe(target)
             : property == AutomationElementIdentifiers.AutomationIdProperty.Id ? target
             : property == AutomationElementIdentifiers.IsKeyboardFocusableProperty.Id ? true

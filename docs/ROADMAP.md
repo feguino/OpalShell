@@ -44,7 +44,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Open and switch apps by clicking.** One click opens an app, brings it forward, minimizes it or goes to its next window.
 - [x] **Magnify icons under the pointer.** Windows' compositor runs the animation, so the app does very little work.
 - [x] **Hide for full-screen apps.** The Dock leaves the screen to games and videos, then comes back.
-- [x] **Reorder, pin and unpin.** Drag to reorder, drag across the separator to pin, or use the right-click menu.
+- [x] **Reorder, pin and unpin.** Drag to reorder, drag across the separator to pin, or use the right-click menu. Separators of your own can go between pins.
 - [x] **Show app names.** A label appears above the icon under the pointer.
 - [x] **Start with Windows.** Off by default, and it respects the switch in Task Manager.
 - [x] **Compare with MacDock.** All four targets met; the results are in the [plan](PLAN.md#baseline).
@@ -138,7 +138,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Try the battery, Wi-Fi and brightness on a laptop.** The PC used so far has no battery or screen of its own, and a cable.
 - [x] **Show tray icons.** The icons other programs put beside the Windows clock, with the ones Windows hides behind an arrow. This depends on undocumented Windows behavior, so it has a thread of its own and can fail without affecting the rest.
 - [x] **Switch the keyboard language.** Shows the one in use and changes it with a click. Windows has no event for a change, so the bar looks again when the windows it already watches change, and once a minute.
-- [x] **Choose what appears.** Turn each item on or off and change the order.
+- [x] **Choose what appears.** Turn each item on or off in Settings, and drag those at the right to change their order.
 - [x] **Measure everything again.** Repeat the MacDock comparison with the Dock, launcher and menu bar on. Memory, idle CPU and smoothness met their targets, and startup did after the next task. The results are in the [plan](PLAN.md#menu-bar).
 - [x] **Start faster.** The published Dock shows after 0.32 s, 37% before MacDock's, with the launcher and menu bar on. The target was 30%. What slowed it is in the [plan](PLAN.md#startup).
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.

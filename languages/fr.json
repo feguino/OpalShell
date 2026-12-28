@@ -2,6 +2,7 @@
   "language": "Français",
 
   "apps": "Applications",
+  "separator": "Séparateur",
   "off": "Désactivé",
   "screen": "Écran {0} ({1} x {2})",
   "screen.main": "Écran principal",
@@ -30,6 +31,7 @@
 
   "menu.pin": "Épingler au Dock",
   "menu.unpin": "Désépingler du Dock",
+  "menu.removeSeparator": "Supprimer le séparateur",
   "menu.emptyBin": "Vider la Corbeille...",
   "menu.chooseIcon": "Choisir une icône...",
   "menu.originalIcon": "Utiliser l'icône d'origine",
@@ -326,7 +328,7 @@
   "settings.bar.show.note": "Une barre fine en haut de l'écran, avec l'application active, l'horloge et les icônes d'état. Les autres fenêtres lui laissent la place.",
   "settings.bar.screen": "É_cran",
   "settings.bar.items": "Éléments, de gauche à droite",
-  "settings.bar.items.note": "L'application active reste au bord gauche. L'îlot d'état reste au centre et s'affiche tant qu'un lecteur est ouvert, qu'un minuteur est réglé ou qu'une application utilise le micro ou la caméra, et un instant à l'arrivée d'une notification ou quand un appareil change d'état. Pour régler un minuteur, cliquez sur la date et l'heure. Windows décide quelles icônes de notification s'affichent dans la barre et lesquelles sont derrière la flèche : faites un clic droit sur la flèche pour choisir.",
+  "settings.bar.items.note": "L'application active reste au bord gauche. L'îlot d'état reste au centre et s'affiche tant qu'un lecteur est ouvert, qu'un minuteur est réglé ou qu'une application utilise le micro ou la caméra, et un instant à l'arrivée d'une notification ou quand un appareil change d'état. Pour régler un minuteur, cliquez sur la date et l'heure. Windows décide quelles icônes de notification s'affichent dans la barre et lesquelles sont derrière la flèche : faites un clic droit sur la flèche pour choisir. Pour changer l'ordre des éléments de droite, faites-les glisser le long de la barre. Au clavier, allez sur l'un d'eux et appuyez sur Ctrl+Gauche ou Ctrl+Droite.",
   "settings.bar.app": "Application active",
   "settings.bar.island": "Îlot d'état : musique, minuteur, notifications, appareils, micro et caméra",
   "settings.bar.notices": "Nouvelles notifications",
@@ -347,10 +349,6 @@
   "settings.bar.brightness": "Luminosité",
   "settings.bar.brightness.none": "Luminosité (vos écrans ne permettent pas aux programmes de la modifier)",
   "settings.bar.clock": "Date et heure",
-  "settings.bar.left": "Déplacer vers la gauche",
-  "settings.bar.right": "Déplacer vers la droite",
-  "settings.bar.item.left": "Déplacer {0} vers la gauche",
-  "settings.bar.item.right": "Déplacer {0} vers la droite",
   "settings.bar.shortcut": "Aller à la barre de _menus avec le clavier",
   "settings.bar.shortcut.note": "Utilisez ensuite les touches de direction, Entrée et Échap. Retour arrière désactive le raccourci.",
 

@@ -166,7 +166,7 @@ public sealed class DockModel(IEnumerable<string> pins)
     public void BeginDrag(string target) => drag = (target, [.. pins], [.. extras]);
 
     /// <summary>
-    /// Moves the dragged app to the slot nearest x. A pinned app stays among the pins; another running app is pinned
+    /// Moves the dragged item to the place nearest x. A pinned app stays among the pins; another running app is pinned
     /// when it is dragged across the separator.
     /// </summary>
     /// <param name="layout">The layout of the current items.</param>
@@ -174,7 +174,9 @@ public sealed class DockModel(IEnumerable<string> pins)
     public bool DragTo(DockLayout layout, double x)
     {
         if (drag is not { } d || layout.Slots.Count != Items.Count) return false;
-        int shownPins = pins.Count, slot = layout.Nearest(x);
+        int from = Items.ToList().FindIndex(i => Same.Equals(i.Target, d.Target));
+        if (from < 0) return false;
+        int shownPins = pins.Count, slot = DockSlot.Place(layout.Slots, from, x);
         bool wasPinned = d.Pins.Contains(d.Target, Same);
         bool intoPins = wasPinned || (layout.Separator is { } line && x < line);
 

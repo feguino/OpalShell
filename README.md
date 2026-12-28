@@ -22,6 +22,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 - **Genie effect**, in Settings, bends a window into its Dock icon when you minimize it with the mouse or, if you turn that on too, the keyboard, and back out of it when you click the icon (off by default)
 - **Hide the Windows taskbar**, in the right-click menu, leaves the Dock on its own (off by default). See [below](#the-windows-taskbar)
 - Drag to reorder. Drag a running app across the separator to pin it
+- Right-click between two icons and choose **Add to Dock > Separator** for a line of your own there
 - Right-click an app to pin or unpin it, choose its icon, or go to one of its windows. For the options of the Dock itself, right-click between two icons or at either end, or open **Settings...**. Below, "the right-click menu" means that one
 - Press **Ctrl+Alt+D** to use the Dock from the keyboard: arrow keys or a letter to choose, Enter to open, the menu key for its menu, Ctrl+arrow to move a pin, Esc to go back. Change the shortcut in Settings
 - Works with screen readers and with Windows' contrast themes
@@ -61,8 +62,8 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - **Network and battery:** click one for Windows' quick settings. The battery shows only on PCs that have one
 - **Date and time:** written as in your region. Click for a calendar, with a button for notifications
 - Right-click an item for what goes with it, such as mute, Task Manager or its page in Windows' settings, or to hide it from the bar
-- In Settings, turn items off, change their order, and choose the main screen, another one, or all of them
-- Press **Ctrl+Alt+B** to use it from the keyboard: arrow keys to choose, Enter to open, the menu key for its menu, Esc to go back
+- Drag the items at the right to change their order. In Settings, turn items off, and choose the main screen, another one, or all of them
+- Press **Ctrl+Alt+B** to use it from the keyboard: arrow keys to choose, Enter to open, the menu key for its menu, Ctrl+Left or Ctrl+Right to move an item, Esc to go back
 
 Tray icons depend on Windows behavior that Microsoft doesn't document, so a Windows update may stop them. The rest of the bar, and the taskbar's own icons, don't depend on it. An icon that changes while Windows' Start menu or quick settings is open may show the change late.
 

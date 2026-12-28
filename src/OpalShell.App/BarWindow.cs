@@ -30,6 +30,9 @@ sealed class BarWindow : IReadable
     Box place; // reserved on the screen
     (Theme? Theme, string Font, Box Place, double Scale, bool Mirrored) drawnFor;
     string? hovered, pressed, middlePressed, lit; // under the pointer; the left button went down on it; the middle one did; open
+    int pressedAt;
+    (BarItem Item, double Grip, IReadOnlyList<BarItem> Order)? drag; // the item, how far from its middle it is held, and all that can move, as they were at first
+    double held; // where the middle of the dragged item is now, from where reading starts
     int wheel;
     nint cameFrom;
     POINT keysAt; // where the pointer was
@@ -102,6 +105,7 @@ sealed class BarWindow : IReadable
         layout = renderer.Show(app, middle, right);
         if (Focused != null && layout.Find(Focused) == null) Focused = layout.Cells.Count > 0 ? layout.Cells[0].Key : null;
         if (hovered != null && layout.Find(hovered) == null) hovered = null;
+        Hold();
         Mark();
         ShowHint();
     }
@@ -116,9 +120,9 @@ sealed class BarWindow : IReadable
         ShowHint();
     }
 
-    void Mark() => renderer?.Mark(new[] { hovered, lit }.OfType<string>().Distinct().Select(layout.Find).OfType<Box>(), Focused == null ? null : layout.Find(Focused));
+    void Mark() => renderer?.Mark(drag != null ? [HeldAt] : new[] { hovered, lit }.OfType<string>().Distinct().Select(layout.Find).OfType<Box>(), Focused == null ? null : layout.Find(Focused));
 
-    void ShowHint() => hint.Set(lit == null && hovered != null && hovered != app?.Key ? Button(hovered)?.Hint ?? "" : "", hovered == null ? default : layout.Find(hovered) ?? default);
+    void ShowHint() => hint.Set(drag == null && lit == null && hovered != null && hovered != app?.Key ? Button(hovered)?.Hint ?? "" : "", hovered == null ? default : layout.Find(hovered) ?? default);
 
     void Hover(string? key)
     {
@@ -190,6 +194,69 @@ sealed class BarWindow : IReadable
     /// <summary>The window to go back to after the bar has been used.</summary>
     public nint Before => GetForegroundWindow() is var front && front != hwnd ? front : cameFrom;
 
+    // ---------- moving items ----------
+
+    IReadOnlyList<(BarItem Item, DockSlot Slot)> Movable => layout.Movable(MenuBar.ItemOf, Words.RightToLeft);
+
+    /// <summary>A place on the bar from where reading starts, or back.</summary>
+    double Along(double x) => Words.RightToLeft ? layout.Width - x : x;
+
+    void BeginDrag(BarItem item)
+    {
+        var all = Movable;
+        owner.ClosePanel();
+        Hover(null);
+        drag = (item, Along(pressedAt) - all.First(m => m.Item == item).Slot.Center, all.Select(m => m.Item).ToList());
+        if (renderer != null) renderer.Slides = true;
+        ShowHint();
+    }
+
+    void DragTo(int x)
+    {
+        if (drag is not { } d) return;
+        var all = Movable;
+        int from = all.ToList().FindIndex(m => m.Item == d.Item);
+        if (from < 0) { EndDrag(false); return; } // it has just gone
+        double half = all[from].Slot.Width / 2, first = all[0].Slot.Center - all[0].Slot.Width / 2, last = all[^1].Slot.Center + all[^1].Slot.Width / 2;
+        held = Math.Clamp(Along(x) - d.Grip, first + half, last - half);
+        int to = DockSlot.Place(all.Select(m => m.Slot).ToList(), from, held);
+        if (to != from && to < d.Order.Count) owner.TryPlace(d.Item, d.Order[to]); // draws the bar, which comes back to Hold
+        Hold();
+        Mark();
+    }
+
+    /// <summary>Keeps the dragged item at the pointer.</summary>
+    void Hold()
+    {
+        if (drag is not { } d || Movable.FirstOrDefault(m => m.Item == d.Item).Slot is not { Width: > 0 } slot) return;
+        double by = Along(held) - Along(slot.Center);
+        foreach (BarCell cell in layout.Cells) if (MenuBar.ItemOf(cell.Key) == d.Item) renderer?.Hold(cell.Key, (float)Math.Round(cell.Box.X + by));
+    }
+
+    Box HeldAt => drag is { } d && Movable.FirstOrDefault(m => m.Item == d.Item).Slot is { Width: > 0 } slot ? new((int)Math.Round(Along(held) - slot.Width / 2), 0, (int)slot.Width, layout.Height) : default;
+
+    void EndDrag(bool keep)
+    {
+        if (drag == null) return;
+        drag = null;
+        pressed = null;
+        ReleaseCapture();
+        owner.EndPlacing(keep);
+        Draw(); // slides from the pointer to its place
+        if (renderer != null) renderer.Slides = false;
+        TrackLeaving();
+    }
+
+    /// <summary>Moves the item the keyboard is on one place.</summary>
+    void Step(int by)
+    {
+        var all = Movable.Select(m => m.Item).ToList();
+        int from = Focused != null && MenuBar.ItemOf(Focused) is { } item ? all.IndexOf(item) : -1, to = from + by;
+        if (from < 0 || to < 0 || to >= all.Count || drag != null) return;
+        owner.TryPlace(all[from], all[to]);
+        owner.EndPlacing(true);
+    }
+
     // ---------- keyboard and screen readers ----------
 
     public string Title => Words.Of("bar.title");
@@ -232,10 +299,12 @@ sealed class BarWindow : IReadable
     {
         if (Focused == null) return false;
         int count = layout.Cells.Count, at = layout.Cells.ToList().FindIndex(c => c.Key == Focused);
+        bool move = GetKeyState(0x11) < 0 && key is 0x25 or 0x27; // Ctrl
         if (key == 9) key = GetKeyState(0x10) < 0 ? 0x25 : 0x27; // Tab, or back with Shift
         else if (Words.RightToLeft && key is 0x25 or 0x27) key = 0x4C - key; // the first button is at the right
         switch (key)
         {
+            case 0x25 or 0x27 when move: Step(key == 0x25 ? -1 : 1); return true;
             case 0x25: Focus(layout.Cells[(at - 1 + count) % count].Key); return true; // Left
             case 0x27: Focus(layout.Cells[(at + 1) % count].Key); return true; // Right
             case 0x24: Focus(layout.Cells[0].Key); return true; // Home
@@ -253,7 +322,13 @@ sealed class BarWindow : IReadable
         GetCursorPos(out POINT now);
         if (Focused != null && (now.X, now.Y) != (keysAt.X, keysAt.Y)) LeaveKeys(true);
         Activatable(true);
-        Hover(layout.At(x, y));
+        if (drag == null && pressed != null && Math.Abs(x - pressedAt) > 6 * Scale && MenuBar.ItemOf(pressed) is { } item && Movable.Any(m => m.Item == item)) BeginDrag(item);
+        if (drag != null) DragTo(x); else Hover(layout.At(x, y));
+        TrackLeaving();
+    }
+
+    void TrackLeaving()
+    {
         var track = new TRACKMOUSEEVENT { Size = Marshal.SizeOf<TRACKMOUSEEVENT>(), Flags = 2, Hwnd = hwnd }; // TME_LEAVE
         TrackMouseEvent(ref track);
     }
@@ -274,10 +349,23 @@ sealed class BarWindow : IReadable
                 if (!dismissed && !MenuBar.OpensQuickSettings(layout.At(over.X, over.Y))) return 3; // MA_NOACTIVATE
                 cameFrom = owner.Active;
                 return 1; // MA_ACTIVATE
-            case WM_LBUTTONDOWN: pressed = layout.At(x, y); return 0;
+            case WM_LBUTTONDOWN:
+                (pressed, pressedAt) = (layout.At(x, y), x);
+                if (pressed != null) SetCapture(hwnd); // keeps the pointer's messages coming if it leaves the bar
+                return 0;
+            case WM_CAPTURECHANGED: pressed = null; EndDrag(false); return 0; // something else took the pointer
             case WM_LBUTTONUP:
+                if (drag != null)
+                {
+                    EndDrag(true);
+                    dismissed = false;
+                    GiveBack();
+                    return 0;
+                }
                 string? was = pressed;
                 pressed = null;
+                ReleaseCapture();
+                TrackLeaving();
                 bool quick = was != null && layout.At(x, y) == was && MenuBar.OpensQuickSettings(was), again = quick && dismissed;
                 dismissed = false;
                 if (!quick || again) GiveBack();
@@ -285,6 +373,7 @@ sealed class BarWindow : IReadable
                 if (was != null && layout.At(x, y) == was) owner.Click(this, was, right: false, twice: false, keys: false);
                 return 0;
             case WM_LBUTTONDBLCLK: if (layout.At(x, y) is { } twice) owner.Click(this, twice, right: false, twice: true, keys: false); return 0;
+            case WM_RBUTTONUP when drag != null: return 0;
             case WM_RBUTTONUP: owner.Click(this, layout.At(x, y), right: true, twice: false, keys: false); return 0;
             case WM_MBUTTONDOWN: middlePressed = layout.At(x, y); return 0;
             case WM_MBUTTONUP:
@@ -338,6 +427,7 @@ sealed class BarWindow : IReadable
     public void Close()
     {
         if (closed) return;
+        EndDrag(false);
         closed = true;
         open.Remove(hwnd);
         AppBar.Remove(hwnd);

@@ -145,7 +145,7 @@ sealed class DockWindow : IDisposable, IReadable
         SetWindowPos(hwnd, 0, work.X, work.Y, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that screen's
         double scale = GetDpiForWindow(hwnd) / 96.0;
         int pins = model.Pins.Count, others = model.Items.Count - pins;
-        geometry = DockGeometry.Fit(work, theme, pins, others, scale, preferences.Position, preferences.AutoHide, Words.RightToLeft);
+        geometry = DockGeometry.Fit(work, theme, pins, others, scale, preferences.Position, preferences.AutoHide, Words.RightToLeft, IsSeparator);
 
         Box at = geometry.OnScreen(work);
         placed = new RECT { Left = at.X, Top = at.Y, Right = at.Right, Bottom = at.Bottom };
@@ -161,11 +161,13 @@ sealed class DockWindow : IDisposable, IReadable
         renderer.Build(geometry, model.Items, geometry.Upright ? at.Y : geometry.Mirrored ? -at.Right : at.X, Animations);
         if (tucked) { renderer.Slide(HiddenBy, false); renderer.Rest(); }
         WatchBin();
-        foreach (string t in missing) { LoadIcon(t, style); LoadDetails(t); }
+        foreach (string t in missing) { if (!PinTarget.IsSeparator(t)) LoadIcon(t, style); LoadDetails(t); }
         FollowPointer();
         if (Focused is { } target) Focus(model.Items.Any(i => i.Target == target) ? target : model.Items.FirstOrDefault()?.Target);
         if (access != null) ScreenReader.ItemsChanged(access);
     }
+
+    bool IsSeparator(int index) => PinTarget.IsSeparator(model.Items[index].Target);
 
     void WatchBin()
     {
@@ -246,7 +248,7 @@ sealed class DockWindow : IDisposable, IReadable
                 if (disposed) return;
                 names[target] = name;
                 UpdateBadges(); // a count can depend on the name
-                if (!dragging && hovered == target && preview?.Target != target) renderer.ShowLabel(target, name, Animations);
+                if (!dragging && hovered == target && preview?.Target != target && !PinTarget.IsSeparator(target)) renderer.ShowLabel(target, name, Animations);
                 if (program == null || !model.SetProgram(target, program)) return;
                 Arrange();
                 RefreshPreview();
@@ -400,8 +402,10 @@ sealed class DockWindow : IDisposable, IReadable
         if (letter <= ' ') return;
         List<string> all = model.Items.Select(i => i.Target).ToList();
         int at = all.IndexOf(Focused ?? "");
-        if (all.Skip(at + 1).Concat(all.Take(at + 1)).FirstOrDefault(t => names.GetValueOrDefault(t, "").StartsWith(letter.ToString(), StringComparison.CurrentCultureIgnoreCase)) is { } next) Focus(next);
+        if (all.Skip(at + 1).Concat(all.Take(at + 1)).FirstOrDefault(t => !PinTarget.IsSeparator(t) && names.GetValueOrDefault(t, "").StartsWith(letter.ToString(), StringComparison.CurrentCultureIgnoreCase)) is { } next) Focus(next);
     }
+
+    public bool IsLine(string target) => PinTarget.IsSeparator(target);
 
     /// <summary>What a screen reader says for an item.</summary>
     public string Describe(string target)
@@ -488,7 +492,7 @@ sealed class DockWindow : IDisposable, IReadable
             hovered = target;
             if (preview != null || (preferences.Previews && IsRunning(target))) SetTimer(hwnd, PreviewTimer, target == null ? 300u : preview == null ? 450u : 150u, 0);
         }
-        if (target != null && target != preview?.Target && names.TryGetValue(target, out string? name)) renderer.ShowLabel(target, name, Animations);
+        if (target != null && target != preview?.Target && !PinTarget.IsSeparator(target) && names.TryGetValue(target, out string? name)) renderer.ShowLabel(target, name, Animations);
         else renderer.HideLabel();
     }
 
@@ -574,7 +578,7 @@ sealed class DockWindow : IDisposable, IReadable
         renderer.MovePointer(at);
         renderer.Drag(pressed!, at);
         if (!model.DragTo(geometry.Layout, at - geometry.BarLeft)) return;
-        geometry = geometry with { Layout = geometry.Layout.Regroup(model.Pins.Count, model.Items.Count - model.Pins.Count) };
+        geometry = geometry with { Layout = geometry.Layout.Regroup(model.Pins.Count, model.Items.Count - model.Pins.Count, IsSeparator) };
         renderer.Reorder(geometry, model.Items, pressed!, Animations);
     }
 
@@ -702,6 +706,7 @@ sealed class DockWindow : IDisposable, IReadable
 
     void Click(DockItem item)
     {
+        if (PinTarget.IsSeparator(item.Target)) return;
         if (PinTarget.IsLauncher(item.Target)) { docks.OpenLauncher(Screen); return; }
         nint front = GetForegroundWindow();
         ClickAction action = DockModel.Click(item, IsIconic(front) ? 0 : front); // Windows can leave a minimized window in front
@@ -734,24 +739,25 @@ sealed class DockWindow : IDisposable, IReadable
 
     /// <summary>An item's menu is only about that item. What is about the whole Dock is in the menu of its empty parts, and in Settings.</summary>
     /// <param name="keys">Opened from the keyboard, so it goes beside the item instead of the pointer.</param>
-    void ShowMenu(string? target, bool keys = false)
+    /// <param name="x">Where the click was, for the menu of the Dock itself.</param>
+    void ShowMenu(string? target, bool keys = false, int x = 0)
     {
-        if (target != null) ShowItemMenu(target, keys); else ShowDockMenu();
+        if (target != null) ShowItemMenu(target, keys); else ShowDockMenu(x);
     }
 
     void ShowItemMenu(string target, bool keys)
     {
         ClosePreview();
         Reveal();
-        bool pinned = model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase);
+        bool pinned = model.Pins.Contains(target, StringComparer.OrdinalIgnoreCase), line = PinTarget.IsSeparator(target);
         IReadOnlyList<nint> windows = model.Items.FirstOrDefault(i => i.Target == target)?.Windows.Order().Take(MaxWindows).ToList() ?? [];
         nint menu = CreatePopupMenu();
         for (int i = 0; i < windows.Count; i++)
             if (PreviewWindow.Title(windows[i]) is { Length: > 0 } title) AppendMenuW(menu, 0, FirstWindow + i, (title.Length > 60 ? title[..60] + "..." : title).Replace("&", "&&"));
         if (windows.Count > 0) AppendMenuW(menu, 0x800, 0, ""); // separator
-        AppendMenuW(menu, 0, 2, Words.Of(pinned ? "menu.unpin" : "menu.pin"));
+        AppendMenuW(menu, 0, 2, Words.Of(line ? "menu.removeSeparator" : pinned ? "menu.unpin" : "menu.pin"));
         if (PinTarget.IsBin(target)) AppendMenuW(menu, binEmpty ? 1u : 0, 15, Words.Of("menu.emptyBin")); // 1: grayed
-        AppendMenuW(menu, 0, 9, Words.Of("menu.chooseIcon"));
+        if (!line) AppendMenuW(menu, 0, 9, Words.Of("menu.chooseIcon"));
         if (preferences.ChosenIcon(target) != null) AppendMenuW(menu, 0, 10, Words.Of("menu.originalIcon"));
         AppendMenuW(menu, 0x800, 0, "");
         AppendMenuW(menu, 0, 11, Words.Of("menu.settings"));
@@ -785,8 +791,9 @@ sealed class DockWindow : IDisposable, IReadable
         return chosen;
     }
 
-    void ShowDockMenu()
+    void ShowDockMenu(int x)
     {
+        int between = geometry.Layout.Drop(x - geometry.BarLeft, model.Pins.Count, _ => false).Insert; // the pins around the click
         ClosePreview();
         Reveal();
         nint menu = CreatePopupMenu();
@@ -796,6 +803,7 @@ sealed class DockWindow : IDisposable, IReadable
         AppendMenuW(addMenu, 0, 14, Words.Of("menu.add.link"));
         if (!model.Pins.Any(PinTarget.IsLauncher)) AppendMenuW(addMenu, 0, 20, Words.Of("menu.add.launcher"));
         if (!model.Pins.Any(PinTarget.IsBin)) AppendMenuW(addMenu, 0, 16, Words.Of("menu.add.bin"));
+        AppendMenuW(addMenu, 0, 25, Words.Of("separator"));
         AppendMenuW(menu, 0x10, addMenu, Words.Of("menu.add")); // 0x10: submenu
         IReadOnlyList<ThemeEntry> themes = preferences.Themes;
         nint themeMenu = CreatePopupMenu(), profileMenu = CreatePopupMenu();
@@ -897,6 +905,12 @@ sealed class DockWindow : IDisposable, IReadable
         if (chosen == 16) Add(() => PinTarget.RecycleBin);
         if (chosen == 24) docks.OpenSettings(SettingsProcess.UpdateArgument);
         if (chosen == 20) Add(() => PinTarget.Launcher);
+        if (chosen == 25)
+        {
+            model.PinAt(between, [PinTarget.NewSeparator(model.Pins)]);
+            Arrange();
+            SavePins();
+        }
         bool packChosen = chosen == 8 || chosen is >= FirstPack and < FirstTheme;
         if (packChosen)
         {
@@ -1068,7 +1082,7 @@ sealed class DockWindow : IDisposable, IReadable
                 case WM_LBUTTONDOWN: Press(x, y); break;
                 case WM_LBUTTONUP: Release(x, y); break;
                 case WM_CAPTURECHANGED: pressed = dragging ? pressed : null; EndDrag(false); break; // something else took the pointer
-                case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y, icon: true)); break;
+                case WM_RBUTTONUP: if (!dragging) ShowMenu(ItemAt(x, y, icon: true), x: x); break;
                 case WM_TIMER when w == RestTimer: Rested(); break;
                 case WM_TIMER when w == HideTimer: TryHide(); break;
                 case WM_TIMER when w == RevealTimer: Reveal(); FindPointer(); break;

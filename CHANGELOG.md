@@ -15,6 +15,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - An app pinned from the Start menu keeps one icon while it runs.
 - Pins follow apps that move to a new folder with each version, such as Discord, Slack and GitHub Desktop.
 - Pin files, folders and web links with **Add to Dock** in the right-click menu.
+- Separators, from **Add to Dock**: thin lines between your pins, as many as you like. Drag them to move them.
 - Recycle Bin, from **Add to Dock**: shows whether it is empty, takes dropped files, and asks before emptying.
 - Drop files on an app to open them with it, or drop apps, files, folders and web links between icons to pin them.
 - A message says why when something on the Dock can't be opened.
@@ -39,7 +40,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Faster start: the published Dock shows in about a third of a second, instead of half a second.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.
 - Menu bar, off by default: a thin bar at the top that other windows keep clear of. It shows the active app with its window commands, tray icons, network, sound, battery, and the date and time.
-- Each menu bar item can be turned off or moved, and the bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
+- Each menu bar item can be turned off in Settings, and those at the right can be dragged into any order, or moved with Ctrl+Left and Ctrl+Right. The bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
 - Keyboard language in the menu bar: shows the one in use, and a click changes it. It appears when you have more than one.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.
 - Sound and brightness in the menu bar, each with OpalShell's own slider. The wheel over the icon works too, and each screen has its own brightness.

@@ -17,11 +17,12 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
     public bool Upright => Position != DockPosition.Bottom;
 
     /// <param name="reachEdge">Make the window reach the edge of the screen, so the dock can slide out of sight there.</param>
-    public static DockGeometry Create(Theme t, int pinned, int unpinned, double scale, DockPosition position = DockPosition.Bottom, bool reachEdge = false, bool mirrored = false)
+    /// <param name="isLine">Whether the item at an index is a separator among the pins.</param>
+    public static DockGeometry Create(Theme t, int pinned, int unpinned, double scale, DockPosition position = DockPosition.Bottom, bool reachEdge = false, bool mirrored = false, Func<int, bool>? isLine = null)
     {
         // Whole pixels, so that every icon rests on them and stays sharp at 125% and 150% too.
         double icon = Math.Round(t.IconSize * scale), spacing = Math.Round(t.Spacing * scale), padding = Math.Round(t.Padding * scale);
-        var layout = new DockLayout(pinned, unpinned, icon, spacing, padding);
+        var layout = new DockLayout(pinned, unpinned, icon, spacing, padding, isLine: isLine);
         var mag = new Magnifier(t.Magnification - 1, t.MagnificationRange * (icon + spacing));
         double rim = Math.Ceiling(2 * scale), dots = 5 * scale;
         double labelHeight = Math.Round(26 * scale), labelMax = Math.Round(220 * scale);
@@ -38,14 +39,14 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
 
     /// <summary>As large as the scale asks for, or smaller if there are too many items for the screen.</summary>
     /// <param name="work">The part of the screen that isn't taken by the taskbar.</param>
-    public static DockGeometry Fit(Box work, Theme t, int pinned, int unpinned, double scale, DockPosition position, bool reachEdge, bool mirrored)
+    public static DockGeometry Fit(Box work, Theme t, int pinned, int unpinned, double scale, DockPosition position, bool reachEdge, bool mirrored, Func<int, bool>? isLine = null)
     {
-        DockGeometry g = Create(t, pinned, unpinned, scale, position, reachEdge, mirrored);
+        DockGeometry g = Create(t, pinned, unpinned, scale, position, reachEdge, mirrored, isLine);
         double room = g.Upright ? work.Height : work.Width, least = scale / 20;
         while (g.Width > room && scale > least) // more than once if rounding makes it too wide again
         {
             scale *= room / g.Width * 0.99;
-            g = Create(t, pinned, unpinned, scale, position, reachEdge, mirrored);
+            g = Create(t, pinned, unpinned, scale, position, reachEdge, mirrored, isLine);
         }
         return g;
     }
