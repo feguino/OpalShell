@@ -72,6 +72,14 @@ sealed class MenuBar : IDisposable
 
     bool IsOn(BarItem item) => preferences.BarItems.Any(i => i.Item == item && i.On);
 
+    public HideWhen Hides => preferences.BarHide;
+    public (int Show, int Hide) Delays => (preferences.ShowDelay, preferences.HideDelay);
+    /// <summary>The timer is over, and the user has to be able to see why there is a sound.</summary>
+    public bool Rings => timer?.IsOver == true;
+
+    /// <summary>Takes in where the windows are now.</summary>
+    public void SeeWindows(List<Box> windows) { foreach (BarWindow bar in bars) bar.SeeWindows(windows); }
+
     /// <summary>Follows the settings, the theme and the screens.</summary>
     public void Follow()
     {
@@ -89,6 +97,7 @@ sealed class MenuBar : IDisposable
             if (bar == null) bars.Add(bar = new BarWindow(this, screen));
             bar.Place(screen, docks.Theme, preferences.Font.Id);
         }
+        docks.LookSoon(); // a new bar doesn't know yet what is over it
         var needed = new IconStyle((int)Math.Ceiling(18 * bars.Max(b => b.Scale)), preferences.IconPack, docks.Theme.IsDark, preferences.IconEdition);
         if (needed != style)
         {
@@ -361,7 +370,7 @@ sealed class MenuBar : IDisposable
 
     void OpenTimer(BarWindow bar, bool keys)
     {
-        timer ??= new BarTimer(() => { (panel as TimerPanel)?.Update(); DrawSoon(); }, () => { foreach (BarWindow b in bars) b.Say(Words.Of("bar.timer.over")); });
+        timer ??= new BarTimer(() => { (panel as TimerPanel)?.Update(); DrawSoon(); }, () => { foreach (BarWindow b in bars) { b.Reappear(); b.Say(Words.Of("bar.timer.over")); } });
         ClosePanel();
         timer.Quiet();
         Box at = bar.OnScreen(TimerKey);

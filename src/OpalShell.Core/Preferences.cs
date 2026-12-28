@@ -51,6 +51,9 @@ public sealed class Preferences
     public bool LookForUpdates { get; private set; }
     /// <summary>For Screen.Pick.</summary>
     public string BarScreen { get; private set; } = "";
+    public HideWhen BarHide { get; private set; }
+    /// <summary>The dock or the menu bar depends on where the windows are. Otherwise nobody has to follow them.</summary>
+    public bool HidesForWindows => Hide == HideWhen.Overlapped || MenuBar && BarHide == HideWhen.Overlapped;
     /// <summary>Every item, from left to right.</summary>
     public IReadOnlyList<(BarItem Item, bool On)> BarItems { get; private set; } = [];
     /// <summary>For BarClock.Text.</summary>
@@ -117,6 +120,7 @@ public sealed class Preferences
             if (!Core.Shortcut.TryParse(text, out Shortcut? shortcut) && text != "") log($"settings: {text} can't be used as a shortcut");
             return shortcut;
         }
+        BarHide = Enum.TryParse(settings.BarHide, true, out HideWhen when) && Enum.IsDefined(when) ? when : HideWhen.Never;
         Position = Enum.TryParse(settings.Position, true, out DockPosition position) && Enum.IsDefined(position) ? position : DockPosition.Bottom;
         foreach (var (app, name) in settings.Icons)
             if (Path.GetFileName(name) is { Length: > 0 } inside) chosenIcons[Environment.ExpandEnvironmentVariables(app)] = inside; // never outside the folder
@@ -294,6 +298,12 @@ public sealed class Preferences
     {
         BarScreen = choice;
         Save(s => s with { BarScreen = choice });
+    }
+
+    public void SetBarHide(HideWhen when)
+    {
+        BarHide = when;
+        Save(s => s with { BarHide = when.ToString().ToLowerInvariant() });
     }
 
     public void SetBarItems(IReadOnlyList<(BarItem Item, bool On)> items)

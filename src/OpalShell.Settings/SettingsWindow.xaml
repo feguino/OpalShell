@@ -463,6 +463,15 @@
                                         <Label x:Name="BarScreenLabel" Content="{local:Word settings.bar.screen}" Target="{Binding ElementName=BarScreenBox}" />
                                     </DockPanel>
                                 </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                                    <StackPanel>
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <ComboBox x:Name="BarHideBox" DockPanel.Dock="Right" MinWidth="180" AutomationProperties.LabeledBy="{Binding ElementName=BarHideLabel}" AutomationProperties.HelpText="{Binding ElementName=BarHideNote, Path=Text}" SelectionChanged="BarHideChosen" />
+                                            <Label x:Name="BarHideLabel" Content="{local:Word settings.hide}" Target="{Binding ElementName=BarHideBox}" />
+                                        </DockPanel>
+                                        <TextBlock x:Name="BarHideNote" Style="{StaticResource Note}" Margin="14,-2,14,10" Text="{local:Word settings.bar.hide.note}" />
+                                    </StackPanel>
+                                </Border>
                                 <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.bar.items}" />
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel x:Name="BarItemList" />

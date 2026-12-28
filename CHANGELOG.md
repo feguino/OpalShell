@@ -41,6 +41,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Folders in the launcher: drag one app onto another, or right-click it and choose **Add to folder**.
 - Menu bar, off by default: a thin bar at the top that other windows keep clear of. It shows the active app with its window commands, tray icons, network, sound, battery, and the date and time.
 - Each menu bar item can be turned off in Settings, and those at the right can be dragged into any order, or moved with Ctrl+Left and Ctrl+Right. The bar can be on one screen or on all of them. Ctrl+Alt+B goes to it from the keyboard.
+- The menu bar can hide too: always, or only while a window overlaps it. Windows then use its space, and it returns when the pointer rests at the top of the screen.
 - Keyboard language in the menu bar: shows the one in use, and a click changes it. It appears when you have more than one.
 - Date format: the date and time in the menu bar as your region writes them, in a ready-made format, or in your own, such as `ddd D MMM, yy | hh:mm A`.
 - First day of the week in the calendar: the same as Windows, Sunday, Monday or Saturday.

@@ -51,7 +51,7 @@ New to OpalShell? Start with the [user guide](docs/USER-GUIDE.md): installing, e
 
 ## The menu bar
 
-Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in Settings. It takes a thin strip at the top of the screen, which other windows keep clear of, and hides while a full-screen app is open.
+Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in Settings. It takes a thin strip at the top of the screen, which other windows keep clear of, and hides while a full-screen app is open. With **Hide automatically** in Settings it also slides away while you are not using it, always or only when a window overlaps it, and windows can use its space.
 
 - **Active app:** click its name to maximize, minimize or close its window, or move it to the next screen
 - **Status island:** in the middle, a moving wave and the title of what is playing in a music app or a browser. Click it for the position, the volume and the player's buttons, with shuffle and repeat if the player has them. Turn the wheel on it for another track, or middle-click to pause. It can show the lyrics line by line, which is off until you turn it on. It shows only while a player is open. A timer has its place there too: set it from the calendar, and see the time left in the bar. New notifications show there for a few seconds, and so do devices that connect or disconnect, the charger, a low battery and a change of sound output. While an app uses the microphone or camera, the island shows which one

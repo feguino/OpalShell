@@ -83,6 +83,8 @@ At the bottom are your account, OpalShell's settings, your user folder, and the 
 
 The menu bar is a thin strip at the top of the screen. It is off at first. Turn it on in **Settings... > Menu bar**.
 
+To leave its space to your windows, set **Hide automatically** on the same page to **When a window overlaps** or **Always**. Rest the pointer at the very top of the screen to bring the bar back. It waits as long as the Dock does: see [the delays](#make-it-yours).
+
 ![The right end of the menu bar, with the calendar open](images/menu-bar.png)
 
 | Item | What it does |

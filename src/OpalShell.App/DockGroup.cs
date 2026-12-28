@@ -13,7 +13,7 @@ sealed class DockGroup : IDisposable
     readonly AppIcons icons;
     readonly List<DockWindow> docks = [];
     readonly WindowWatcher watcher = new();
-    MoveWatch? moves; // only while the docks hide for windows
+    MoveWatch? moves; // only while the docks or the menu bar hide for windows
     readonly DispatcherQueueTimer look; // keeps a window that is being moved from being looked at all the time
     readonly TaskbarHider taskbar;
     readonly DispatcherQueueTimer soon; // waits until the windows have stopped changing
@@ -111,18 +111,18 @@ sealed class DockGroup : IDisposable
         else FollowMenuBar();
     }
 
-    // ---------- windows over the docks ----------
+    // ---------- windows over the docks and the menu bar ----------
 
     /// <summary>Follows the setting. Call it after a change.</summary>
     public void FollowMoves()
     {
-        if (preferences.Hide == HideWhen.Overlapped) { moves ??= new MoveWatch(LookSoon); LookSoon(); return; }
+        if (preferences.HidesForWindows) { moves ??= new MoveWatch(LookSoon); LookSoon(); return; }
         moves?.Dispose();
         moves = null;
         look.Stop();
     }
 
-    /// <summary>A window may have come over a dock, or left it. However often this is called, the windows are looked at five times a second at most.</summary>
+    /// <summary>A window may have come over a dock or the menu bar, or left it. However often this is called, the windows are looked at five times a second at most.</summary>
     public void LookSoon()
     {
         if (moves != null && !disposed && !look.IsRunning) look.Start();
@@ -133,6 +133,7 @@ sealed class DockGroup : IDisposable
         if (disposed || moves == null) return;
         List<Box> windows = AppWindows.Places();
         ForEach(d => d.SeeWindows(windows));
+        menuBar?.SeeWindows(windows);
     }
 
     // ---------- menu bar ----------
@@ -142,6 +143,7 @@ sealed class DockGroup : IDisposable
     {
         if (disposed) return;
         bool had = menuBar != null;
+        Log.Guard(FollowMoves);
         if (preferences.MenuBar) Log.Guard(() => (menuBar ??= new MenuBar(this, preferences, icons)).Follow());
         else
         {

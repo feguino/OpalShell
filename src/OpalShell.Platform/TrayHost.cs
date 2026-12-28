@@ -37,6 +37,7 @@ public sealed class TrayHost : IDisposable
     nint hwnd, taskbar;
     volatile bool disposed;
     bool dirty, asked;
+    static volatile nint current; // the window, while there is one
 
     /// <param name="size">Of the pictures, in pixels.</param>
     /// <param name="changed">Told all the icons, on this object's own thread.</param>
@@ -58,12 +59,14 @@ public sealed class TrayHost : IDisposable
             hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, Taskbar.ClassName, "", WS_POPUP, at.Left, at.Top, at.Right - at.Left, at.Bottom - at.Top, 0, 0, instance, 0); // never shown
             if (hwnd == 0) throw new Win32Exception();
             if (disposed) { DestroyWindow(hwnd); return; }
+            current = hwnd;
             GoFirst();
             WatchChoices();
             while (GetMessageW(out MSG message, 0, 0, 0) > 0) DispatchMessageW(message);
         }
         finally
         {
+            current = 0;
             waiting?.Unregister(null);
             choices?.Dispose();
             choicesChanged.Dispose();
@@ -87,6 +90,23 @@ public sealed class TrayHost : IDisposable
         if (asked || FindWindowW(Taskbar.ClassName, null) != hwnd) return;
         asked = true;
         SendNotifyMessageW(0xFFFF, RegisterWindowMessageW("TaskbarCreated"), 0, 0); // asks every program to add its icons again
+    }
+
+    /// <summary>
+    /// Lets this program speak to the real taskbar itself, until the result is disposed. To reserve space on the screen, Windows
+    /// shares a piece of memory with the first taskbar it finds. Handed on from here, Explorer can't read that.
+    /// </summary>
+    public static IDisposable StepAside()
+    {
+        nint window = current;
+        if (window == 0 || FindWindowW(Taskbar.ClassName, null) != window) return new Aside(0);
+        SetWindowPos(window, 1, 0, 0, 0, 0, SWP_NOACTIVATE | 3); // HWND_BOTTOM
+        return new Aside(window);
+    }
+
+    sealed class Aside(nint window) : IDisposable
+    {
+        public void Dispose() { if (window != 0) SetWindowPos(window, -1, 0, 0, 0, 0, SWP_NOACTIVATE | 3); }
     }
 
     nint Handle(nint h, uint message, nint w, nint l)

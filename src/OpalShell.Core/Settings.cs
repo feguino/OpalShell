@@ -79,6 +79,8 @@ public sealed record Settings
     public bool MenuBar { get; set; }
     /// <summary>"main", "all" or the ID of one screen.</summary>
     public string BarScreen { get; set; } = "main";
+    /// <summary>When it slides away: "never", "overlapped" or "always". It has the dock's delays.</summary>
+    public string BarHide { get; set; } = "never";
     /// <summary>What the menu bar shows, from left to right. Read it with BarItems.From.</summary>
     public IReadOnlyList<BarChoice?>? BarItems { get; init; }
     /// <summary>For BarClock.Text, such as "ddd D MMM  HH:mm". Empty for the way the region writes it.</summary>

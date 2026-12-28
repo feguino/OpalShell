@@ -327,9 +327,9 @@ public sealed partial class SettingsWindow : Window
             ShortcutNote.Text = Words.Of("settings.shortcut.note");
             LauncherBox.Text = preferences.LauncherShortcut?.Text ?? Words.Of("off");
             LauncherNote.Text = Words.Of("settings.launcher.note");
-            HideBox.ItemsSource = new[] { Words.Of("hide.never"), Words.Of("hide.overlapped"), Words.Of("hide.always") };
+            HideBox.ItemsSource = WaysToHide;
             HideBox.SelectedIndex = (int)preferences.Hide; // listed in the same order
-            DelaySliders.IsEnabled = preferences.Hide != HideWhen.Never;
+            DelaySliders.IsEnabled = preferences.Hide != HideWhen.Never || preferences.MenuBar && preferences.BarHide != HideWhen.Never;
             TaskbarBox.IsChecked = preferences.HideTaskbar;
             PreviewsBox.IsChecked = preferences.Previews;
             BadgesBox.IsChecked = preferences.Badges;
@@ -455,8 +455,12 @@ public sealed partial class SettingsWindow : Window
         catch (Exception ex) { log($"settings window: {ex.Message}"); } // the list stays as it is
     }
 
+    static string[] WaysToHide => [Words.Of("hide.never"), Words.Of("hide.overlapped"), Words.Of("hide.always")];
+
     void ShowBar()
     {
+        BarHideBox.ItemsSource = WaysToHide;
+        BarHideBox.SelectedIndex = (int)preferences.BarHide; // listed in the same order
         BarBox.IsChecked = preferences.MenuBar;
         BarOptions.IsEnabled = preferences.MenuBar;
         ShowScreens(BarScreenBox, BarScreenRow, preferences.BarScreen);
@@ -588,6 +592,12 @@ public sealed partial class SettingsWindow : Window
     void BarScreenChosen(object sender, SelectionChangedEventArgs e)
     {
         if (BarScreenBox.SelectedItem is ScreenEntry screen) Change(() => preferences.SetBarScreen(screen.Id));
+    }
+
+    void BarHideChosen(object sender, SelectionChangedEventArgs e)
+    {
+        var when = (HideWhen)BarHideBox.SelectedIndex;
+        if (Enum.IsDefined(when)) Change(() => preferences.SetBarHide(when));
     }
 
     void BarChanged(object sender, RoutedEventArgs e) => Set(BarBox, preferences.SetMenuBar);

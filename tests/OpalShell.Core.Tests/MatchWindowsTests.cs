@@ -104,6 +104,26 @@ public sealed class MatchWindowsTests : IDisposable
     }
 
     [Fact]
+    public void Windows_are_followed_only_while_something_hides_for_them()
+    {
+        Preferences p = Open();
+        Assert.Equal((HideWhen.Never, false), (p.BarHide, p.HidesForWindows));
+        p.SetBarHide(HideWhen.Overlapped);
+        Assert.Equal((HideWhen.Overlapped, false), (Open().BarHide, p.HidesForWindows)); // there is no menu bar
+        p.SetMenuBar(true);
+        Assert.True(p.HidesForWindows);
+        p.SetBarHide(HideWhen.Always);
+        Assert.False(p.HidesForWindows);
+        p.SetHide(HideWhen.Overlapped);
+        Assert.True(p.HidesForWindows);
+        foreach (string odd in new[] { "\"sometimes\"", "\"7\"", "null" })
+        {
+            File.WriteAllText(Path.Combine(dir, "settings.json"), $"{{ \"barHide\": {odd} }}");
+            Assert.Equal(HideWhen.Never, Open().BarHide);
+        }
+    }
+
+    [Fact]
     public void Own_sizes_stay_when_the_theme_changes()
     {
         Preferences p = Open();

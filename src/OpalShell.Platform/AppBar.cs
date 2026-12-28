@@ -27,21 +27,44 @@ public static class AppBar
         SHAppBarMessage(1, ref data); // ABM_REMOVE
     }
 
+    /// <summary>Where a bar at the top goes that reserves nothing: below any that does.</summary>
+    public static Box FindTop(nint hwnd, Box screen, int height)
+    {
+        using var direct = TrayHost.StepAside();
+        var data = AtTop(hwnd, screen, height);
+        return new(data.Rect.Left, data.Rect.Top, data.Rect.Right - data.Rect.Left, height);
+    }
+
     /// <summary>Reserves a strip at the top, below any bar that is there already.</summary>
     /// <param name="now">What it has reserved so far. Windows isn't asked again for the same, as it tells every window each time.</param>
     /// <returns>Where the bar goes.</returns>
     public static Box ReserveTop(nint hwnd, Box screen, int height, Box now)
+    {
+        using var direct = TrayHost.StepAside();
+        var data = AtTop(hwnd, screen, height);
+        if (Place() == now) return now;
+        SHAppBarMessage(3, ref data); // ABM_SETPOS
+        return Place();
+
+        Box Place() => new(data.Rect.Left, data.Rect.Top, data.Rect.Right - data.Rect.Left, height);
+    }
+
+    /// <summary>Gives the space back. The window still hears of full-screen apps.</summary>
+    public static void ReserveNothing(nint hwnd, Box screen)
+    {
+        using var direct = TrayHost.StepAside();
+        var data = AtTop(hwnd, screen, 0);
+        SHAppBarMessage(3, ref data); // ABM_SETPOS
+    }
+
+    static APPBARDATA AtTop(nint hwnd, Box screen, int height)
     {
         var data = New(hwnd);
         data.Edge = 1; // ABE_TOP
         data.Rect = new RECT { Left = screen.X, Top = screen.Y, Right = screen.Right, Bottom = screen.Y + height };
         SHAppBarMessage(2, ref data); // ABM_QUERYPOS
         data.Rect.Bottom = data.Rect.Top + height;
-        if (Place() == now) return now;
-        SHAppBarMessage(3, ref data); // ABM_SETPOS
-        return Place();
-
-        Box Place() => new(data.Rect.Left, data.Rect.Top, data.Rect.Right - data.Rect.Left, height);
+        return data;
     }
 
     static APPBARDATA New(nint hwnd) => new() { Size = Marshal.SizeOf<APPBARDATA>(), Hwnd = hwnd };

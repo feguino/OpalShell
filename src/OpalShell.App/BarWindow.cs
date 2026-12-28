@@ -12,7 +12,7 @@ sealed class BarWindow : IReadable
 {
     const string ClassName = "OpalShell.MenuBar";
     const uint WM_APPBAR = WM_APP + 1, WM_TIMECHANGE = 0x1E, WM_RBUTTONDOWN = 0x204, WM_LBUTTONDBLCLK = 0x203, WM_MOUSEACTIVATE = 0x21;
-    const nint CoverTimer = 1;
+    const nint CoverTimer = 1, HideTimer = 2, RevealTimer = 3, RestTimer = 4;
     static readonly WndProc proc = Route; // one for all bars
     static readonly Dictionary<nint, BarWindow> open = [];
     static readonly uint taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
@@ -27,7 +27,10 @@ sealed class BarWindow : IReadable
     BarButton? app;
     IReadOnlyList<BarButton> middle = []; // the status island
     IReadOnlyList<BarButton> right = [];
-    Box place; // reserved on the screen
+    Box place; // on the screen
+    bool reserved; // other windows keep clear of it
+    HideWhen hides;
+    bool tucked, approaching, overlapped, inside; // hidden at the edge; the pointer is at the edge; a window is over its place; the pointer is on the bar
     (Theme? Theme, string Font, Box Place, double Scale, bool Mirrored) drawnFor;
     string? hovered, pressed, middlePressed, lit; // under the pointer; the left button went down on it; the middle one did; open
     int pressedAt;
@@ -64,7 +67,7 @@ sealed class BarWindow : IReadable
         fullScreen = new(hwnd, CoverTimer, () => Screen.Area);
         fullScreen.Changed += on =>
         {
-            if (on) owner.ClosePanel();
+            if (on) { owner.ClosePanel(); inside = false; }
             ShowWindow(hwnd, on ? SW_HIDE : SW_SHOWNOACTIVATE);
         };
         AppBar.Register(hwnd, WM_APPBAR);
@@ -77,17 +80,24 @@ sealed class BarWindow : IReadable
         if (screen.Id != Screen.Id) SetWindowPos(hwnd, 0, screen.Area.X, screen.Area.Y, 1, 1, SWP_NOACTIVATE | 0x4); // there first, so the scale is that screen's
         Screen = screen;
         double scale = Scale;
-        place = AppBar.ReserveTop(hwnd, screen.Area, (int)Math.Round(BarLayout.BarHeight * scale), place);
+        int height = (int)Math.Round(BarLayout.BarHeight * scale);
+        bool reserve = owner.Hides == HideWhen.Never, changed = hides != owner.Hides;
+        hides = owner.Hides;
+        if (reserved && !reserve) AppBar.ReserveNothing(hwnd, screen.Area);
+        place = reserve ? AppBar.ReserveTop(hwnd, screen.Area, height, reserved ? place : default) : AppBar.FindTop(hwnd, screen.Area, height);
+        reserved = reserve;
         SetWindowPos(hwnd, -1, place.X, place.Y, place.Width, place.Height, SWP_NOACTIVATE);
         var wanted = (theme, font, place, scale, Words.RightToLeft);
-        if (drawnFor == wanted) return;
+        if (drawnFor == wanted) { if (changed) Reappear(); return; }
         bool first = renderer == null, colourOnly = drawnFor.Theme is { } old && (old with { Tint = theme.Tint, BarTint = theme.BarTint, Blur = theme.Blur, Vertical = theme.Vertical, Surface = theme.Surface }, font, place, scale, Words.RightToLeft) == wanted;
         drawnFor = wanted;
-        if (colourOnly) { renderer!.SetBackground(theme); return; } // follows a slider without flickering
+        if (colourOnly) { renderer!.SetBackground(theme); Reappear(); return; } // follows a slider without flickering
         renderer?.Dispose();
         renderer = new BarRenderer(hwnd, theme, place.Width, place.Height, scale);
+        if (tucked) { renderer.Slide(true, false); renderer.Rest(); }
         Draw();
         if (first) ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        Reappear();
     }
 
     public void Show(BarButton? app, IReadOnlyList<BarButton> middle, IReadOnlyList<BarButton> right)
@@ -118,6 +128,92 @@ sealed class BarWindow : IReadable
         lit = key;
         Mark();
         ShowHint();
+        if (key != null) Reveal(); else HideSoon();
+    }
+
+    // ---------- hiding ----------
+
+    bool MayHide => hides == HideWhen.Always || hides == HideWhen.Overlapped && overlapped;
+
+    /// <summary>Takes in where the windows are now.</summary>
+    public void SeeWindows(List<Box> windows)
+    {
+        bool now = windows.Any(place.Overlaps);
+        if (closed || now == overlapped) return;
+        overlapped = now;
+        if (hides != HideWhen.Overlapped) return;
+        if (now) HideSoon(); else Reveal();
+    }
+
+    /// <summary>Shows the bar for a moment at least, because it has changed or has something to say.</summary>
+    public void Reappear()
+    {
+        if (closed) return;
+        Reveal();
+        HideSoon();
+    }
+
+    void HideSoon()
+    {
+        if (MayHide && !tucked && !closed) SetTimer(hwnd, HideTimer, (uint)owner.Delays.Hide, 0);
+    }
+
+    /// <summary>Hides the bar if it is not in use. While something is open or being dragged, the timer asks again.</summary>
+    void TryHide()
+    {
+        GetCursorPos(out POINT at);
+        if (!MayHide || tucked || inside && place.Contains(at.X, at.Y)) { KillTimer(hwnd, HideTimer); return; } // the pointer starts it again when it leaves
+        if (inMenu || drag != null || pressed != null || lit != null || Focused != null || owner.Rings) { SetTimer(hwnd, HideTimer, (uint)Math.Max(owner.Delays.Hide, 250), 0); return; } // a short delay would ask all the time
+        KillTimer(hwnd, HideTimer);
+        tucked = true;
+        inside = false;
+        Activatable(false);
+        Hover(null);
+        renderer?.Slide(true, DockWindow.Animations);
+        SetTimer(hwnd, RestTimer, DockRenderer.SlideMs + 30, 0);
+    }
+
+    /// <summary>The bar has finished sliding away. Only a strip at the edge still feels the pointer.</summary>
+    void Rested()
+    {
+        KillTimer(hwnd, RestTimer);
+        if (!tucked) return;
+        renderer?.Rest();
+        SetWindowRgn(hwnd, CreateRectRgn(0, 0, place.Width, Math.Max(2, (int)(2 * Scale))), false); // Windows owns the region from here
+    }
+
+    /// <summary>The pointer is at the edge. It has to stay a moment, so passing by does nothing.</summary>
+    void Approach()
+    {
+        if (approaching) return;
+        approaching = true;
+        TrackLeaving();
+        SetTimer(hwnd, RevealTimer, (uint)owner.Delays.Show, 0);
+    }
+
+    void StopApproaching()
+    {
+        KillTimer(hwnd, RevealTimer);
+        approaching = false;
+    }
+
+    void Reveal()
+    {
+        StopApproaching();
+        if (!tucked) return;
+        tucked = false;
+        KillTimer(hwnd, RestTimer);
+        SetWindowRgn(hwnd, 0, false);
+        renderer?.Slide(false, DockWindow.Animations);
+        HideSoon();
+    }
+
+    /// <summary>Shows the bar to the pointer that waited for it.</summary>
+    void RevealToPointer()
+    {
+        Reveal();
+        GetCursorPos(out POINT at);
+        if (place.Contains(at.X, at.Y)) PointerMoved(at.X - place.X, at.Y - place.Y);
     }
 
     void Mark() => renderer?.Mark(drag != null ? [HeldAt] : new[] { hovered, lit }.OfType<string>().Distinct().Select(layout.Find).OfType<Box>(), Focused == null ? null : layout.Find(Focused));
@@ -269,6 +365,7 @@ sealed class BarWindow : IReadable
     public void UseKeys(string? target = null)
     {
         if (closed || !IsWindowVisible(hwnd) || layout.Cells.Count == 0) return;
+        Reveal();
         cameFrom = Before;
         SetForegroundWindow(hwnd);
         Focus(target ?? layout.Cells[0].Key);
@@ -279,6 +376,7 @@ sealed class BarWindow : IReadable
         if (Focused == null) return;
         Focused = null;
         Mark();
+        HideSoon();
         if (back && cameFrom != 0) SetForegroundWindow(cameFrom);
     }
 
@@ -292,7 +390,7 @@ sealed class BarWindow : IReadable
         if (moved && access != null) ScreenReader.Focused(access, key);
     }
 
-    public void OpenSoon(string target) => DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (!closed) owner.Click(this, target, right: false, twice: false, keys: true); }));
+    public void OpenSoon(string target) => DispatcherQueue.GetForCurrentThread().TryEnqueue(() => Log.Guard(() => { if (closed) return; Reappear(); owner.Click(this, target, right: false, twice: false, keys: true); }));
 
     /// <returns>False if the key means nothing here.</returns>
     bool KeyPressed(int key)
@@ -319,6 +417,8 @@ sealed class BarWindow : IReadable
 
     void PointerMoved(int x, int y)
     {
+        if (tucked) { Approach(); return; }
+        inside = true;
         GetCursorPos(out POINT now);
         if (Focused != null && (now.X, now.Y) != (keysAt.X, keysAt.Y)) LeaveKeys(true);
         Activatable(true);
@@ -338,8 +438,10 @@ sealed class BarWindow : IReadable
         int x = (short)(l & 0xFFFF), y = (short)((l >> 16) & 0xFFFF);
         switch (message)
         {
+            case WM_MOUSEACTIVATE when tucked: return 4; // MA_NOACTIVATEANDEAT: nothing is there to click on
+            case WM_LBUTTONDOWN or WM_LBUTTONUP or WM_LBUTTONDBLCLK or WM_RBUTTONUP or WM_MBUTTONDOWN or WM_MBUTTONUP or WM_MOUSEWHEEL when tucked: return 0;
             case WM_MOUSEMOVE: PointerMoved(x, y); return 0;
-            case WM_MOUSELEAVE: Activatable(false); Hover(null); return 0;
+            case WM_MOUSELEAVE: inside = false; StopApproaching(); Activatable(false); Hover(null); HideSoon(); return 0;
             case WM_MOUSEACTIVATE:
                 // The bar leaves the keyboard where it is, except for quick settings: only the window in use may give it the
                 // keyboard, and it closes by losing that.
@@ -396,6 +498,9 @@ sealed class BarWindow : IReadable
             case WM_APPBAR when w == AppBar.PlaceChanged: owner.PlaceSoon(); return 0;
             case WM_APPBAR when w == AppBar.FullScreen: fullScreen.Follow(l != 0); return 0;
             case WM_TIMER when w == CoverTimer: fullScreen.Check(); return 0;
+            case WM_TIMER when w == HideTimer: TryHide(); return 0;
+            case WM_TIMER when w == RevealTimer: RevealToPointer(); return 0;
+            case WM_TIMER when w == RestTimer: Rested(); return 0;
             case WM_TIMECHANGE: owner.TimeChanged(); return 0;
             case WM_SETTINGCHANGE when l != 0 && Marshal.PtrToStringUni(l) == "intl": owner.RegionChanged(); return 0;
             case WM_DISPLAYCHANGE or WM_DPICHANGED: owner.PlaceSoon(); return 0;
@@ -409,7 +514,7 @@ sealed class BarWindow : IReadable
                 if (message == taskbarCreated) // Explorer restarted, and knows nothing of the reserved space
                 {
                     AppBar.Register(hwnd, WM_APPBAR);
-                    place = default;
+                    (place, reserved) = (default, false);
                     owner.PlaceSoon();
                 }
                 return DefWindowProcW(hwnd, message, w, l);

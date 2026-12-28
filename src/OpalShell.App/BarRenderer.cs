@@ -66,6 +66,22 @@ sealed class BarRenderer : IDisposable
         compositor.Backdrop(background, compositor.Gradient(look.Bar, look.BarTint != null || look.Vertical), look.Blur);
     }
 
+    /// <summary>Moves the bar up out of its window, or back.</summary>
+    public void Slide(bool away, bool animate)
+    {
+        float to = away ? -root.Size.Y : 0;
+        root.IsVisible = true;
+        root.StopAnimation("Offset.Y");
+        if (!animate) { root.Offset = new(0, to, 0); return; }
+        using var a = compositor.CreateScalarKeyFrameAnimation();
+        a.InsertKeyFrame(1, to, compositor.Ease());
+        a.Duration = TimeSpan.FromMilliseconds(DockRenderer.SlideMs);
+        root.StartAnimation("Offset.Y", a);
+    }
+
+    /// <summary>Stops drawing until the next Slide.</summary>
+    public void Rest() => root.IsVisible = false;
+
     int Px(double value) => (int)Math.Round(value * scale);
 
     /// <summary>Shows these buttons.</summary>
