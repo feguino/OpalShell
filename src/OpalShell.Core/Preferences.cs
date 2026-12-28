@@ -36,7 +36,7 @@ public sealed class Preferences
     public bool Genie { get; private set; }
     public bool GenieKeys { get; private set; }
     public bool HideTaskbar { get; private set; }
-    public bool AutoHide { get; private set; }
+    public HideWhen Hide { get; private set; }
     /// <summary>In milliseconds.</summary>
     public int ShowDelay { get; private set; }
     public int HideDelay { get; private set; }
@@ -102,7 +102,7 @@ public sealed class Preferences
         Settings settings = Settings.Load(file, log);
         chosenIcons.Clear();
         Remember(settings.Pins);
-        (Previews, Badges, AutoHide, HideTaskbar, IconPack) = (settings.Previews, settings.Badges, settings.AutoHide, settings.HideTaskbar, settings.IconPack);
+        (Previews, Badges, Hide, HideTaskbar, IconPack) = (settings.Previews, settings.Badges, !settings.AutoHide ? HideWhen.Never : settings.HideOverlapped ? HideWhen.Overlapped : HideWhen.Always, settings.HideTaskbar, settings.IconPack);
         (Language, Screen, Font) = (settings.Language, settings.Screen, AppFont.Find(settings.Font));
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
@@ -383,10 +383,10 @@ public sealed class Preferences
         Save(s => s with { Badges = on });
     }
 
-    public void SetAutoHide(bool on)
+    public void SetHide(HideWhen when)
     {
-        AutoHide = on;
-        Save(s => s with { AutoHide = on });
+        Hide = when;
+        Save(s => s with { AutoHide = when != HideWhen.Never, HideOverlapped = when == HideWhen.Overlapped });
     }
 
     static int Limited(int delay) => Math.Clamp(delay, 0, Settings.LongestDelay);

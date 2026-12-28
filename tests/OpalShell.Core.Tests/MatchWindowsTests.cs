@@ -89,6 +89,21 @@ public sealed class MatchWindowsTests : IDisposable
     }
 
     [Fact]
+    public void Ways_to_hide_are_kept_and_old_files_keep_their_meaning()
+    {
+        Assert.Equal(HideWhen.Never, Open().Hide);
+        foreach (HideWhen when in new[] { HideWhen.Overlapped, HideWhen.Always, HideWhen.Never })
+        {
+            Open().SetHide(when);
+            Assert.Equal(when, Open().Hide);
+        }
+        File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "autoHide": true }""");
+        Assert.Equal(HideWhen.Always, Open().Hide);
+        File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "autoHide": false }""");
+        Assert.Equal(HideWhen.Never, Open().Hide);
+    }
+
+    [Fact]
     public void Own_sizes_stay_when_the_theme_changes()
     {
         Preferences p = Open();

@@ -3,6 +3,9 @@ namespace OpalShell.Core;
 /// <summary>The edge of the screen that the dock sits on.</summary>
 public enum DockPosition { Bottom, Left, Right }
 
+/// <summary>When the dock slides out of sight.</summary>
+public enum HideWhen { Never, Overlapped, Always }
+
 /// <summary>
 /// Dock measurements in physical pixels, inside the dock's window. They are all written as if the dock were at the bottom:
 /// "left" to "right" runs along the dock (downwards at the sides), and "top" to "bottom" runs toward the edge of the screen.
@@ -60,6 +63,9 @@ public sealed record DockGeometry(DockPosition Position, DockLayout Layout, Magn
         int across = (int)Across(top, bottom - top);
         return Upright ? new(across, left, bottom - top, right - left) : new(Mirrored ? Width - right : left, across, right - left, bottom - top);
     }
+
+    /// <summary>The bar at rest, in its real place in the window. Without the room for labels and large icons.</summary>
+    public Box Bar => Area((int)BarLeft, (int)BarTop, (int)BarRight, (int)(BarTop + BarHeight));
 
     /// <summary>A pixel of the window, as if the dock were at the bottom.</summary>
     public (int X, int Y) FromWindow(int x, int y) => Position switch

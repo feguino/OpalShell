@@ -13,6 +13,8 @@ sealed class DockGroup : IDisposable
     readonly AppIcons icons;
     readonly List<DockWindow> docks = [];
     readonly WindowWatcher watcher = new();
+    MoveWatch? moves; // only while the docks hide for windows
+    readonly DispatcherQueueTimer look; // keeps a window that is being moved from being looked at all the time
     readonly TaskbarHider taskbar;
     readonly DispatcherQueueTimer soon; // waits until the windows have stopped changing
     (Argb Back, Argb Text, Argb Highlight)? contrast = HighContrast.Colours;
@@ -43,6 +45,11 @@ sealed class DockGroup : IDisposable
         soon.Interval = TimeSpan.FromMilliseconds(100);
         soon.IsRepeating = false;
         soon.Tick += (_, _) => Log.Guard(Refresh);
+        look = queue.CreateTimer();
+        look.Interval = TimeSpan.FromMilliseconds(200);
+        look.IsRepeating = false;
+        look.Tick += (_, _) => Log.Guard(Look);
+        watcher.Changed += LookSoon;
         watcher.Changed += soon.Start; // starts again while events keep coming
         watcher.Changed += taskbar.KeepHidden;
         watcher.Changed += () => menuBar?.WindowsChanged();
@@ -93,6 +100,7 @@ sealed class DockGroup : IDisposable
             dock.Close();
         }
         if (added) Refresh();
+        Log.Guard(FollowMoves);
         ListenForShortcuts();
         ListenForBadges();
         HideTaskbar();
@@ -101,6 +109,30 @@ sealed class DockGroup : IDisposable
         Log.Guard(FollowGenie);
         if (menuBar == null && preferences.MenuBar) queue.TryEnqueue(DispatcherQueuePriority.Low, FollowMenuBar); // the Dock is drawn first
         else FollowMenuBar();
+    }
+
+    // ---------- windows over the docks ----------
+
+    /// <summary>Follows the setting. Call it after a change.</summary>
+    public void FollowMoves()
+    {
+        if (preferences.Hide == HideWhen.Overlapped) { moves ??= new MoveWatch(LookSoon); LookSoon(); return; }
+        moves?.Dispose();
+        moves = null;
+        look.Stop();
+    }
+
+    /// <summary>A window may have come over a dock, or left it. However often this is called, the windows are looked at five times a second at most.</summary>
+    public void LookSoon()
+    {
+        if (moves != null && !disposed && !look.IsRunning) look.Start();
+    }
+
+    void Look()
+    {
+        if (disposed || moves == null) return;
+        List<Box> windows = AppWindows.Places();
+        ForEach(d => d.SeeWindows(windows));
     }
 
     // ---------- menu bar ----------
@@ -389,6 +421,8 @@ sealed class DockGroup : IDisposable
         if (disposed) return;
         disposed = true;
         soon.Stop();
+        look.Stop();
+        moves?.Dispose();
         watcher.Dispose();
         taskbar.Dispose();
         launcher?.Dispose();

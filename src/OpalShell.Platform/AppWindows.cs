@@ -31,7 +31,28 @@ public static class AppWindows
         return found;
     }
 
-    static bool IsAppWindow(nint h, char[] name, out bool frame)
+    /// <summary>
+    /// Where the windows are that a user would say are in the way: those of apps, and their dialogs. Not minimized ones, those on
+    /// other virtual desktops, Windows' own panels, or OpalShell's. It asks no program anything, so it is quick.
+    /// </summary>
+    public static List<Box> Places()
+    {
+        var places = new List<Box>();
+        var name = new char[128];
+        EnumWindows((h, _) =>
+        {
+            if (!IsWindowVisible(h) || IsIconic(h) || ((uint)GetWindowLongW(h, GWL_EXSTYLE) & 0x20) != 0) return true; // WS_EX_TRANSPARENT: clicks go through it, such as a game overlay
+            if (!IsAppWindow(h, name, out bool frame, dialogs: true)) return true;
+            if (!frame && new string(name, 0, GetClassNameW(h, name, name.Length)) is "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow") return true; // Start, search and the task view
+            GetWindowThreadProcessId(h, out uint pid);
+            if (pid != Environment.ProcessId && WindowPicture.PlaceOf(h) is { } place) places.Add(place);
+            return true;
+        }, 0);
+        return places;
+    }
+
+    /// <param name="dialogs">Also those that belong to another window.</param>
+    static bool IsAppWindow(nint h, char[] name, out bool frame, bool dialogs = false)
     {
         frame = false;
         if (!IsWindowVisible(h)) return false;
@@ -48,7 +69,7 @@ public static class AppWindows
         if (frame && !titled) return false;
 
         // Dialogs belong to their owner, unless the owner is hidden: then the dialog is the app's real main window.
-        if (!wantsButton && GetWindow(h, 4) is var owner and not 0 && (IsWindowVisible(owner) || !captioned)) return false;
+        if (!wantsButton && GetWindow(h, 4) is var owner and not 0 && (IsWindowVisible(owner) || !captioned)) return dialogs && captioned;
         return true;
     }
 

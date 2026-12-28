@@ -50,6 +50,8 @@ public sealed record Settings
     public bool GenieKeys { get; set; }
     /// <summary>Slide the dock away while it is not in use.</summary>
     public bool AutoHide { get; set; }
+    /// <summary>With AutoHide: only while a window overlaps the dock. On its own it does nothing, so files from before it keep their meaning.</summary>
+    public bool HideOverlapped { get; set; }
     /// <summary>How long the pointer rests at the edge before the dock shows, and how long after it leaves the dock hides. In milliseconds.</summary>
     public int ShowDelay { get; set; } = 100;
     public int HideDelay { get; set; } = 800;

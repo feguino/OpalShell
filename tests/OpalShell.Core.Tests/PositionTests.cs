@@ -9,8 +9,20 @@ public class PositionTests
     /// <summary>The bar at rest, on the screen.</summary>
     static Box Bar(DockGeometry g)
     {
-        Box window = g.OnScreen(Work), bar = g.Area((int)g.BarLeft, (int)g.BarTop, (int)g.BarRight, (int)(g.BarTop + g.BarHeight));
+        Box window = g.OnScreen(Work), bar = g.Bar;
         return bar with { X = window.X + bar.X, Y = window.Y + bar.Y };
+    }
+
+    [Fact]
+    public void A_window_beside_the_dock_does_not_overlap_it()
+    {
+        Box bar = Bar(Create(DockPosition.Bottom, true));
+        Assert.True(Work.Overlaps(bar)); // a maximized window
+        Assert.True(new Box(bar.X + 10, bar.Y + 5, 20, 5).Overlaps(bar)); // inside it
+        Assert.True(new Box(0, 0, bar.X + 1, bar.Y + 1).Overlaps(bar));
+        Assert.False((Work with { Height = bar.Y - Work.Y }).Overlaps(bar)); // ends where the bar begins, over the room for labels
+        Assert.False((Work with { Width = bar.X - Work.X }).Overlaps(bar));
+        Assert.False((Work with { X = Work.Right }).Overlaps(bar)); // on the next screen
     }
 
     [Fact]

@@ -53,6 +53,7 @@ sealed class DockWindow : IDisposable, IReadable
     POINT pressedAt;
     readonly FullScreenWatch fullScreen;
     bool tucked, approaching, menuOpen; // hidden at the edge; the pointer is at the edge
+    bool overlapped; // a window is over the dock's place. Followed only while that matters
     bool dragging, dropping, hovering, trying, showingOff, disposed;
 
     /// <summary>The screen it is on.</summary>
@@ -145,7 +146,7 @@ sealed class DockWindow : IDisposable, IReadable
         SetWindowPos(hwnd, 0, work.X, work.Y, 1, 1, SWP_NOACTIVATE | 0x4 | 0x1); // moves there first, so the scale is that screen's
         double scale = GetDpiForWindow(hwnd) / 96.0;
         int pins = model.Pins.Count, others = model.Items.Count - pins;
-        geometry = DockGeometry.Fit(work, theme, pins, others, scale, preferences.Position, preferences.AutoHide, Words.RightToLeft, IsSeparator);
+        geometry = DockGeometry.Fit(work, theme, pins, others, scale, preferences.Position, preferences.Hide != HideWhen.Never, Words.RightToLeft, IsSeparator);
 
         Box at = geometry.OnScreen(work);
         placed = new RECT { Left = at.X, Top = at.Y, Right = at.Right, Bottom = at.Bottom };
@@ -165,6 +166,7 @@ sealed class DockWindow : IDisposable, IReadable
         FollowPointer();
         if (Focused is { } target) Focus(model.Items.Any(i => i.Target == target) ? target : model.Items.FirstOrDefault()?.Target);
         if (access != null) ScreenReader.ItemsChanged(access);
+        docks.LookSoon(); // a longer dock may reach a window
     }
 
     bool IsSeparator(int index) => PinTarget.IsSeparator(model.Items[index].Target);
@@ -439,15 +441,30 @@ sealed class DockWindow : IDisposable, IReadable
     /// <summary>How far the dock goes to be out of sight.</summary>
     float HiddenBy => geometry.Depth - geometry.BarTop;
 
+    bool MayHide => preferences.Hide == HideWhen.Always || preferences.Hide == HideWhen.Overlapped && overlapped;
+
+    /// <summary>Takes in where the windows are now.</summary>
+    public void SeeWindows(List<Box> windows)
+    {
+        if (disposed) return;
+        Box bar = geometry.Bar;
+        bar = bar with { X = placed.Left + bar.X, Y = placed.Top + bar.Y };
+        bool now = windows.Any(bar.Overlaps);
+        if (now == overlapped) return;
+        overlapped = now;
+        if (preferences.Hide != HideWhen.Overlapped) return;
+        if (now) HideSoon(); else Reveal();
+    }
+
     void HideSoon()
     {
-        if (preferences.AutoHide && !tucked) SetTimer(hwnd, HideTimer, (uint)preferences.HideDelay, 0);
+        if (MayHide && !tucked) SetTimer(hwnd, HideTimer, (uint)preferences.HideDelay, 0);
     }
 
     /// <summary>Hides the dock if it is not in use. While something is open or being dragged, the timer asks again.</summary>
     void TryHide()
     {
-        if (!preferences.AutoHide || hovering || tucked) { KillTimer(hwnd, HideTimer); return; } // PointerLeft starts it again
+        if (!MayHide || hovering || tucked) { KillTimer(hwnd, HideTimer); return; } // PointerLeft starts it again
         if (dragging || dropping || showingOff || menuOpen || pressed != null || preview != null || Focused != null) { SetTimer(hwnd, HideTimer, (uint)Math.Max(preferences.HideDelay, 250), 0); return; } // a short delay would ask all the time
         KillTimer(hwnd, HideTimer);
         tucked = true;
@@ -733,7 +750,7 @@ sealed class DockWindow : IDisposable, IReadable
         }
     });
 
-    const int FirstPosition = 50, FirstScreen = 60, FirstPack = 100, FirstTheme = 300, FirstLanguage = 1000; // menu ids from here on are positions, screens, icon packs, themes and languages
+    const int FirstHide = 40, FirstPosition = 50, FirstScreen = 60, FirstPack = 100, FirstTheme = 300, FirstLanguage = 1000; // menu ids from here on are ways to hide, positions, screens, icon packs, themes and languages
 
     const int FirstWindow = 30, MaxWindows = 15; // menu ids for an app's windows
 
@@ -845,7 +862,11 @@ sealed class DockWindow : IDisposable, IReadable
 
             void AddScreen(string name, int i) => AppendMenuW(screenMenu, screenIds[i].Equals(preferences.Screen, StringComparison.OrdinalIgnoreCase) ? 8u : 0, FirstScreen + i, name);
         }
-        AppendMenuW(menu, preferences.AutoHide ? 8u : 0, 17, Words.Of("menu.hide"));
+        nint hideMenu = CreatePopupMenu();
+        AppendMenuW(hideMenu, preferences.Hide == HideWhen.Never ? 8u : 0, FirstHide, Words.Of("hide.never"));
+        AppendMenuW(hideMenu, preferences.Hide == HideWhen.Overlapped ? 8u : 0, FirstHide + 1, Words.Of("hide.overlapped"));
+        AppendMenuW(hideMenu, preferences.Hide == HideWhen.Always ? 8u : 0, FirstHide + 2, Words.Of("hide.always"));
+        AppendMenuW(menu, 0x10, hideMenu, Words.Of("menu.hide"));
         AppendMenuW(menu, preferences.HideTaskbar ? 8u : 0, 19, Words.Of("menu.taskbar"));
         AppendMenuW(menu, preferences.MenuBar ? 8u : 0, 21, Words.Of("menu.bar"));
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, Words.Of("menu.previews"));
@@ -893,9 +914,10 @@ sealed class DockWindow : IDisposable, IReadable
             preferences.SetMenuBar(!preferences.MenuBar);
             docks.FollowMenuBar();
         }
-        if (chosen == 17)
+        if (chosen is >= FirstHide and < FirstPosition)
         {
-            preferences.SetAutoHide(!preferences.AutoHide);
+            preferences.SetHide((HideWhen)(chosen - FirstHide));
+            docks.FollowMoves();
             docks.ForEach(d => d.UsePreferences());
         }
         if (chosen == 11) docks.OpenSettings();

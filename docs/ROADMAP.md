@@ -106,7 +106,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Show badges.** Unread counts from apps that put them in their window titles, and a dot when an app asks for attention. Windows doesn't let other programs see the badges apps draw on the taskbar. Progress could only be followed by reading the taskbar again and again, so it is left out.
 - [x] **Work without a mouse.** Reach and use the Dock from the keyboard and with a screen reader, and stay readable in high contrast. The shortcut is Ctrl+Alt+D and can be changed in Settings.
 - [x] **Hide the Windows taskbar, optionally.** Off by default, in the right-click menu and Settings. A small second process brings the taskbar back if the Dock crashes or is stopped by force, and `OpalShell.exe --restore-taskbar` does it by hand.
-- [ ] **Hide when a window overlaps.** Never, when a window overlaps the Dock, or always, instead of only on and off.
+- [x] **Hide when a window overlaps.** Never, when a window overlaps the Dock, or always, instead of only on and off.
 - [x] **Choose the delays.** How long before a hidden Dock shows, 100 ms at first, and before it hides again, 800 ms at first.
 - [ ] **Show it when it is wanted.** Two switches: show a hidden Dock while the desktop is in use, and while the launcher is open.
 - [ ] **Add pins from the Windows taskbar.** Show what is pinned there and choose what to add. Windows has no supported way to read this, so some apps may be missing.
