@@ -48,6 +48,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - First day of the week in the calendar: the same as Windows, Sunday, Monday or Saturday.
 - Calendar: click the date and time to see the month, and to open Windows' notifications.
 - Sound and brightness in the menu bar, each with OpalShell's own slider. The wheel over the icon works too, and each screen has its own brightness.
+- Sound panel: the microphone, a choice of the device for sound and for calls, and a page for each device with the volume of every app.
 - Bluetooth in the menu bar: turn it on or off, and see the connected devices. A long list scrolls.
 - Status island in the middle of the menu bar: a moving wave and the title of what is playing. Click it for the cover, the position, previous, pause and next.
 - Timer in the status island: set it from the calendar or a right-click on the menu bar, and see the time left in the bar. When the time is up, the island says so and Windows' alarm sound plays for up to 30 seconds.

@@ -17,7 +17,7 @@ public static class Foreign
     internal static bool Misleads(char c) => char.IsControl(c) || c is '\u2028' or '\u2029' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
 
     /// <summary>A name to show, without what doesn't belong in one.</summary>
-    internal static string Name(string? text, int longest) => new string((text ?? "").Trim().Where(c => !Misleads(c)).Take(longest).ToArray()).Trim();
+    public static string Name(string? text, int longest) => new string((text ?? "").Trim().Where(c => !Misleads(c)).Take(longest).ToArray()).Trim();
 
     /// <summary>One line for a list in a message. What can't be shown is marked, not left out.</summary>
     public static string Line(string? text)

@@ -81,13 +81,16 @@ public static class AppWindows
     }
 
     /// <summary>The name of the app a process belongs to, or null if Windows doesn't say. Slow: call it from ShellWorker.</summary>
-    internal static string? NameOf(uint pid)
+    internal static string? NameOf(uint pid) => AppOf(pid)?.Name;
+
+    /// <summary>The same, with what opens the app.</summary>
+    internal static (string Target, string Name)? AppOf(uint pid)
     {
         for (int i = 0; i < 4 && ProcessTarget(pid, storeId: false) is { } part && Path.GetFileName(part).Equals("msedgewebview2.exe", StringComparison.OrdinalIgnoreCase); i++)
             if (Parent(pid) is > 0 and var parent) pid = parent; // the browser inside another app
         string? target = ProcessTarget(pid);
         if (target?.StartsWith(AppsFolder, StringComparison.Ordinal) == true && !ShellName.Exists(target)) target = ProcessTarget(pid, storeId: false);
-        return target == null ? null : ShellName.Of(target);
+        return target == null ? null : (target, ShellName.Of(target));
     }
 
     internal static bool IsRunning(uint pid)
@@ -130,20 +133,25 @@ public static class AppWindows
     {
         Guid iid = typeof(IPropertyStore).GUID;
         if (SHGetPropertyStoreForWindow(h, iid, out IPropertyStore? store) != 0 || store == null) return null;
-        PropVariant value = default;
-        try
-        {
-            var key = new PropertyKey { Format = new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 }; // System.AppUserModel.ID
-            return store.GetValue(key, out value) == 0 && value.Type == 31 ? Marshal.PtrToStringUni(value.Pointer) : null; // VT_LPWSTR
-        }
-        finally { PropVariantClear(ref value); Marshal.ReleaseComObject(store); }
+        try { return Text(store, new("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), 5); } // System.AppUserModel.ID
+        finally { Marshal.ReleaseComObject(store); }
     }
 
-    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PropertyKey { public Guid Format; public uint Id; }
-    [StructLayout(LayoutKind.Sequential)] struct PropVariant { public ushort Type, R1, R2, R3; public nint Pointer, Second; }
+    internal static string? Text(IPropertyStore store, Guid format, uint id) => Read(store, format, id, v => v.Type == 31 ? Marshal.PtrToStringUni(v.Pointer) : null); // VT_LPWSTR
+    internal static int? Number(IPropertyStore store, Guid format, uint id) => Read(store, format, id, v => v.Type == 19 ? (int?)(int)v.Pointer : null); // VT_UI4
+
+    static T? Read<T>(IPropertyStore store, Guid format, uint id, Func<PropVariant, T?> read)
+    {
+        PropVariant value = default;
+        try { return store.GetValue(new PropertyKey { Format = format, Id = id }, out value) == 0 ? read(value) : default; }
+        finally { PropVariantClear(ref value); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] internal struct PropertyKey { public Guid Format; public uint Id; }
+    [StructLayout(LayoutKind.Sequential)] internal struct PropVariant { public ushort Type, R1, R2, R3; public nint Pointer, Second; }
 
     [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IPropertyStore
+    internal interface IPropertyStore
     {
         [PreserveSig] int GetCount(out uint count);
         [PreserveSig] int GetAt(uint i, out PropertyKey key);

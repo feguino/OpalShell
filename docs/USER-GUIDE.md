@@ -97,7 +97,8 @@ To leave its space to your windows, set **Hide automatically** on the same page 
 | Keyboard language | Click to change it. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details. Choose in Settings which of them to show |
 | Bluetooth | Click to turn it on or off, and to see what is connected |
-| Sound, brightness | Click for a slider, or turn the mouse wheel over the icon |
+| Sound | Click for the volume, the microphone, [the devices and the apps](#choose-a-sound-device-and-change-the-volume-of-an-app), or turn the mouse wheel over the icon |
+| Brightness | Click for a slider, or turn the mouse wheel over the icon |
 | Network, battery | Click for Windows' quick settings |
 | Date and time | Click for a calendar, and for your notifications |
 
@@ -118,8 +119,6 @@ In **Settings... > Menu bar** you can choose how the date and time are written, 
 `ddd D MMM, yy | hh:mm A` gives "Mon 28 Dec, 26 | 02:05 PM". There are no seconds, because the bar is drawn once a minute.
 
 Right-click an item for more, such as **Mute** or **Task Manager**, or to hide it from the bar.
-
-![The sound slider, below its icon in the menu bar](images/sound.png)
 
 **Change the order.** Drag an item at the right to another place on the bar. The tray icons move together. The active app and the status island keep their places.
 
@@ -161,6 +160,18 @@ It is off at first, because the lyrics come from the internet. While it is on, O
 A new notification shows in the middle of the bar for a few seconds. Rest the pointer on it to keep it there. Click it to read all of it, open the app that sent it, or dismiss it. Dismissing also removes it from Windows' own list.
 
 Windows still shows its own message in the corner of the screen. While Do Not Disturb is on, the bar shows no notifications. To turn them off in the bar, untick **New notifications** in **Settings... > Menu bar**.
+
+### Choose a sound device and change the volume of an app
+
+![The sound panel, with the volume, the microphone and the sound devices](images/sound.png)
+
+Click the sound icon in the menu bar. Below the sliders are all devices that are ready for use.
+
+- **Use a device:** click it. It is then used for everything, also for calls.
+- **Use one device for music and another for calls:** click the arrow beside a device, and choose what to use it for.
+- **Change the volume of one app:** click the arrow beside the device it plays on. Each app that uses the device has its own slider, and a click on its icon mutes it. An app is listed once it has played something.
+
+Esc goes back. If Windows doesn't let OpalShell choose a device, its sound settings open instead.
 
 ### See what happens to your devices
 

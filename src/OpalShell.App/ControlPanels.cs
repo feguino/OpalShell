@@ -9,11 +9,13 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
 {
     protected const int Wide = 304, Edge = 12, Top = 48, SliderRow = 44, LineRow = 34, Foot = 53; // the height of the title, a slider, a line and the link
     const int MostLines = 380; // what is longer scrolls
+    protected const string More = ".more";
     int line; // where the next one goes
     protected override int Columns => 1;
 
     /// <summary>The title of the panel, or of the page that is open, with a way back.</summary>
-    protected void Heading(string text)
+    /// <param name="beside">Room at its end for something else, such as a switch.</param>
+    protected void Heading(string text, int beside = 60)
     {
         int left = Edge + 6;
         if (Page != null)
@@ -23,7 +25,7 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
             AddButton(new("back", Words.Of("panel.back"), back, _ => GoBack()));
             left = Edge + 42;
         }
-        AddText(text, 15, Turn(new(Px(left), Px(8), Px(Wide - Edge - 60 - left), Px(36))), centred: false);
+        AddText(text, 15, Turn(new(Px(left), Px(8), Px(Wide - Edge - beside - left), Px(36))), centred: false);
     }
 
     /// <summary>A switch beside the title.</summary>
@@ -46,7 +48,7 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
     /// <summary>
     /// The lines of the panel, and the link below them. The panel becomes as high as they need, up to a limit; then they scroll.
     /// </summary>
-    /// <param name="add">Adds them with AddSection, AddLine and AddNote.</param>
+    /// <param name="add">Adds them with AddSection, AddLine, AddSliderLine and AddNote.</param>
     protected void Lines(Action add, string key, string text, Action go)
     {
         line = Top;
@@ -68,28 +70,30 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
     }
 
     /// <param name="detail">Written at the end of the line.</param>
-    /// <param name="opens">It opens a page, which an arrow shows.</param>
-    protected void AddLine(string key, string text, string symbol, Action press, string detail = "", bool opens = false)
+    /// <param name="marked">It is the one in use, which its color shows.</param>
+    /// <param name="more">A button with an arrow at the end, that opens a page. Its key is that of the line, and More.</param>
+    protected void AddLine(string key, string text, string symbol, Action press, string detail = "", bool marked = false, (string Name, Action Open)? more = null)
     {
-        Box box = new(Px(Edge), Px(line), Px(Wide - 2 * Edge), Px(LineRow));
-        int left = Edge + 6, right = Wide - Edge - 6;
-        AddText(symbol, 14, Turn(new(Px(left), Px(line), Px(22), Px(LineRow))), face: Visuals.Symbols);
+        int left = Edge + 6, end = Wide - Edge - (more == null ? 0 : LineRow + 2), right = end - 6;
+        Box box = Turn(new(Px(Edge), Px(line), Px(end) - Px(Edge), Px(LineRow)));
+        AddText(symbol, 14, Turn(new(Px(left), Px(line), Px(22), Px(LineRow))), face: Visuals.Symbols, colour: marked ? Theme.ActiveIndicator : null);
         left += 30;
-        if (opens)
-        {
-            AddText(Words.RightToLeft ? "\uE76B" : "\uE76C", 10, Turn(new(Px(right - 14), Px(line), Px(14), Px(LineRow))), face: Visuals.Symbols);
-            right -= 20;
-        }
         if (detail != "")
         {
-            SpriteVisual end = Compositor.Text(Surfaces, detail, Px(12), Px(110), Theme.Label);
-            int wide = (int)Math.Ceiling(end.Size.X / Scale);
-            end.Centre(Turn(new(Px(right) - (int)end.Size.X, Px(line), (int)end.Size.X, Px(LineRow))));
-            Add(end);
+            SpriteVisual note = Compositor.Text(Surfaces, detail, Px(12), Px(110), Theme.Label);
+            int wide = (int)Math.Ceiling(note.Size.X / Scale);
+            note.Centre(Turn(new(Px(right) - (int)note.Size.X, Px(line), (int)note.Size.X, Px(LineRow))));
+            Add(note);
             right -= wide + 8;
         }
         AddText(text, 13, Turn(new(Px(left), Px(line), Px(right - left), Px(LineRow))), centred: false);
-        AddButton(new(key, text, box, _ => press()) { Detail = detail == "" ? null : () => detail });
+        AddButton(new(key, text, box, _ => press()) { Detail = detail == "" ? null : () => detail, Cut = TextImage.Width(text, Px(13)) > Px(right - left) });
+        if (more is { } page)
+        {
+            Box arrow = Turn(new(Px(Wide - Edge - LineRow), Px(line), Px(LineRow), Px(LineRow)));
+            AddText(Words.RightToLeft ? "\uE76B" : "\uE76C", 10, arrow, face: Visuals.Symbols);
+            AddButton(new(key + More, page.Name, arrow, _ => page.Open()));
+        }
         line += LineRow;
     }
 
@@ -104,12 +108,32 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
         line += high;
     }
 
+    /// <summary>A slider in a line, as in AddSliderRow.</summary>
+    /// <param name="caption">Written above it.</param>
+    protected void AddSliderLine(string key, string name, string symbol, string symbolName, Action? press, int value, Action<int> set, string? caption = null, IconImage? picture = null)
+    {
+        if (caption != null)
+        {
+            AddText(caption, 12, Turn(new(Px(Edge + 6), Px(line), Px(Wide - 2 * Edge - 12), Px(22))), centred: false);
+            line += 22;
+        }
+        AddSliderRow(line, key, name, symbol, symbolName, press, value, set, picture);
+        line += SliderRow;
+    }
+
     /// <summary>A button with a symbol, a slider, and its value.</summary>
     /// <param name="press">For the symbol, or null if it is only a picture.</param>
-    protected void AddSliderRow(int y, string key, string name, string symbol, string symbolName, Action? press, int value, Action<int> set)
+    /// <param name="picture">Instead of the symbol.</param>
+    protected void AddSliderRow(int y, string key, string name, string symbol, string symbolName, Action? press, int value, Action<int> set, IconImage? picture = null)
     {
         Box at = Turn(new(Px(Edge), Px(y + 4), Px(36), Px(36)));
-        AddText(symbol, 16, at, face: Visuals.Symbols);
+        if (picture == null) AddText(symbol, 16, at, face: Visuals.Symbols);
+        else
+        {
+            SpriteVisual icon = Compositor.Picture(Surfaces, picture);
+            icon.Centre(at);
+            Add(icon);
+        }
         if (press != null) AddButton(new(key + ".button", symbolName, at, _ => press()));
         Box number = Turn(new(Px(Wide - Edge - 46), Px(y + 4), Px(46), Px(36)));
         AddSlider(key, name, Turn(new(Px(Edge + 42), Px(y + 4), Px(Wide - 2 * Edge - 42 - 50), Px(36))), value, set, number);
@@ -131,33 +155,6 @@ abstract class ControlPanel(Theme theme, double scale, int height, Box below, Bo
         AddText(text, 13, Turn(box with { X = box.X + Px(6), Width = box.Width - Px(12) }), centred: false);
         AddButton(new(key, text, box, _ => { Close(false); go(); }));
     }
-}
-
-sealed class SoundPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, VolumeState now, Action<int> set, Action<bool> mute, Action settings)
-    : ControlPanel(theme, scale, High, below, screen, cameFrom)
-{
-    const int High = Top + SliderRow + Foot;
-    public override string Title => Words.Of("settings.bar.sound");
-
-    protected override void Fill()
-    {
-        Heading(Title);
-        if (now.Available) AddSliderRow(Top, "level", Words.Of("panel.volume"), Symbol(now), Words.Of(now.Muted ? "panel.unmute" : "panel.mute"), () => mute(!now.Muted), now.Level, set);
-        else AddText(Words.Of("bar.sound.none"), 13, Turn(new(Px(Edge + 6), Px(Top), Px(Wide - 2 * Edge - 12), Px(SliderRow))), centred: false);
-        Link(High, "settings", Words.Of("bar.menu.sound"), settings);
-    }
-
-    public static string Symbol(VolumeState v) => !v.Available || v.Muted ? "\uE74F" : v.Level == 0 ? "\uE992" : v.Level < 34 ? "\uE993" : v.Level < 67 ? "\uE994" : "\uE995";
-
-    /// <summary>The volume has changed, here or somewhere else.</summary>
-    public void Update(VolumeState state)
-    {
-        bool same = Symbol(state) == Symbol(now) && state.Available == now.Available && state.Muted == now.Muted;
-        now = state;
-        if (same || SliderHeld) ShowSlider("level", state.Level); else Refill();
-    }
-
-    protected override void Turned(int notches) => StepSlider("level", notches * 2);
 }
 
 /// <param name="screens">Those with a brightness that can be changed. Never none.</param>

@@ -27,6 +27,8 @@ abstract class PanelWindow : IReadable
         public PanelSlider? Slider { get; init; }
         /// <summary>What else a screen reader says, as it is now.</summary>
         public Func<string>? Detail { get; init; }
+        /// <summary>Its name didn't fit, so it shows at the pointer.</summary>
+        public bool Cut { get; init; }
         /// <summary>For a switch: whether it is on.</summary>
         public bool? On { get; init; }
         /// <summary>The heading it is under.</summary>
@@ -341,7 +343,11 @@ abstract class PanelWindow : IReadable
         held = null;
         ReleaseCapture();
         slider.Use(hovered != null && Find(hovered)?.Slider == slider);
+        SliderLeft();
     }
+
+    /// <summary>The pointer has let go of a slider.</summary>
+    protected virtual void SliderLeft() { }
 
     /// <summary>The keys that move the slider the keyboard is on.</summary>
     bool SliderKey(int key)
@@ -425,7 +431,7 @@ abstract class PanelWindow : IReadable
         if (Find(hovered)?.Slider is { } left && left != held) left.Use(false);
         hovered = button?.Key;
         button?.Slider?.Use(true);
-        hint.Set(button is { Slider: null, Detail: null, On: null } ? button.Name : "", button == null ? default : Place(button));
+        hint.Set(button is { Slider: null, Detail: null, On: null } or { Cut: true } ? button.Name : "", button == null ? default : Place(button));
         Mark();
     }
 

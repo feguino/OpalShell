@@ -154,55 +154,6 @@ public sealed class Capture : IDisposable
     }
 
     // The unused methods hold their place in the interfaces.
-    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionManager2
-    {
-        void GetAudioSessionControl();
-        void GetSimpleAudioVolume();
-        [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator? list);
-        [PreserveSig] int RegisterSessionNotification(IAudioSessionNotification listener);
-        [PreserveSig] int UnregisterSessionNotification(IAudioSessionNotification listener);
-    }
-
-    [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionEnumerator
-    {
-        [PreserveSig] int GetCount(out int count);
-        [PreserveSig] int GetSession(int i, out IAudioSessionControl2? session);
-    }
-
-    [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionControl2
-    {
-        [PreserveSig] int GetState(out int state);
-        void GetDisplayName();
-        void SetDisplayName();
-        void GetIconPath();
-        void SetIconPath();
-        void GetGroupingParam();
-        void SetGroupingParam();
-        [PreserveSig] int RegisterAudioSessionNotification(IAudioSessionEvents listener);
-        [PreserveSig] int UnregisterAudioSessionNotification(IAudioSessionEvents listener);
-        void GetSessionIdentifier();
-        void GetSessionInstanceIdentifier();
-        [PreserveSig] int GetProcessId(out uint process);
-    }
-
-    [ComImport, Guid("641DD20B-4D41-49CC-ABA3-174B9477BB08"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionNotification { [PreserveSig] int OnSessionCreated(nint session); }
-
-    [ComImport, Guid("24918ACC-64B3-37C1-8CA9-74A66E9957A8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioSessionEvents
-    {
-        [PreserveSig] int OnDisplayNameChanged(nint name, nint context);
-        [PreserveSig] int OnIconPathChanged(nint path, nint context);
-        [PreserveSig] int OnSimpleVolumeChanged(float level, int muted, nint context);
-        [PreserveSig] int OnChannelVolumeChanged(int channels, nint levels, int channel, nint context);
-        [PreserveSig] int OnGroupingParamChanged(nint group, nint context);
-        [PreserveSig] int OnStateChanged(int state);
-        [PreserveSig] int OnSessionDisconnected(int reason);
-    }
-
     // IMFSensorActivityMonitor and what belongs to it.
     [ComImport, Guid("D0CEF145-B3F4-4340-A2E5-7A5080CA05CB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface ICameraMonitor

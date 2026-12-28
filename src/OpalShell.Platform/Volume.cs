@@ -92,26 +92,4 @@ public sealed class Volume : IDisposable
         public int OnDefaultDeviceChanged(int flow, int role, string? id) { if (flow == Render && role == Multimedia) changed(); return 0; }
         public int OnPropertyValueChanged(string id, PropertyKey key) => 0;
     }
-
-    // The unused methods hold their place in the interface.
-    [ComImport, Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioEndpointVolumeCallback { [PreserveSig] int OnNotify(nint data); }
-
-    [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioEndpointVolume
-    {
-        [PreserveSig] int RegisterControlChangeNotify(IAudioEndpointVolumeCallback callback);
-        [PreserveSig] int UnregisterControlChangeNotify(IAudioEndpointVolumeCallback callback);
-        void GetChannelCount();
-        void SetMasterVolumeLevel();
-        [PreserveSig] int SetMasterVolumeLevelScalar(float level, nint context);
-        void GetMasterVolumeLevel();
-        [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
-        void SetChannelVolumeLevel();
-        void SetChannelVolumeLevelScalar();
-        void GetChannelVolumeLevel();
-        void GetChannelVolumeLevelScalar();
-        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, nint context);
-        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
-    }
 }
