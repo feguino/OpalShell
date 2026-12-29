@@ -70,8 +70,18 @@ static class Visuals
     /// <param name="pixels">The height of the letters.</param>
     /// <param name="room">Longer text is cut with "…".</param>
     /// <param name="face">Symbols, or null for the normal font.</param>
-    public static SpriteVisual Text(this Compositor compositor, SurfaceFactory surfaces, string text, int pixels, int room, Argb colour, string? face = null, int lines = 1) =>
-        compositor.Picture(surfaces, TextImage.Draw(text, pixels, room, colour.R, colour.G, colour.B, face, lines));
+    /// <param name="strong">Heavier, for what matters most.</param>
+    public static SpriteVisual Text(this Compositor compositor, SurfaceFactory surfaces, string text, int pixels, int room, Argb colour, string? face = null, int lines = 1, bool strong = false) =>
+        compositor.Picture(surfaces, TextImage.Draw(text, pixels, room, colour.R, colour.G, colour.B, face, lines, strong: strong));
+
+    /// <summary>The glint: the short line of light that marks what is in use, the same everywhere in OpalShell.</summary>
+    /// <param name="down">It stands upright.</param>
+    public static SpriteVisual Glint(this Compositor compositor, Theme theme, Box box, bool down = false)
+    {
+        SpriteVisual line = compositor.Plate(box, Math.Min(box.Width, box.Height) / 2f, default);
+        line.Brush = compositor.Gradient(theme.Mark, down);
+        return line;
+    }
 
     public static SpriteVisual Picture(this Compositor compositor, SurfaceFactory surfaces, IconImage image)
     {

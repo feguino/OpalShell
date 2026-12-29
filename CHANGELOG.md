@@ -98,10 +98,15 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 
 ### Changed
 
+- One mark for what is in use, the same everywhere: a short line of light, in the colors of the theme. It is below the open item of the menu bar and the active app on the Dock, and on what is selected in the launcher and in Settings. Themes can set its colors with `glint`.
+- The menu bar is easier to read. Tray icons, system information, controls and the clock stand apart, the time and the name of the active app are heavier, and an open item looks different from one under the pointer.
+- The Opal theme is calmer, with its colors in the mark instead of across every surface. The menu bar of Onyx is a little less transparent, so that the date stays readable over a white wallpaper.
 - Icons on the Dock are 40 pixels in every theme, a little smaller than before. A size of your own stays as it is.
 
 ### Fixed
 
+- A long app name in the menu bar was cut in the middle of a letter. It now ends with "…".
+- With some accent colors, the wave of the music and the keyboard's mark could hardly be seen on the menu bar.
 - Apps' own icons had rough, bright edges, and some were small or off center. They are now smooth, centered and the same size.
 - The title of the Settings window could be above the edge of a screen that is lower than the main one.
 - At display scales such as 125%, some Dock icons and the separator were between two pixels, which made them less sharp.

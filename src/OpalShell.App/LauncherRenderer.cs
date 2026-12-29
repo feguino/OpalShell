@@ -72,8 +72,6 @@ sealed class LauncherRenderer : IDisposable
         back.Children.InsertAtTop(field = compositor.CreateContainerVisual());
 
         Box all = layout.Button(LauncherButton.All);
-        SpriteVisual plate = Plate(all, 0x14);
-        root.Children.InsertAtTop(plate);
 
         // The bar at the bottom.
         var edge = compositor.CreateSpriteVisual();
@@ -106,8 +104,9 @@ sealed class LauncherRenderer : IDisposable
         float scale = (float)layout.Scale;
         Visuals.Clear(selection);
         selection.Size = size;
-        selection.Children.InsertAtTop(Plate(new(0, 0, layout.Selection.Width, layout.Selection.Height), 0x1E));
-        selection.Children.InsertAtTop(compositor.Ring(size, 10 * scale, MathF.Max(1, MathF.Round(1.5f * scale)), compositor.Paint(theme.ActiveIndicator)));
+        selection.Children.InsertAtTop(Plate(new(0, 0, layout.Selection.Width, layout.Selection.Height), 0x24));
+        int wide = (int)MathF.Round(24 * scale), thick = Math.Max(2, (int)MathF.Round(3 * scale));
+        selection.Children.InsertAtTop(compositor.Glint(theme, new((layout.Selection.Width - wide) / 2, layout.Selection.Height - thick - (int)MathF.Round(4 * scale), wide, thick)));
         line.Size = new(MathF.Round(3 * scale), size.Y - MathF.Round(12 * scale));
         line.Clip = compositor.Rounded(line.Size, line.Size.X / 2);
     }

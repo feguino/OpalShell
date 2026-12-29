@@ -23,17 +23,20 @@ public sealed record BarLayout(int Width, int Height, IReadOnlyList<BarCell> Cel
     /// <param name="app">The active app's button, or null.</param>
     /// <param name="right">The buttons at the right, from left to right.</param>
     /// <param name="middle">The parts of the status island, the most important first. They move aside if the others leave no room in the middle. Then the last one gets shorter, or goes.</param>
+    /// <param name="groupOf">Between two buttons at the right that differ in this, there is more room. Null for the same room everywhere.</param>
     /// <param name="mirrored">For languages written from right to left. The order of the cells stays the same.</param>
     /// <returns>The app's button gets only what the others leave, and none if that is hardly anything.</returns>
-    public static BarLayout Create(int width, BarMeasures sizes, (string Key, int Width)? app, IReadOnlyList<(string Key, int Width)> right, bool mirrored = false, IReadOnlyList<(string Key, int Width)>? middle = null)
+    public static BarLayout Create(int width, BarMeasures sizes, (string Key, int Width)? app, IReadOnlyList<(string Key, int Width)> right, bool mirrored = false, IReadOnlyList<(string Key, int Width)>? middle = null, Func<string, int>? groupOf = null)
     {
-        int height = sizes.Height, edge = sizes.Beside(6);
+        int height = sizes.Height, edge = sizes.Beside(6), apart = sizes.Beside(10);
         double scale = sizes.Items;
         var cells = new List<BarCell>();
         int x = width - edge;
-        for (int i = right.Count - 1; i >= 0 && x - right[i].Width >= edge; i--) // from the edge, so the clock is the last to go
+        for (int i = right.Count - 1; i >= 0; i--) // from the edge, so the clock is the last to go
         {
-            x -= right[i].Width;
+            int before = i < right.Count - 1 && groupOf != null && groupOf(right[i].Key) != groupOf(right[i + 1].Key) ? apart : 0;
+            if (x - before - right[i].Width < edge) break;
+            x -= before + right[i].Width;
             cells.Insert(0, new(right[i].Key, new(x, 0, right[i].Width, height)));
         }
         int least = app is { } first ? (int)Math.Min(first.Width, 60 * scale) + edge : 0; // what the app keeps

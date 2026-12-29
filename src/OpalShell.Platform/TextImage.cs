@@ -9,12 +9,13 @@ public static class TextImage
     /// <summary>Smooth text on a transparent background, cut with "…" at the maximum width.</summary>
     /// <param name="lines">More than one: long text continues on the next line.</param>
     /// <param name="centred">For more than one line. Otherwise they start at the side where reading starts.</param>
-    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1, bool centred = true)
+    /// <param name="strong">Heavier, for what matters most. Only for the normal font.</param>
+    public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1, bool centred = true, bool strong = false)
     {
         int fine = face == null ? Fineness(text) : 1;
         (pixelHeight, maxWidth) = (pixelHeight * fine, maxWidth * fine);
         nint dc = CreateCompatibleDC(0);
-        nint font = CreateFont(pixelHeight, face ?? FontFor(text), 4); // 4: grayscale smoothing
+        nint font = CreateFont(pixelHeight, face ?? FontFor(text, strong), 4, strong && face == null); // 4: grayscale smoothing
         nint oldFont = SelectObject(dc, font), bitmap = 0, oldBitmap = 0;
         try
         {

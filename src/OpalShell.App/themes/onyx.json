@@ -12,7 +12,7 @@
   "tint": [ "#627C8189", "#4C3F4652" ],
   "border": [ "#60FFFFFF", "#1CFFFFFF" ],
   "surface": [ "#DC2A323F", "#D61C1C22" ],
-  "barTint": [ "#B828303E", "#B028303E" ],
+  "barTint": [ "#C828303E", "#C228303E" ],
   "barBorder": [ "#18FFFFFF" ],
   "indicator": "#DCFFFFFF",
   "activeIndicator": "#FFFFFFFF",

@@ -39,6 +39,15 @@ public static class BarClock
         return format[0] is 'd' or 'M' ? Capital(text, culture) : text;
     }
 
+    /// <summary>The date and the time apart, as the time matters more. An own format stays whole, as nobody knows what comes first in it.</summary>
+    /// <returns>No date if there is only one part.</returns>
+    public static (string Date, string Time) Parts(DateTime now, string format, CultureInfo culture)
+    {
+        string text = Text(now, format, culture);
+        int gap = format == "" || Formats.Contains(format) ? text.LastIndexOf("   ", StringComparison.Ordinal) : -1;
+        return gap < 0 ? ("", text) : (text[..gap], text[(gap + 3)..]);
+    }
+
     /// <summary>The same for .NET, which then also finds the right form of a month's name.</summary>
     static string Translate(DateTime now, string format, CultureInfo culture)
     {

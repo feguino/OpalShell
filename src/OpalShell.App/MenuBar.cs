@@ -603,7 +603,7 @@ sealed class MenuBar : IDisposable
     void Draw()
     {
         BarButton? app = null;
-        if (IsOn(BarItem.App) && activeTarget != null && apps.TryGetValue(activeTarget, out var a)) app = new(AppKey, a.Name, a.Name, "", a.Image);
+        if (IsOn(BarItem.App) && activeTarget != null && apps.TryGetValue(activeTarget, out var a)) app = new(AppKey, a.Name, a.Name, "", a.Image, Strong: true);
         var right = new List<BarButton>();
         foreach (var (item, on) in trial ?? preferences.BarItems)
             if (on) right.AddRange(Buttons(item));
@@ -663,7 +663,8 @@ sealed class MenuBar : IDisposable
                 yield return new(BatteryKey, b.PluggedIn ? Words.Of("bar.battery.pluggedIn", b.Level) : Words.Of("bar.battery", b.Level), Symbol: BatterySymbol(b.Level, b.PluggedIn));
                 break;
             case BarItem.Clock:
-                yield return new(ClockKey, $"{BarClock.LongDate(now, region)}, {BarClock.Time(now, region)}", BarClock.Text(now, preferences.DateFormat, region));
+                var (date, time) = BarClock.Parts(now, preferences.DateFormat, region);
+                yield return new(ClockKey, $"{BarClock.LongDate(now, region)}, {BarClock.Time(now, region)}", time, Strong: date != "", Before: date);
                 break;
         }
     }

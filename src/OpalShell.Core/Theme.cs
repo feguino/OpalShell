@@ -60,6 +60,8 @@ public sealed record Theme
     public bool Blur { get; set; } = true;
     public Argb Indicator { get; set; } = Argb.Parse("#C0FFFFFF");
     public Argb ActiveIndicator { get; set; } = Argb.Parse("#FFA8E6FF");
+    /// <summary>The colors of the short line that marks what is in use: the open item of the menu bar, the active app, what is selected in the launcher and in Settings. Without them, the active indicator's color.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<Argb>? Glint { get; set; }
     public Argb Separator { get; set; } = Argb.Parse("#40FFFFFF");
     public Argb Label { get; set; } = Argb.Parse("#FFF4F6FF");
     public Argb LabelBackground { get; set; } = Argb.Parse("#F0232840");
@@ -71,6 +73,21 @@ public sealed record Theme
     [JsonIgnore] public IReadOnlyList<Argb> Panel => Surface ?? [LabelBackground];
     /// <summary>What BarTint comes down to.</summary>
     [JsonIgnore] public IReadOnlyList<Argb> Bar => BarTint ?? Panel;
+    /// <summary>What Glint comes down to.</summary>
+    [JsonIgnore] public IReadOnlyList<Argb> Mark => Glint ?? [ActiveIndicator];
+    /// <summary>How much of the label's color is left in a text beside something more important.</summary>
+    public const double Quiet = 0.86;
+    /// <summary>The ActiveIndicator's color for thin lines on the menu bar, or the label's where that could hardly be seen: the bar may be lighter than the other surfaces.</summary>
+    [JsonIgnore] public Argb BarAccent
+    {
+        get
+        {
+            Argb bar = Bar[0], back = new(255, Mix(bar.R), Mix(bar.G), Mix(bar.B));
+            return Contrast(ActiveIndicator, back) >= 3 ? ActiveIndicator with { A = 255 } : Label with { A = 255 };
+
+            byte Mix(byte part) => (byte)((part * bar.A + 128 * (255 - bar.A)) / 255); // over a wallpaper of medium brightness
+        }
+    }
     /// <summary>For text and symbols on the ActiveIndicator's color.</summary>
     [JsonIgnore] public Argb OnAccent => Brightness(ActiveIndicator) > 140 ? new(255, 0, 0, 0) : new(255, 255, 255, 255);
 
@@ -82,7 +99,7 @@ public sealed record Theme
     {
         Argb seen = accent = accent with { A = 255 };
         for (int part = 1; part <= 10 && Contrast(seen, LabelBackground) < 3; part++) seen = new(255, Mix(accent.R, Label.R, part), Mix(accent.G, Label.G, part), Mix(accent.B, Label.B, part));
-        return this with { ActiveIndicator = seen };
+        return this with { ActiveIndicator = seen, Glint = null };
 
         static byte Mix(byte from, byte to, int part) => (byte)(from + (to - from) * part / 10);
     }
@@ -100,7 +117,7 @@ public sealed record Theme
     /// <summary>The same sizes in the colors of a Windows contrast theme, with nothing see-through.</summary>
     public Theme WithContrast(Argb back, Argb text, Argb highlight) => this with
     {
-        Tint = [back], Border = [text], Surface = null, BarTint = null, BarBorder = null, Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
+        Tint = [back], Border = [text], Surface = null, BarTint = null, BarBorder = null, Glint = null, Indicator = text, ActiveIndicator = highlight, Separator = text, Label = text, LabelBackground = back,
         Badge = text, BadgeText = back,
     };
 
@@ -164,5 +181,6 @@ public sealed record Theme
         Surface = Surface is { Count: > 0 and <= 16 } ? Surface : null,
         BarTint = BarTint is { Count: > 0 and <= 16 } ? BarTint : null,
         BarBorder = BarBorder is { Count: > 0 and <= 16 } ? BarBorder : null,
+        Glint = Glint is { Count: > 0 and <= 16 } ? Glint : null,
     };
 }

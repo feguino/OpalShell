@@ -13,6 +13,7 @@
   "surface": [ "#F5FAFBFD", "#F5EEF1F8" ],
   "indicator": "#A0303A50",
   "activeIndicator": "#FF2F6FDE",
+  "glint": [ "#FF1F7FE0", "#FF7A55D8", "#FFCC4A93" ],
   "separator": "#38303A50",
   "label": "#FF1E2636",
   "labelBackground": "#F5FAFBFD"

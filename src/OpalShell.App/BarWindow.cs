@@ -118,7 +118,7 @@ sealed class BarWindow : IReadable
     void Draw()
     {
         if (renderer == null) return;
-        layout = renderer.Show(app, middle, right);
+        layout = renderer.Show(app, middle, right, drag == null);
         if (Focused != null && layout.Find(Focused) == null) Focused = layout.Cells.Count > 0 ? layout.Cells[0].Key : null;
         if (hovered != null && layout.Find(hovered) == null) hovered = null;
         Hold();
@@ -222,7 +222,7 @@ sealed class BarWindow : IReadable
         if (place.Contains(at.X, at.Y)) PointerMoved(at.X - place.X, at.Y - place.Y);
     }
 
-    void Mark() => renderer?.Mark(drag != null ? [HeldAt] : new[] { hovered, lit }.OfType<string>().Distinct().Select(layout.Find).OfType<Box>(), Focused == null ? null : layout.Find(Focused));
+    void Mark() => renderer?.Mark(drag != null ? [HeldAt] : new[] { hovered, lit }.OfType<string>().Distinct().Select(layout.Find).OfType<Box>(), drag != null || lit == null ? null : layout.Find(lit), Focused == null ? null : layout.Find(Focused));
 
     void ShowHint() => hint.Set(drag == null && lit == null && hovered != null && hovered != app?.Key ? Button(hovered)?.Hint ?? "" : "", hovered == null ? default : layout.Find(hovered) ?? default);
 
@@ -310,7 +310,7 @@ sealed class BarWindow : IReadable
         Hover(null);
         drag = (item, Along(pressedAt) - all.First(m => m.Item == item).Slot.Center, all.Select(m => m.Item).ToList());
         if (renderer != null) renderer.Slides = true;
-        ShowHint();
+        Draw(); // without the room between groups, which would change while the item moves
     }
 
     void DragTo(int x)

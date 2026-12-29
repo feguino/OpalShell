@@ -282,6 +282,18 @@ public sealed class MenuBarTests
         Assert.Null(bar.Find("tray"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Kinds_of_items_stand_apart(bool mirrored)
+    {
+        static int GroupOf(string key) => BarItems.GroupOf(Enum.Parse<BarItem>(key));
+        BarLayout bar = BarLayout.Create(1000, new(1), null, [("Tray", 24), ("Network", 26), ("Sound", 26), ("Clock", 90)], mirrored, groupOf: GroupOf);
+        (string, int)[] expected = [("Tray", 808), ("Network", 842), ("Sound", 868), ("Clock", 904)];
+        Assert.Equal(expected.Select(e => mirrored ? 1000 - e.Item2 - bar.Find(e.Item1)!.Value.Width : e.Item2), expected.Select(e => bar.Find(e.Item1)!.Value.X));
+        Assert.Equal(["Clock"], BarLayout.Create(130, new(1), null, [("Sound", 26), ("Clock", 90)], groupOf: GroupOf).Cells.Select(c => c.Key)); // the room counts too
+    }
+
     [Fact]
     public void Narrow_bar_shortens_the_app_and_keeps_the_clock()
     {
@@ -316,6 +328,19 @@ public sealed class MenuBarTests
                     var cells = BarLayout.Create(width, new(scale), ("app", 180), [("sound", 40), ("clock", 150)], middle: [("timer", 84), ("island", island)]).Cells;
                     for (int i = 0; i < cells.Count; i++) Assert.True(cells[i].Box.X >= (i == 0 ? 0 : cells[i - 1].Box.Right) && cells[i].Box.Right <= width);
                 }
+    }
+
+    [Theory]
+    [InlineData("", "Sat, Dec 26", true)]
+    [InlineData("ddd D MMM   HH:mm", "Sat 26 Dec", true)]
+    [InlineData("HH:mm", "", true)]
+    [InlineData("HH:mm   ddd", "", false)] // an own one stays whole
+    public void The_clock_has_the_time_apart_from_the_date(string format, string date, bool timeOnly)
+    {
+        var (first, last) = BarClock.Parts(Now, format, Region("en-US"));
+        Assert.Equal(date, first);
+        Assert.Equal(timeOnly, !last.Contains("   "));
+        Assert.Equal(BarClock.Text(Now, format, Region("en-US")), first == "" ? last : $"{first}   {last}");
     }
 
     // ---------- status island ----------

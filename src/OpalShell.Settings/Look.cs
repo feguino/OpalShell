@@ -32,6 +32,7 @@ static class Look
         ThemeMode mode = contrast ? ThemeMode.System : theme.IsDark ? ThemeMode.Dark : ThemeMode.Light;
         if (Application.Current.ThemeMode != mode) Application.Current.ThemeMode = mode;
         back = null;
+        Mark(contrast ? SystemColors.HighlightBrush : Gradient(theme.Mark.Select(Solid).ToList(), down: true));
         if (!contrast)
         {
             List<Color> surface = theme.Panel.Select(Solid).ToList();
@@ -44,6 +45,13 @@ static class Look
                 if (paint.Of(key, brush) is { } other) { own[key] = other; changed.Add(key); }
         }
         foreach (Window window in Application.Current.Windows) Dress(window);
+    }
+
+    /// <summary>The brush of the line beside what is selected.</summary>
+    static void Mark(Brush brush)
+    {
+        Application.Current.Resources["GlintBrush"] = brush;
+        changed.Add("GlintBrush");
     }
 
     /// <summary>The background and the title bar of a window. Again once it has a handle, if it has none yet.</summary>

@@ -9,11 +9,12 @@ namespace OpalShell.App;
 /// <param name="Hint">What a screen reader says, and the tooltip.</param>
 /// <param name="Faint">Turned off.</param>
 /// <param name="Pill">On a rounded plate of its own, with its picture cut to match: the status island.</param>
-/// <param name="Strong">In the theme's own color, to be noticed. Only for a pill.</param>
+/// <param name="Strong">To be noticed: a pill in the theme's own color, or heavier letters for others.</param>
 /// <param name="Wave">Bars instead of a picture: moving, or at rest. Only for a pill.</param>
 /// <param name="Room">Longer text is cut.</param>
+/// <param name="Before">A quieter text in front of the other.</param>
 /// <param name="Numbers">The text has numbers that change often. Each has the same room whatever its digits, and no digit is drawn twice. It can also have symbols.</param>
-sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false, bool? Wave = null, int Room = 260);
+sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false, bool? Wave = null, int Room = 260, string Before = "");
 
 /// <summary>Draws the menu bar.</summary>
 sealed class BarRenderer : IDisposable
@@ -38,6 +39,8 @@ sealed class BarRenderer : IDisposable
     /// <param name="Edge">Cuts the plate and the text to the size of now.</param>
     sealed record Pill(ContainerVisual Frame, SpriteVisual Plate, RectangleClip Edge) { public Box? Place { get; set; } public Wave? Wave { get; set; } }
     readonly Dictionary<string, (BarButton Button, ContainerVisual Visual)> drawn = []; // by key; a button that stays the same isn't drawn again
+    int appWidth; // with its whole name
+    bool open; // something is, so it has its glint
 
     public BarRenderer(nint hwnd, Theme theme, int width, int height, BarMeasures sizes)
     {
@@ -86,8 +89,9 @@ sealed class BarRenderer : IDisposable
     int Px(double value) => (int)Math.Round(value * scale);
 
     /// <summary>Shows these buttons.</summary>
+    /// <param name="grouped">With more room between the different kinds of items.</param>
     /// <returns>Where they are.</returns>
-    public BarLayout Show(BarButton? app, IReadOnlyList<BarButton> middle, IReadOnlyList<BarButton> right)
+    public BarLayout Show(BarButton? app, IReadOnlyList<BarButton> middle, IReadOnlyList<BarButton> right, bool grouped = true)
     {
         List<BarButton> all = app == null ? [.. middle, .. right] : [app, .. middle, .. right];
         bool animate = drawn.Count > 0 && DockWindow.Animations;
@@ -108,13 +112,14 @@ sealed class BarRenderer : IDisposable
             ContainerVisual visual = Draw(button);
             drawn[button.Key] = (button, visual);
             made.Add(button.Key);
+            if (button == app) appWidth = (int)visual.Size.X;
             if (!button.Pill) { content.Children.InsertAtTop(visual); continue; }
             if (!pills.TryGetValue(button.Key, out Pill? pill))
             {
                 pills[button.Key] = pill = new(compositor.CreateContainerVisual(), compositor.CreateSpriteVisual(), compositor.Rounded(default, PillHeight / 2f));
                 pill.Plate.Size = new(root.Size.X, root.Size.Y); // more than is ever seen of it
                 pill.Plate.Offset = new(Words.RightToLeft ? -root.Size.X : 0, 0, 0);
-                (pill.Edge.Top, pill.Edge.Bottom) = (Px(2), Px(2) + PillHeight);
+                (pill.Edge.Top, pill.Edge.Bottom) = (PillTop, PillTop + PillHeight);
                 pill.Frame.Clip = pill.Edge;
                 pill.Frame.Children.InsertAtTop(pill.Plate);
                 content.Children.InsertAtTop(pill.Frame);
@@ -126,14 +131,21 @@ sealed class BarRenderer : IDisposable
             if (button.Wave is not { } plays) continue;
             if (pill.Wave == null) // it goes on while the text beside it changes
             {
-                pill.Wave = new(compositor, theme.ActiveIndicator with { A = 255 }, WaveBar, WaveStep, Px(14));
+                pill.Wave = new(compositor, theme.BarAccent, WaveBar, WaveStep, Px(13));
                 pill.Wave.Visual.Centre(new(Words.RightToLeft ? -PillSide - WaveWidth : PillSide, 0, WaveWidth, (int)root.Size.Y));
                 pill.Frame.Children.InsertAtTop(pill.Wave.Visual);
             }
             pill.Wave.Show(plays, DockWindow.Animations);
         }
         int width = (int)root.Size.X;
-        BarLayout layout = BarLayout.Create(width, sizes, app == null ? null : (app.Key, Width(app)), right.Select(b => (b.Key, Width(b))).ToList(), Words.RightToLeft, middle.Select(b => (b.Key, Width(b))).ToList());
+        BarLayout layout = BarLayout.Create(width, sizes, app == null ? null : (app.Key, appWidth), right.Select(b => (b.Key, Width(b))).ToList(), Words.RightToLeft, middle.Select(b => (b.Key, Width(b))).ToList(), grouped ? k => MenuBar.ItemOf(k) is { } item ? BarItems.GroupOf(item) : 0 : null);
+        if (app != null && layout.Find(app.Key) is { } room && Math.Min(room.Width, appWidth) != Width(app)) // a long name ends with "…", and is whole again once there is room
+        {
+            Remove(app.Key, false);
+            ContainerVisual visual = Draw(app, room.Width);
+            drawn[app.Key] = (app, visual);
+            content.Children.InsertAtTop(visual);
+        }
         foreach (var (key, (_, visual)) in drawn)
         {
             Box? box = layout.Find(key);
@@ -167,7 +179,8 @@ sealed class BarRenderer : IDisposable
     int WaveBar => Math.Max(2, Px(2));
     int WaveStep => 2 * WaveBar;
     int WaveWidth => Wave.WidthOf(WaveBar, WaveStep);
-    int PillHeight => (int)root.Size.Y - 2 * Px(2) - 1;
+    int PillTop => Px(4);
+    int PillHeight => (int)root.Size.Y - 2 * PillTop;
 
     /// <summary>Gives a part of the island its place. Windows moves it there, from wherever it is just now.</summary>
     void Move(Pill pill, Box? to, bool animate)
@@ -240,11 +253,12 @@ sealed class BarRenderer : IDisposable
         }
     }
 
-    ContainerVisual Draw(BarButton button)
+    /// <param name="most">It can't be wider than this. 0 for no limit.</param>
+    ContainerVisual Draw(BarButton button, int most = 0)
     {
         var visual = compositor.CreateContainerVisual();
         int height = (int)root.Size.Y, side = button.Pill ? PillSide : sizes.Beside(6), x = side;
-        Argb ink = button.Strong ? theme.OnAccent : theme.Label;
+        Argb ink = button.Strong && button.Pill ? theme.OnAccent : theme.Label;
         SpriteVisual? picture = button.Image != null ? compositor.Picture(surfaces, button.Image) : button.Symbol != "" ? compositor.Text(surfaces, button.Symbol, Px(16), 2 * height, ink, Visuals.Symbols) : null;
         if (button.Faint && picture != null) picture.Opacity = 0.45f;
         if (button.Image != null) picture!.Size = new(Px(button.Text == "" && !button.Pill ? 16 : 18));
@@ -252,7 +266,7 @@ sealed class BarRenderer : IDisposable
         int front = button.Wave != null ? WaveWidth : (int)(picture?.Size.X ?? 0);
         if (button.Text == "")
         {
-            int width = button.Pill ? front + 2 * side : Px(16) + 2 * sizes.Beside(4); // the icons stand close together
+            int width = button.Pill ? front + 2 * side : Px(16) + 2 * sizes.Beside(5); // close together, and as wide as they are high when lit
             picture?.Centre(new(0, 0, width, height));
             visual.Size = new(width, height);
         }
@@ -260,12 +274,21 @@ sealed class BarRenderer : IDisposable
         {
             picture?.Centre(new(x, 0, front, height));
             if (front > 0) x += front + Px(8);
-            Visual text = button.Numbers ? Numbers(button.Text) : compositor.Text(surfaces, button.Text, Px(13), Px(button.Room), ink);
+            if (button.Before != "")
+            {
+                SpriteVisual before = compositor.Text(surfaces, button.Before, Px(13), Px(button.Room), ink);
+                before.Opacity = (float)Theme.Quiet;
+                before.Centre(new(x, 0, (int)before.Size.X, height));
+                visual.Children.InsertAtTop(before);
+                x += (int)before.Size.X + Px(9);
+            }
+            int room = most > 0 ? Math.Clamp(most - x - side, 1, Px(button.Room)) : Px(button.Room);
+            Visual text = button.Numbers ? Numbers(button.Text) : compositor.Text(surfaces, button.Text, Px(13), room, ink, strong: button.Strong && !button.Pill);
             if (button.Pill && button.Faint) text.Opacity = 0.7f;
             text.Centre(new(x, 0, (int)text.Size.X, height));
             visual.Children.InsertAtTop(text);
             int step = !button.Numbers && button.Text.Any(char.IsAsciiDigit) ? Px(6) : 1; // so that the neighbors don't move with every minute
-            visual.Size = new((x + (int)text.Size.X + side + step - 1) / step * step, height);
+            visual.Size = new(most > 0 ? most : (x + (int)text.Size.X + side + step - 1) / step * step, height);
         }
         if (picture != null) visual.Children.InsertAtTop(picture);
         if (Words.RightToLeft) foreach (Visual part in visual.Children) part.Offset = part.Offset with { X = visual.Size.X - part.Offset.X - part.Size.X };
@@ -310,6 +333,7 @@ sealed class BarRenderer : IDisposable
         {
             SpriteVisual known = Piece(text), piece = compositor.CreateSpriteVisual();
             (piece.Brush, piece.Size, piece.Offset) = (known.Brush, known.Size, new(x, MathF.Round((height - known.Size.Y) / 2), 0));
+            if (IsSymbol(text[0])) piece.Opacity = (float)Theme.Quiet; // the number matters more
             all.Children.InsertAtTop(piece);
             x += piece.Size.X;
         }
@@ -319,22 +343,36 @@ sealed class BarRenderer : IDisposable
 
     SpriteVisual Piece(string text) => pieces.TryGetValue(text, out SpriteVisual? piece) ? piece : pieces[text] = IsSymbol(text[0]) ? compositor.Text(surfaces, text, Px(15), Px(40), theme.Label, Visuals.Symbols) : compositor.Text(surfaces, text, Px(13), Px(260), theme.Label);
 
-    /// <summary>Marks the button that is open or under the pointer, and the one the keyboard is on.</summary>
-    public void Mark(IEnumerable<Box> lit, Box? focus)
+    /// <summary>Marks the button under the pointer, the one that is open, and the one the keyboard is on.</summary>
+    /// <param name="lit">With a plate. The open one is one of them.</param>
+    /// <param name="open">Has the glint at the edge of the bar, where its panel or menu comes from.</param>
+    public void Mark(IEnumerable<Box> lit, Box? open, Box? focus)
     {
         Visuals.Clear(marks);
-        foreach (Box box in lit) marks.Children.InsertAtTop(compositor.Plate(Inside(box), Radius(box), theme.Label with { A = 0x24 }));
+        foreach (Box box in lit) marks.Children.InsertAtTop(compositor.Plate(Inside(box), Radius(box), theme.Label with { A = (byte)(box == open ? 0x2C : 0x1C) }));
+        if (open is { } from)
+        {
+            int side = Math.Min(Px(6), from.Width / 4), thick = Math.Max(2, Px(2));
+            SpriteVisual glint = compositor.Glint(theme, new(from.X + side, (int)root.Size.Y - thick, from.Width - 2 * side, thick));
+            marks.Children.InsertAtTop(glint);
+            if (!this.open && DockWindow.Animations) // it spreads from the middle
+            {
+                glint.CenterPoint = new(glint.Size / 2, 0);
+                Animate(glint, "Scale.X", 0.2f, 1);
+            }
+        }
+        this.open = open != null;
         if (focus is not { } f) return;
         Box at = Inside(f);
-        ShapeVisual ring = compositor.Ring(new(at.Width, at.Height), Radius(f), MathF.Max(1, MathF.Round(1.5f * (float)scale)), compositor.Paint(theme.ActiveIndicator));
+        ShapeVisual ring = compositor.Ring(new(at.Width, at.Height), Radius(f), MathF.Max(1, MathF.Round(1.5f * (float)scale)), compositor.Paint(theme.BarAccent));
         ring.Offset = new(at.X, at.Y, 0);
         marks.Children.InsertAtTop(ring);
 
-        float Radius(Box box) => pills.Values.Any(p => p.Place == box) ? Inside(box).Height / 2f : Px(6);
+        float Radius(Box box) => pills.Values.Any(p => p.Place == box) ? Inside(box).Height / 2f : Px(7);
     }
 
     /// <summary>The part of a button that is lit.</summary>
-    Box Inside(Box box) => new(box.X, Px(2), box.Width, (int)root.Size.Y - 2 * Px(2) - 1);
+    Box Inside(Box box) => new(box.X, Px(3), box.Width, (int)root.Size.Y - 2 * Px(3));
 
     public void Dispose() { disposed = true; foreach (Pill pill in pills.Values) pill.Wave?.Stop(); target.Dispose(); surfaces.Dispose(); compositor.Dispose(); }
 }

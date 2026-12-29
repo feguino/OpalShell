@@ -33,6 +33,9 @@ public static class BarItems
     /// <summary>The active app and the island can't move, and nothing can take their places.</summary>
     public static bool CanMove(BarItem item) => item >= Movable;
 
+    /// <summary>Items that belong together stand close to each other, with more room before the next kind: icons of other programs, system information, the PC's controls, and the clock.</summary>
+    public static int GroupOf(BarItem item) => item switch { BarItem.Tray => 1, BarItem.System => 2, BarItem.Clock => 4, _ => 3 };
+
     /// <summary>Moves an item to where another one is: before it, or after it if it comes from the left. All others keep their order, also those that don't show.</summary>
     public static IReadOnlyList<(BarItem Item, bool On)> Move(IReadOnlyList<(BarItem Item, bool On)> items, BarItem item, BarItem place)
     {

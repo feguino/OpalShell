@@ -16,15 +16,22 @@ public static class TextFont
         if (font.IsInstalled)
         {
             bool there = Exists(font.Family!);
-            if (there) Gdi.UseFont(Exists(font.Family + " Medium") ? font.Family + " Medium" : font.Family);
+            if (there) Gdi.UseFont(Exists(font.Family + " Medium") ? font.Family + " Medium" : font.Family, Exists(font.Family + " SemiBold") ? font.Family + " SemiBold" : font.Family);
             else Use(AppFont.Find(AppFont.Default), folder);
             return there;
         }
-        string file = Path.Combine(folder, font.Files + "-Medium.ttf");
-        bool usable = font.Family == null || loaded.Contains(file) || AddFontResourceExW(file, 0x10, 0) > 0; // FR_PRIVATE
-        if (font.Family != null && usable) loaded.Add(file);
-        Gdi.UseFont(usable && font.Family != null ? font.Family + " Medium" : null); // GDI knows each weight as a family of its own
+        bool usable = font.Family == null || Load("Medium");
+        if (usable && font.Family != null) Gdi.UseFont(font.Family + " Medium", Load("SemiBold") ? font.Family + " SemiBold" : null); // GDI knows each weight as a family of its own
+        else Gdi.UseFont(null);
         return usable;
+
+        bool Load(string weight)
+        {
+            string file = Path.Combine(folder, $"{font.Files}-{weight}.ttf");
+            if (loaded.Contains(file)) return true;
+            if (AddFontResourceExW(file, 0x10, 0) == 0) return false; // FR_PRIVATE
+            return loaded.Add(file);
+        }
     }
 
     /// <summary>Whether Windows has a font family with this name, and its lines fit the menu bar. Those of some fonts, for formulas, are six times as high as the letters.</summary>

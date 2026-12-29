@@ -267,8 +267,8 @@ sealed partial class DockRenderer : IDisposable
             SpriteVisual dot = visuals.Dot;
             dot.IsVisible = item.Running;
             if (!item.Running) continue;
-            float height = MathF.Round(3.5f * g.Scale), width = item.Active ? MathF.Round(14 * g.Scale) : height;
-            dot.Brush = compositor.Paint(item.Active ? theme.ActiveIndicator : theme.Indicator);
+            float height = MathF.Round(3.5f * g.Scale), width = item.Active ? MathF.Round(18 * g.Scale) : height;
+            dot.Brush = item.Active ? compositor.Gradient(theme.Mark, g.Upright) : compositor.Paint(theme.Indicator);
             dot.Size = Size2(g, width, height);
             dot.Clip = Rounded(dot.Size, height / 2);
             dot.Offset = Place3(g, 0, g.Across(g.IconBottom + 4 * g.Scale, height));
@@ -299,6 +299,7 @@ sealed partial class DockRenderer : IDisposable
         text.Size = new(image.Width, image.Height);
         text.Offset = new(side, MathF.Round((g.LabelHeight - image.Height) / 2), 0);
         bubble.Children.InsertAtTop(text);
+        bubble.Children.InsertAtTop(compositor.Ring(bubble.Size, 8 * g.Scale, MathF.Max(1, MathF.Round(g.Scale)), compositor.Paint(theme.Label with { A = 0x24 }))); // or it could hardly be told from a dark wallpaper
         labelLayer.Children.InsertAtTop(bubble);
         if (!first || !animate) return;
         using var fade = compositor.CreateScalarKeyFrameAnimation();

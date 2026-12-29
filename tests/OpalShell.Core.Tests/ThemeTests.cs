@@ -34,6 +34,61 @@ public sealed class ThemeTests
         Assert.True(Contrast(theme.OnAccent, theme.ActiveIndicator) >= 4.5);
     }
 
+    [Theory, MemberData(nameof(Files))]
+    public void Quieter_text_on_the_menu_bar_is_readable(string file)
+    {
+        Theme theme = Load(file);
+        Argb quiet = theme.Label with { A = (byte)(theme.Label.A * Theme.Quiet) };
+        foreach (Argb tint in theme.Bar)
+            foreach (Argb wallpaper in new[] { Argb.Parse("#FFFFFF"), Argb.Parse("#000000") })
+            {
+                Argb back = Over(tint, wallpaper);
+                Assert.True(Contrast(Over(quiet, back), back) >= 4.5, $"{theme.Name} over {wallpaper}: {Contrast(Over(quiet, back), back):0.0}");
+            }
+    }
+
+    [Theory, MemberData(nameof(Files))]
+    public void The_glint_can_be_seen_all_along(string file)
+    {
+        Theme theme = Load(file);
+        foreach (Argb part in theme.Mark)
+            foreach (Argb surface in theme.Panel.Append(theme.LabelBackground)) Assert.True(Contrast(part, surface with { A = 255 }) >= 3, $"{theme.Name}: {part} on {surface}: {Contrast(part, surface with { A = 255 }):0.0}");
+    }
+
+    [Fact]
+    public void The_glint_follows_the_accent_and_contrast_themes()
+    {
+        Argb blue = Argb.Parse("#0078D4"), black = Argb.Parse("#000000"), white = Argb.Parse("#FFFFFF");
+        Theme opal = Load("opal.json");
+        Assert.True(opal.Mark.Count > 1);
+        Theme accented = WithBlue("opal");
+        Assert.Equal([accented.ActiveIndicator], accented.Mark);
+        Assert.Equal([blue], opal.WithContrast(black, white, blue).Mark);
+        Assert.Null(Theme.Parse("""{ "glint": [] }""").Glint);
+        Assert.Equal([new Theme().ActiveIndicator], new Theme().Mark); // a theme from before
+    }
+
+    [Fact]
+    public void Thin_lines_on_the_menu_bar_never_disappear_in_it()
+    {
+        Theme onyx = Load("onyx.json"), opal = Load("opal.json");
+        Assert.Equal(opal.ActiveIndicator, opal.BarAccent);
+        Assert.Equal(onyx.Label with { A = 255 }, WithBlue("onyx").BarAccent); // it would hardly show on its lighter bar
+    }
+
+    static Theme WithBlue(string id)
+    {
+        string dir = Directory.CreateTempSubdirectory("opalshell-test").FullName;
+        try
+        {
+            var preferences = new Preferences(dir, Folder, () => false, _ => { });
+            Assert.True(preferences.UseTheme(id));
+            preferences.SetAccent("#0078D4");
+            return preferences.Theme;
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void Everything_that_opens_has_the_same_colours()
     {
@@ -62,8 +117,9 @@ public sealed class ThemeTests
     [Fact]
     public void Themes_without_menu_bar_colours_stay_as_they_were()
     {
-        string json = Load("opal.json").ToJson();
+        string json = new Theme().ToJson();
         Assert.DoesNotContain("bar", json);
+        Assert.DoesNotContain("glint", json);
         Assert.DoesNotContain("vertical", json);
         Assert.Null(Theme.Parse("""{ "barTint": [] }""").BarTint);
     }
