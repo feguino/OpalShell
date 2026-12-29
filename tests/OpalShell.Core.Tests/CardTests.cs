@@ -89,6 +89,28 @@ public class CardTests
         Assert.Equal(new Box(1564, 226, 332, 332), Space.Free(CardSize.Large, [all[0]])); // below it
     }
 
+    [Fact]
+    public void A_card_is_added_and_changes_its_size_between_the_others()
+    {
+        Card elsewhere = Clock(CardCorner.TopRight, 24, 24) with { Screen = "b" };
+        Card first = Space.Added(CardKind.Clock, "a", [elsewhere])!;
+        Assert.Equal(Clock(CardCorner.TopRight, 24, 24), first); // the other one is on another screen
+        Card second = Space.Added(CardKind.Clock, "a", [elsewhere, first])!;
+        Assert.Equal(Clock(CardCorner.TopRight, 24, 196), second);
+
+        Card alone = Space.Resized([elsewhere, first], 1, CardSize.Large)!;
+        Assert.Equal(first with { Size = CardSize.Large }, alone); // it keeps its corner
+        Card[] all = [elsewhere, first with { Seconds = true }, second];
+        Card large = Space.Resized(all, 1, CardSize.Large)!;
+        Assert.Equal((CardSize.Large, "a", true), (large.Size, large.Screen, large.Seconds));
+        Assert.False(Space.PlaceOf(large).Overlaps(Space.PlaceOf(second)));
+
+        CardSpace tiny = new(new(0, 0, 200, 200), 1);
+        Assert.Null(tiny.Resized([first], 0, CardSize.Large));
+        Assert.Null(tiny.Added(CardKind.Clock, "a", [first]));
+        Assert.Null(Space.Added(CardKind.Clock, "a", [.. Enumerable.Repeat(elsewhere, Card.Most)]));
+    }
+
     [Theory]
     [InlineData(1730, 60, 1736, 54)] // the corner
     [InlineData(1557, 60, 1564, 54)] // beside the other card, in line with it

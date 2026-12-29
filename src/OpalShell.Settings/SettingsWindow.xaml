@@ -241,6 +241,12 @@
                     <TextBlock Style="{StaticResource PageName}" Text="{local:Word menu.add.launcher}" />
                 </DockPanel>
             </ListBoxItem>
+            <ListBoxItem x:Name="WidgetsTab" AutomationProperties.Name="{local:Word menu.widgets}">
+                <DockPanel>
+                    <Border Style="{StaticResource Tile}" Background="#B4632A"><TextBlock Style="{StaticResource Symbol}" Tag="&#xF246;" /></Border>
+                    <TextBlock Style="{StaticResource PageName}" Text="{local:Word menu.widgets}" />
+                </DockPanel>
+            </ListBoxItem>
             <ListBoxItem x:Name="KeysTab" AutomationProperties.Name="{local:Word settings.keys}">
                 <DockPanel>
                     <Border Style="{StaticResource Tile}" Background="#3E7C6B"><TextBlock Style="{StaticResource Symbol}" Tag="&#xE765;" /></Border>
@@ -575,6 +581,30 @@
                                     </DockPanel>
                                 </StackPanel>
                             </Border>
+                        </StackPanel>
+
+                        <StackPanel x:Name="WidgetsPage">
+                            <Border Style="{StaticResource Card}">
+                                <CheckBox x:Name="WidgetsBox" AutomationProperties.Name="{local:Word settings.widgets.show}" AutomationProperties.HelpText="{Binding ElementName=WidgetsNote, Path=Text}" Checked="WidgetsChanged" Unchecked="WidgetsChanged">
+                                    <StackPanel>
+                                        <TextBlock TextWrapping="Wrap" Text="{local:Word settings.widgets.show}" />
+                                        <TextBlock x:Name="WidgetsNote" Style="{StaticResource Note}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Border>
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word widget.add}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel x:Name="WidgetKinds" />
+                            </Border>
+                            <TextBlock x:Name="WidgetResult" Style="{StaticResource Below}" Margin="2,8,2,-12" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.widgets.yours}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock x:Name="NoWidgets" Margin="14,12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{local:Word settings.widgets.none}" />
+                                    <StackPanel x:Name="WidgetList" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Below}" Text="{local:Word settings.widgets.yours.note}" />
                         </StackPanel>
 
                         <StackPanel x:Name="KeysPage">

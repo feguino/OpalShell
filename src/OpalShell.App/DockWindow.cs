@@ -880,7 +880,7 @@ sealed class DockWindow : IDisposable, IReadable
         nint widgetMenu = CreatePopupMenu();
         AppendMenuW(widgetMenu, preferences.Cards.Count == 0 ? 1u : preferences.Widgets ? 8u : 0, 27, Words.Of("menu.widgets.show")); // grayed; ticked
         AppendMenuW(widgetMenu, 0x800, 0, "");
-        foreach (CardKind kind in Enum.GetValues<CardKind>()) AppendMenuW(widgetMenu, 0, FirstCard + (int)kind, Words.Of("menu.widgets.add", CardGroup.NameOf(kind)));
+        foreach (CardKind kind in Enum.GetValues<CardKind>()) AppendMenuW(widgetMenu, 0, FirstCard + (int)kind, Words.Of("menu.widgets.add", Card.NameOf(kind)));
         AppendMenuW(menu, 0x10, widgetMenu, Words.Of("menu.widgets"));
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, Words.Of("menu.previews"));
         AppendMenuW(menu, preferences.Badges ? 8u : 0, 18, Words.Of("menu.badges"));

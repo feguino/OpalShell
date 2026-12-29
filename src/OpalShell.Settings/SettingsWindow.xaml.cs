@@ -105,18 +105,27 @@ public sealed partial class SettingsWindow : Window
     /// <summary>Keeps the title in view on a screen that is lower than the main one.</summary>
     void FitScreen()
     {
-        Native.GetWindowRect(new WindowInteropHelper(this).Handle, out RECT at);
-        if (Screens.List().FirstOrDefault(s => s.Area.Contains((at.Left + at.Right) / 2, (at.Top + at.Bottom) / 2)) is not { } screen) return;
+        if (ScreenHere is not { } screen) return;
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleY, room = screen.Work.Height / scale;
         Height = Math.Min(Height, room);
         Top = screen.Work.Y / scale + (room - Height) / 2;
+    }
+
+    /// <summary>The one with the middle of this window.</summary>
+    Core.Screen? ScreenHere
+    {
+        get
+        {
+            Native.GetWindowRect(Handle, out RECT at);
+            return Screens.List().FirstOrDefault(s => s.Area.Contains((at.Left + at.Right) / 2, (at.Top + at.Bottom) / 2));
+        }
     }
 
     // ---------- pages ----------
 
     void PageChosen(object sender, SelectionChangedEventArgs e)
     {
-        foreach (var (tab, page) in new[] { (GeneralTab, GeneralPage), (AppearanceTab, AppearancePage), (DockTab, DockPage), (BarTab, BarPage), (LauncherTab, LauncherPage), (KeysTab, KeysPage), (AboutTab, AboutPage) })
+        foreach (var (tab, page) in new[] { (GeneralTab, GeneralPage), (AppearanceTab, AppearancePage), (DockTab, DockPage), (BarTab, BarPage), (LauncherTab, LauncherPage), (WidgetsTab, WidgetsPage), (KeysTab, KeysPage), (AboutTab, AboutPage) })
         {
             page.Visibility = tab.IsSelected ? Visibility.Visible : Visibility.Collapsed;
             if (tab.IsSelected) PageTitle.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding { Source = tab, Path = new(AutomationProperties.NameProperty) });
@@ -338,6 +347,7 @@ public sealed partial class SettingsWindow : Window
             PositionBox.SelectedIndex = (int)preferences.Position; // listed in the same order
             ShowScreens(ScreenBox, ScreenRow, preferences.Screen);
             ShowBar();
+            ShowWidgets();
             ShowKeys();
             LauncherNote.Text = Words.Of("settings.launcher.note", Words.Of("settings.keys"));
             HideBox.ItemsSource = WaysToHide;
@@ -789,6 +799,157 @@ public sealed partial class SettingsWindow : Window
     {
         var when = (HideWhen)HideBox.SelectedIndex;
         if (Enum.IsDefined(when)) Change(() => preferences.SetHide(when));
+    }
+
+    // ---------- desktop widgets ----------
+
+    /// <summary>What can be changed of a widget in the list.</summary>
+    sealed record WidgetRow(CardKind Kind, TextBlock Where, ComboBox Size, CheckBox? Seconds, Button Remove);
+    readonly List<WidgetRow> widgetRows = []; // in the order of the settings
+    Language? widgetLanguage; // of the texts in the lists
+
+    void ShowWidgets()
+    {
+        WidgetsBox.IsChecked = preferences.Widgets;
+        WidgetsNote.Text = preferences.WidgetShortcut is { } keys ? Words.Of("settings.widgets.show.keys", keys.Text) : Words.Of("settings.widgets.show.note");
+        IReadOnlyList<Card> cards = preferences.Cards;
+        if (widgetLanguage != Words.Current)
+        {
+            widgetLanguage = Words.Current;
+            WidgetKinds.Children.Clear();
+            foreach (CardKind kind in Enum.GetValues<CardKind>()) AddRow(WidgetKinds, KindRow(kind));
+            widgetRows.Clear();
+        }
+        // Rows are only made again if they are for other widgets: a new one loses the keyboard's place.
+        if (widgetRows.Count == 0 || !widgetRows.Select(r => r.Kind).SequenceEqual(cards.Select(c => c.Kind)))
+        {
+            widgetRows.Clear();
+            WidgetList.Children.Clear();
+            foreach (Card card in cards) AddRow(WidgetList, CardRow(card.Kind, widgetRows.Count));
+        }
+        NoWidgets.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        IReadOnlyList<Core.Screen> screens = Screens.List();
+        for (int i = 0; i < cards.Count; i++)
+        {
+            Card card = cards[i];
+            string corner = card.Corner switch
+            {
+                CardCorner.TopLeft => Words.Of("settings.widgets.topLeft"), CardCorner.TopRight => Words.Of("settings.widgets.topRight"),
+                CardCorner.BottomLeft => Words.Of("settings.widgets.bottomLeft"), _ => Words.Of("settings.widgets.bottomRight"),
+            };
+            string where = screens.FirstOrDefault(s => s.Id == card.Screen) is not { } screen ? Words.Of("screen.gone") : screens.Count > 1 ? $"{corner} \u00B7 {screen.Name}" : corner;
+            WidgetRow row = widgetRows[i];
+            row.Where.Text = where;
+            row.Size.SelectedIndex = Card.SizesOf(card.Kind).ToList().IndexOf(card.Size);
+            if (row.Seconds != null) row.Seconds.IsChecked = card.Seconds;
+            foreach (Control part in new Control?[] { row.Size, row.Seconds, row.Remove }.OfType<Control>()) AutomationProperties.SetHelpText(part, $"{Card.NameOf(card.Kind)}, {where}"); // which of the clocks it is for
+        }
+    }
+
+    void AddRow(Panel list, UIElement row)
+    {
+        if (list.Children.Count > 0) list.Children.Add(new Border { Style = (Style)FindResource("Line") });
+        list.Children.Add(row);
+    }
+
+    /// <summary>A name with a smaller text below it.</summary>
+    (StackPanel All, TextBlock Note) Named(string name, string note)
+    {
+        var below = new TextBlock { Text = note, Style = (Style)FindResource("Note") };
+        var all = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        all.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap });
+        all.Children.Add(below);
+        return (all, below);
+    }
+
+    /// <summary>A kind of widget that can be added.</summary>
+    DockPanel KindRow(CardKind kind)
+    {
+        var add = new Button { Content = Words.Of("settings.widgets.add"), Margin = new(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(add, Words.Of("menu.widgets.add", Card.NameOf(kind)));
+        add.Click += (_, _) => AddWidget(kind);
+        var row = new DockPanel { Style = (Style)FindResource("Row") };
+        DockPanel.SetDock(add, Dock.Right);
+        row.Children.Add(add);
+        row.Children.Add(Named(Card.NameOf(kind), kind switch { _ => Words.Of("settings.widgets.clock.note") }).All);
+        return row;
+    }
+
+    /// <summary>A widget that is on the desktop.</summary>
+    StackPanel CardRow(CardKind kind, int at)
+    {
+        var size = new ComboBox { ItemsSource = Card.SizesOf(kind).Select(Card.NameOf).ToList(), MinWidth = 110, Margin = new(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(size, Words.Of("widget.size"));
+        size.SelectionChanged += (_, _) => { if (size.SelectedIndex >= 0) ResizeWidget(at, Card.SizesOf(kind)[size.SelectedIndex]); };
+        var remove = new Button { Content = Words.Of("widget.remove"), Margin = new(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        remove.Click += (_, _) => RemoveWidget(at);
+        var row = new DockPanel { Style = (Style)FindResource("Row") };
+        DockPanel.SetDock(remove, Dock.Right);
+        DockPanel.SetDock(size, Dock.Right);
+        var (name, where) = Named(Card.NameOf(kind), "");
+        (size.TabIndex, remove.TabIndex) = (0, 1); // as they are seen, and not as they are docked
+        KeyboardNavigation.SetTabNavigation(row, KeyboardNavigationMode.Local);
+        row.Children.Add(remove);
+        row.Children.Add(size);
+        row.Children.Add(name);
+        var all = new StackPanel();
+        all.Children.Add(row);
+        CheckBox? seconds = null;
+        if (kind == CardKind.Clock)
+        {
+            seconds = new CheckBox { Content = new TextBlock { Text = Words.Of("widget.seconds"), TextWrapping = TextWrapping.Wrap }, Padding = new(14, 0, 14, 12) };
+            AutomationProperties.SetName(seconds, Words.Of("widget.seconds"));
+            seconds.Checked += (_, _) => ChangeWidget(at, c => c with { Seconds = true });
+            seconds.Unchecked += (_, _) => ChangeWidget(at, c => c with { Seconds = false });
+            all.Children.Add(seconds);
+        }
+        widgetRows.Add(new(kind, where, size, seconds, remove));
+        return all;
+    }
+
+    void WidgetsChanged(object sender, RoutedEventArgs e) => Set(WidgetsBox, preferences.SetWidgets);
+
+    /// <summary>It goes on the screen where this window is, and all widgets show.</summary>
+    void AddWidget(CardKind kind) => Change(() =>
+    {
+        Card? card = ScreenHere is { } screen ? new CardSpace(screen.Work, Screens.ScaleOf(screen)).Added(kind, screen.Id, preferences.Cards) : null;
+        WidgetResult.Text = card == null ? Words.Of("widget.full") : Words.Of("settings.widgets.added", Card.NameOf(kind));
+        if (card == null) return;
+        preferences.SetCards([.. preferences.Cards, card]);
+        preferences.SetWidgets(true);
+    });
+
+    /// <param name="to">Null to leave it as it is.</param>
+    void ChangeWidget(int at, Func<Card, Card?> to) => Change(() =>
+    {
+        WidgetResult.Text = "";
+        List<Card> all = [.. preferences.Cards];
+        if (!widgetRows.Select(r => r.Kind).SequenceEqual(all.Select(c => c.Kind))) return; // added or removed on the desktop meanwhile
+        if (to(all[at]) is not { } changed) return;
+        all[at] = changed;
+        preferences.SetCards(all);
+    });
+
+    void ResizeWidget(int at, CardSize size) => ChangeWidget(at, card =>
+    {
+        if (Screens.List().FirstOrDefault(s => s.Id == card.Screen) is not { } screen) return card with { Size = size }; // it gets its place once the screen is back
+        Card? changed = new CardSpace(screen.Work, Screens.ScaleOf(screen)).Resized(preferences.Cards, at, size);
+        if (changed == null) WidgetResult.Text = Words.Of("widget.full");
+        return changed;
+    });
+
+    void RemoveWidget(int at)
+    {
+        Change(() =>
+        {
+            WidgetResult.Text = "";
+            List<Card> all = [.. preferences.Cards];
+            if (!widgetRows.Select(r => r.Kind).SequenceEqual(all.Select(c => c.Kind))) return;
+            all.RemoveAt(at);
+            preferences.SetCards(all);
+        });
+        if (widgetRows.Count > 0) widgetRows[Math.Min(at, widgetRows.Count - 1)].Remove.Focus(); // its own button is gone
+        else WidgetKinds.Children.OfType<DockPanel>().First().Children.OfType<Button>().First().Focus();
     }
 
     // ---------- keyboard shortcuts ----------

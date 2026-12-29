@@ -10,7 +10,7 @@ sealed class ClockCard(CardGroup group, Card card) : CardWindow(group, card)
 {
     CompositionSpriteShape? hour, minute, second;
 
-    protected override string Name => CardGroup.NameOf(CardKind.Clock);
+    protected override string Name => Core.Card.NameOf(CardKind.Clock);
     protected override string Said => BarClock.Time(DateTime.Now, CultureInfo.CurrentCulture);
     public override bool WantsSeconds => Card.Seconds;
     public override IEnumerable<Choice> Choices => [new(Words.Of("widget.seconds"), "", () => Group.SetSeconds(this, !Card.Seconds), Card.Seconds)];

@@ -348,12 +348,12 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 
 ### Desktop widgets
 
-Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base and the clock](#the-base-and-the-clock) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
+Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock) and the page in Settings are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
 
 **Order of work.** The risky part comes first:
 
 1. A prototype: one empty card that stays on the desktop. The rest waits until it passes the tries below. **Built.**
-2. The base and the page in Settings, with the clock as the first card. **The base and the clock are built**, the page in Settings isn't.
+2. The base and the page in Settings, with the clock as the first card. **Built.**
 3. Date, calendar and player, which show what OpalShell already knows.
 4. Agenda, then weather, which need data from outside.
 5. Measuring everything together.
@@ -402,7 +402,7 @@ Built and tried on 29 December 2026, on Windows 11 build 26300 with two screens 
 
 #### The base and the clock
 
-Built and tried on 29 December 2026 on the same PC. Until there is a page in Settings, **Desktop widgets** in the Dock's right-click menu adds and hides them. A card's own menu has its size, options, **Add a widget**, **Hide all widgets** and **Remove**.
+Built and tried on 29 December 2026 on the same PC. **Desktop widgets** in the Dock's right-click menu adds and hides them, as the page in Settings does. A card's own menu has its size, options, **Add a widget**, **Hide all widgets** and **Remove**.
 
 - **Places.** A card that is moved jumps to a line from 10 pixels away. Dropped on another card, it goes to the nearest free place. There can be 40 on all screens together.
 - **Settings and profiles.** The cards are in the settings file, and profiles leave them out.
@@ -443,7 +443,7 @@ These are for the Dock and the clocks alone, without the menu bar, in a build fo
   - **The limit** is 10,000 requests a day "by IP addresses and application". If that means all copies of OpalShell together, at 24 a day it would be reached with about 400 users. **Ask Open-Meteo before publishing it.** If OpalShell is ever sold, it needs a paid plan or another service.
   - Without an answer, the last forecast stays with its time, and after a day the card says that there is none.
 
-**In Settings.** A page of its own: one switch for all widgets, off by default, then the cards to add, with the options of each. **Add widget** is also in the right-click menu of the Dock. The settings file gets a list of cards with their kind, size, place and options. Profiles leave the cards out at first.
+**In Settings. Built** on 29 December 2026. A page of its own: one switch for all widgets, off by default, then the kinds to add, then a list of the cards that are there, with the size and options of each and **Remove**. A new card goes on the screen where Settings is, and turns the widgets on. A card whose screen is gone is in the list too, so it can be removed. Adding is also in the right-click menu of the Dock. The settings file gets a list of cards with their kind, size, place and options. Profiles leave the cards out at first.
 
 **In the code.** Places, sizes, repeated appointments, and reading of the forecast go in `Core`, with tests. The calendar store and the order of windows go in `Platform`. The cards are in `App`, drawn like the panels.
 

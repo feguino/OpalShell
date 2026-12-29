@@ -15,6 +15,9 @@ public sealed record Card(CardKind Kind, CardSize Size, string Screen, CardCorne
     /// <summary>The sizes there are of a kind, from small to large.</summary>
     public static IReadOnlyList<CardSize> SizesOf(CardKind kind) => kind switch { _ => [CardSize.Small, CardSize.Large] };
 
+    public static string NameOf(CardKind kind) => kind switch { _ => Words.Of("widget.clock") };
+    public static string NameOf(CardSize size) => size switch { CardSize.Small => Words.Of("widget.size.small"), CardSize.Medium => Words.Of("widget.size.medium"), _ => Words.Of("widget.size.large") };
+
     /// <summary>What can be used of a settings file.</summary>
     public static IReadOnlyList<Card> From(IReadOnlyList<SavedCard?>? saved)
     {
@@ -88,6 +91,26 @@ public readonly record struct CardSpace(Box Work, double Scale)
         return all;
     }
 
+    /// <summary>A new card at the first free place of a screen. Null if there is none.</summary>
+    /// <param name="all">The cards of all screens.</param>
+    public Card? Added(CardKind kind, string screen, IReadOnlyList<Card> all)
+    {
+        if (all.Count >= Card.Most) return null;
+        CardSize size = Card.SizesOf(kind)[0];
+        return Free(size, Arrange(all.Where(c => c.Screen == screen).ToList())) is { } place ? Anchor(new(kind, size, screen, default, 0, 0), place) : null;
+    }
+
+    /// <summary>One of the cards in another size. It keeps its corner, or goes beside the others if they are in the way. Null if there is no room.</summary>
+    /// <param name="all">The cards of all screens.</param>
+    public Card? Resized(IReadOnlyList<Card> all, int at, CardSize size)
+    {
+        Card card = all[at] with { Size = size };
+        List<int> its = Enumerable.Range(0, all.Count).Where(i => all[i].Screen == card.Screen).ToList();
+        List<Box> others = [.. Arrange(its.Select(i => all[i]).ToList())];
+        others.RemoveAt(its.IndexOf(at));
+        return Nearest(PlaceOf(card), others) is { } place ? Anchor(card, place) : null;
+    }
+
     /// <summary>For a new card: the first free place from the top right, column by column. Null if there is none.</summary>
     public Box? Free(CardSize size, IReadOnlyList<Box> others)
     {
@@ -116,6 +139,7 @@ public readonly record struct CardSpace(Box Work, double Scale)
     /// <summary>This place, or the nearest one where the card lies on no other. Null if there is none.</summary>
     public Box? Nearest(Box card, IReadOnlyList<Box> others)
     {
+        if (card.Width > Work.Width || card.Height > Work.Height) return null;
         card = Inside(card);
         if (IsFree(card, others)) return card;
         Box? best = null;

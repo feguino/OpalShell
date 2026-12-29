@@ -106,11 +106,8 @@ sealed class CardGroup : IDisposable
     /// <returns>False if there is none.</returns>
     public static bool Add(Preferences preferences, CardKind kind, Screen screen)
     {
-        if (preferences.Cards.Count >= Card.Most) return false;
-        var space = new CardSpace(screen.Work, Screens.ScaleOf(screen));
-        CardSize size = Card.SizesOf(kind)[0];
-        if (space.Free(size, space.Arrange(preferences.Cards.Where(c => c.Screen == screen.Id).ToList())) is not { } place) return false;
-        preferences.SetCards([.. preferences.Cards, space.Anchor(new(kind, size, screen.Id, default, 0, 0), place)]);
+        if (new CardSpace(screen.Work, Screens.ScaleOf(screen)).Added(kind, screen.Id, preferences.Cards) is not { } card) return false;
+        preferences.SetCards([.. preferences.Cards, card]);
         return true;
     }
 
@@ -159,12 +156,9 @@ sealed class CardGroup : IDisposable
 
     void Resize(CardWindow card, CardSize size)
     {
-        if (ScreenOf(card.Place) is not { } screen) return;
-        var space = new CardSpace(screen.Work, Screens.ScaleOf(screen));
-        var (width, height) = space.SizeOf(size);
-        // It grows away from its corner.
-        Box wanted = space.PlaceOf(card.Card with { Size = size });
-        if (space.Nearest(wanted with { Width = width, Height = height }, Others(card, screen.Area)) is { } place) Change(card, space.Anchor(card.Card with { Size = size }, place));
+        int at = cards.IndexOf(card);
+        if (at < 0 || at >= preferences.Cards.Count || Screens.List().FirstOrDefault(s => s.Id == card.Card.Screen) is not { } screen) return;
+        if (new CardSpace(screen.Work, Screens.ScaleOf(screen)).Resized(preferences.Cards, at, size) is { } to) Change(card, to);
         else Dialogs.Error(card.Handle, Words.Of("widget.full"));
     }
 
@@ -177,12 +171,12 @@ sealed class CardGroup : IDisposable
         if (inMenu || moving != null) return;
         nint menu = CreatePopupMenu(), sizes = CreatePopupMenu(), kinds = CreatePopupMenu(); // the other two are destroyed with the first
         var all = new List<Action>();
-        foreach (CardSize size in Card.SizesOf(card.Card.Kind)) Put(sizes, new(SizeName(size), "", () => Resize(card, size), card.Card.Size == size));
+        foreach (CardSize size in Card.SizesOf(card.Card.Kind)) Put(sizes, new(Card.NameOf(size), "", () => Resize(card, size), card.Card.Size == size));
         AppendMenuW(menu, 0x10, sizes, Words.Of("widget.size")); // submenu
         foreach (Choice choice in card.Choices) Put(menu, choice);
         Put(menu, new(Words.Of("widget.move"), "", () => StartMoving(card)));
         Put(menu, Line);
-        foreach (CardKind kind in Enum.GetValues<CardKind>()) Put(kinds, new(NameOf(kind), "", () => docks.AddCard(kind, ScreenOf(card.Place))));
+        foreach (CardKind kind in Enum.GetValues<CardKind>()) Put(kinds, new(Card.NameOf(kind), "", () => docks.AddCard(kind, ScreenOf(card.Place))));
         AppendMenuW(menu, 0x10, kinds, Words.Of("widget.add"));
         Put(menu, new(Words.Of("widget.hide"), "", () => docks.ShowCards(false)));
         Put(menu, new(Words.Of("widget.remove"), "", () => Change(card, null)));
@@ -209,9 +203,6 @@ sealed class CardGroup : IDisposable
     }
 
     public void SetSeconds(CardWindow card, bool on) => Change(card, card.Card with { Seconds = on });
-
-    public static string NameOf(CardKind kind) => kind switch { _ => Words.Of("widget.clock") };
-    static string SizeName(CardSize size) => size switch { CardSize.Small => Words.Of("widget.size.small"), CardSize.Medium => Words.Of("widget.size.medium"), _ => Words.Of("widget.size.large") };
 
     // ---------- keyboard ----------
 

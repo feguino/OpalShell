@@ -73,11 +73,11 @@ Tray icons depend on Windows behavior that Microsoft doesn't document, so a Wind
 
 ## Desktop widgets
 
-Off by default. Right-click between two icons on the Dock and choose **Desktop widgets > Add: Clock**. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
+Off by default. Add one in **Settings... > Desktop widgets**, or right-click between two icons on the Dock and choose **Desktop widgets > Add: Clock**. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
 
 - They stay on the wallpaper, above its icons and behind every window, also after Windows key+D
 - Drag a widget to move it, also to another screen. It lines up with the other widgets and the edges of the screen, and keeps its place
-- Right-click it to change its size, give the clock a second hand, remove it, or hide all widgets
+- Right-click it to change its size, give the clock a second hand, remove it, or hide all widgets. The page in Settings lists them all, with the same choices
 - Press **Ctrl+Alt+W** to bring them to the front and use them from the keyboard: arrow keys to choose, Enter for the menu, Esc to go back. Change the shortcut in Settings
 
 ## The Windows taskbar
