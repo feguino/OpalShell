@@ -162,6 +162,28 @@ public class CardTests
         }
     }
 
+    [Theory]
+    [InlineData(2026, 2, 4)] // from a Sunday, 28 days
+    [InlineData(2026, 12, 5)]
+    [InlineData(2026, 8, 6)]
+    public void A_small_calendar_shows_only_the_weeks_of_the_month(int year, int month, int weeks)
+    {
+        CalendarMonth it = CalendarMonth.Create(new(year, month, 5), 0, new System.Globalization.CultureInfo("en-US", false));
+        Assert.Equal(weeks, it.Weeks);
+        Assert.Contains(it.Days.Skip((weeks - 1) * 7).Take(7), d => d.InMonth);
+        Assert.DoesNotContain(it.Days.Skip(weeks * 7), d => d.InMonth);
+    }
+
+    [Theory]
+    [InlineData("en-US", "September 2026", "Sep 2026")]
+    [InlineData("es-ES", "Septiembre de 2026", "Sept de 2026")]
+    [InlineData("fr-FR", "Septembre 2026", "Sept. 2026")]
+    public void A_long_month_has_a_shorter_title(string region, string title, string shorter)
+    {
+        CalendarMonth it = CalendarMonth.Create(new(2026, 9, 5), 0, new System.Globalization.CultureInfo(region, false));
+        Assert.Equal((title, shorter), (it.Title, it.Short));
+    }
+
     [Fact]
     public void A_date_is_small_or_medium()
     {

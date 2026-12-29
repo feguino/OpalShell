@@ -101,6 +101,12 @@ public readonly record struct CalendarDay(DateTime Date, string Text, bool InMon
 /// <summary>One month in six weeks, in the user's own calendar.</summary>
 public sealed record CalendarMonth(string Title, IReadOnlyList<string> Weekdays, IReadOnlyList<CalendarDay> Days)
 {
+    /// <summary>The title with a shorter name of the month, for where it doesn't fit.</summary>
+    public string Short { get; private init; } = Title;
+
+    /// <summary>How many weeks have a day of the month itself: 4 to 6.</summary>
+    public int Weeks => Enumerable.Range(0, Days.Count).Last(i => Days[i].InMonth) / 7 + 1;
+
     /// <summary>The days a week can start with. Null for the region's own, which stands for any other text too.</summary>
     public static readonly IReadOnlyList<DayOfWeek?> FirstDays = [null, DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Saturday];
 
@@ -120,7 +126,10 @@ public sealed record CalendarMonth(string Title, IReadOnlyList<string> Weekdays,
         var days = Enumerable.Range(0, 42).Select(i => first.AddDays(i - before))
             .Select(d => new CalendarDay(d, calendar.GetDayOfMonth(d).ToString(culture), calendar.GetMonth(d) == month, d == today)).ToList();
         var names = Enumerable.Range(0, 7).Select(i => format.ShortestDayNames[(start + i) % 7]).ToList();
-        return new(BarClock.Capital(first.ToString("Y", culture), culture), names, days);
+        return new(BarClock.Capital(first.ToString("Y", culture), culture), names, days)
+        {
+            Short = BarClock.Capital(first.ToString(format.YearMonthPattern.Replace("MMMM", "MMM"), culture), culture),
+        };
     }
 
     /// <summary>The furthest that can be looked at, so that no calendar runs out of years.</summary>

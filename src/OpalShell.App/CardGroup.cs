@@ -27,6 +27,7 @@ sealed class CardGroup : IDisposable
     bool? seen; // some card with a second hand can be seen. Null if there is none
 
     public AppFont Font => preferences.Font;
+    public DayOfWeek? FirstDay => preferences.FirstDay;
 
     /// <summary>The one the keyboard is on.</summary>
     public CardWindow? Focused { get; private set; }
@@ -289,7 +290,7 @@ sealed class CardGroup : IDisposable
         int at = cards.IndexOf(card), step2 = key == 9 ? GetKeyState(0x10) < 0 ? -1 : 1 : 0; // Tab, or back with Shift
         if (step2 != 0) { Focus(cards[(at + step2 + cards.Count) % cards.Count]); return true; }
         if (key is 0x24 or 0x23) { Focus(key == 0x24 ? cards[0] : cards[^1]); return true; } // Home, End
-        if ((x, y) == (0, 0)) return false;
+        if ((x, y) == (0, 0)) return card.KeyPressed(key);
         if (cards.Where(c => c != card && Ahead(c) > 0).OrderBy(c => Ahead(c) + 2 * Aside(c)).FirstOrDefault() is { } next) Focus(next);
         return true;
 

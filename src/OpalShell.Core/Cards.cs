@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OpalShell.Core;
 
-public enum CardKind { Clock, Date }
+public enum CardKind { Clock, Date, Calendar }
 public enum CardSize { Small, Medium, Large }
 public enum CardCorner { TopRight, TopLeft, BottomRight, BottomLeft }
 
@@ -18,7 +18,7 @@ public sealed record Card(CardKind Kind, CardSize Size, string Screen, CardCorne
     /// <summary>The sizes there are of a kind, from small to large.</summary>
     public static IReadOnlyList<CardSize> SizesOf(CardKind kind) => kind switch { CardKind.Date => [CardSize.Small, CardSize.Medium], _ => [CardSize.Small, CardSize.Large] };
 
-    public static string NameOf(CardKind kind) => kind switch { CardKind.Date => Words.Of("widget.date"), _ => Words.Of("widget.clock") };
+    public static string NameOf(CardKind kind) => kind switch { CardKind.Date => Words.Of("widget.date"), CardKind.Calendar => Words.Of("widget.calendar"), _ => Words.Of("widget.clock") };
     public static string NameOf(CardSize size) => size switch { CardSize.Small => Words.Of("widget.size.small"), CardSize.Medium => Words.Of("widget.size.medium"), _ => Words.Of("widget.size.large") };
 
     /// <summary>What can be used of a settings file.</summary>

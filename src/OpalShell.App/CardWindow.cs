@@ -27,6 +27,7 @@ abstract class CardWindow : IReadable
     (Card, Theme, Box, double, Language, AppFont)? drawn; // what is on it was made for these
     object? access;
     (int X, int Y)? pressed; // where, on the card
+    int wheel; // a touchpad sends parts of a notch
     bool dragged, closed;
 
     protected Compositor Compositor { get; } = new();
@@ -44,7 +45,7 @@ abstract class CardWindow : IReadable
     /// <summary>Its screen is connected.</summary>
     public bool Shown { get; private set; }
 
-    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { CardKind.Date => new DateCard(group, card), _ => new ClockCard(group, card) };
+    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { CardKind.Date => new DateCard(group, card), CardKind.Calendar => new CalendarCard(group, card), _ => new ClockCard(group, card) };
 
     protected CardWindow(CardGroup group, Card card)
     {
@@ -82,6 +83,15 @@ abstract class CardWindow : IReadable
     public virtual bool WantsSeconds => false;
     /// <summary>What can be chosen only for this kind.</summary>
     public virtual IEnumerable<Choice> Choices => [];
+
+    /// <summary>It was clicked, and not dragged.</summary>
+    protected virtual void Clicked(int x, int y) { }
+    /// <summary>The pointer is there, or null once it has left.</summary>
+    protected virtual void Pointed((int X, int Y)? at) { }
+    /// <summary>The wheel was turned over it, away from the user if positive.</summary>
+    protected virtual void Turned(int notches) { }
+    /// <returns>False if the key means nothing here.</returns>
+    public virtual bool KeyPressed(int key) => false;
 
     protected int Px(double value) => (int)Math.Round(value * Scale);
 
@@ -183,10 +193,22 @@ abstract class CardWindow : IReadable
                 dragged = true;
                 Group.Drag(this, Place with { X = Place.X + x - from.X, Y = Place.Y + y - from.Y });
                 return 0;
+            case WM_MOUSEMOVE:
+                Pointed((x, y));
+                var track = new TRACKMOUSEEVENT { Size = Marshal.SizeOf<TRACKMOUSEEVENT>(), Flags = 2, Hwnd = hwnd }; // TME_LEAVE
+                TrackMouseEvent(ref track);
+                return 0;
+            case WM_MOUSELEAVE: Pointed(null); return 0;
+            case WM_MOUSEWHEEL:
+                wheel += (short)((w >> 16) & 0xFFFF);
+                int notches = wheel / 120;
+                wheel %= 120;
+                if (notches != 0) Turned(notches);
+                return 0;
             case WM_LBUTTONUP when pressed != null:
                 pressed = null;
                 ReleaseCapture();
-                if (dragged) Group.Drop(this);
+                if (dragged) Group.Drop(this); else Clicked(x, y);
                 return 0;
             case WM_CAPTURECHANGED when pressed != null: // something else has taken the pointer
                 pressed = null;

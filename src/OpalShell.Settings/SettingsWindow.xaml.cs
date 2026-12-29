@@ -871,7 +871,7 @@ public sealed partial class SettingsWindow : Window
         var row = new DockPanel { Style = (Style)FindResource("Row") };
         DockPanel.SetDock(add, Dock.Right);
         row.Children.Add(add);
-        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
+        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), CardKind.Calendar => Words.Of("settings.widgets.calendar.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
         return row;
     }
 

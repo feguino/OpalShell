@@ -348,7 +348,7 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 
 ### Desktop widgets
 
-Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock), the page in Settings and the [date](#the-date) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
+Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock), the page in Settings, the [date](#the-date) and the [calendar](#the-calendar) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
 
 **Order of work.** The risky part comes first:
 
@@ -443,6 +443,24 @@ Built and tried on 29 December 2026 on the same PC. `DateFace` in `Core` has its
 | Two date cards for 145 seconds | 16 to 31 ms of work at each full minute, so about 0.05% of a core at most. 35 MB of private memory, where a clock alone took 29 |
 
 **Not tried:** changing the font, or the region or time zone of Windows, while a card shows.
+
+#### The calendar
+
+Built and tried on 29 December 2026 on the same PC. It uses the same `CalendarMonth` as the menu bar's calendar.
+
+- **Other months** come with the arrows, the wheel, Page Up and Page Down, or the card's menu, which also has **Today**. The next day, the card is back at this month, so nobody finds an old one there.
+- **A small card** shows only the weeks and days of the month itself, and shortens the month's name if it has to. A large one always has six weeks, so its days stay in place.
+- **The first day of the week** is the one chosen for the menu bar. Settings can only change it while the menu bar is on.
+- **Drawn only when something has changed.** Each full minute, the card only compares the day, the month and the region.
+
+| Tried | Result |
+|---|---|
+| Six regions, such as France, Japan and Saudi Arabia with the Islamic calendar | Everything fits, except the long Islamic title on a small card, which is cut with "…" |
+| The last minute of the year | January, with the 1st marked, also while October was shown |
+| 160 other months | No handles or memory left behind |
+| A small and a large one, idle for 40 seconds | 0% of a core, 38 MB of private memory |
+
+**Not tried:** a real mouse or touchpad, and a language from right to left.
 
 **Each card**
 

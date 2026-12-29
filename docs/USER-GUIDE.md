@@ -240,10 +240,11 @@ With the Dock and the menu bar on, you may not need the taskbar. Turn on **Hide 
 
 ## Put widgets on the desktop
 
-Widgets are cards on your wallpaper, behind all windows. For now there are two kinds:
+Widgets are cards on your wallpaper, behind all windows. For now there are three kinds:
 
 - **Clock:** a round clock with hands, small or large
 - **Date:** the weekday and the date, with the time in large digits, small or medium. They are written as in your region, which you choose in Windows' settings
+- **Calendar:** the month, with today marked, small or large. Click an arrow or turn the mouse wheel over it for another month. **Today** in its right-click menu goes back, and so does the next day. From the keyboard, press Page Up or Page Down. Weeks start on the day chosen in **Settings... > Menu bar**
 
 1. Open **Settings... > Desktop widgets**.
 2. Click **Add** next to the one you want. It appears at the top right of the screen where Settings is, or below the widgets that are already there.
