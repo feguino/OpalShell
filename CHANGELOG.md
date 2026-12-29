@@ -61,13 +61,12 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - Lyrics in the status island and its panel, line by line as they are sung. Off at first, because they come from the internet: OpalShell sends the title, artist and length of the song to lrclib.net.
 - Microphone and camera in the status island: a symbol and the name of the app, for as long as an app uses either. Click it for Windows' privacy settings. It can be turned off in Settings.
 - Weather in the menu bar: a symbol and the temperature, and the next hours and days on click. Off until you choose a place in Settings, because it comes from the internet: OpalShell sends the coordinates of that place to Open-Meteo.com once an hour.
-- Network speed in the menu bar: how much is coming in and going out, as a part of the system information. Off by default.
-- Choose what the system information in the menu bar shows: processor, memory, system drive, network speed, or any of them. Each has an icon instead of a word.
-- System information in the menu bar: processor, memory and the drive with Windows, with the details one click away.
+- Download and upload speed in the menu bar, as two items. Off by default.
+- System information in the menu bar: processor, memory and the drive with Windows, with the details one click away. Each is an item with an icon, which can be moved or turned off by itself.
 - Every menu bar item has a right-click menu with what goes with it, and can be hidden from there.
 - Tray icons behind the arrow stay open after a right click, so you can use several.
 - Network panel: your connections with their address to copy, switches for Wi-Fi and the mobile hotspot, and the networks nearby to connect to. Passwords go straight to Windows.
-- Click the battery for Windows' quick settings. They are also in the network's right-click menu.
+- Power in the menu bar: the charge of the battery, or a plug on a PC without one. Click it for Windows' quick settings, which are also in the network's right-click menu.
 - What you drag stays visible at the pointer while it is over the Dock.
 - Start with Windows, off by default.
 - Three themes, Opal, Pearl and Onyx, that switch at once, and support for your own themes. Onyx is dark glass, after MacDock's main theme.

@@ -65,8 +65,6 @@ public sealed class Preferences
     public string DateFormat { get; private set; } = "";
     /// <summary>For CalendarMonth.Create.</summary>
     public DayOfWeek? FirstDay { get; private set; }
-    /// <summary>What the system information shows. Never none.</summary>
-    public SystemParts SystemParts { get; private set; } = SystemParts.Usual;
     /// <summary>Where the weather is shown for, or null.</summary>
     public WeatherPlace? WeatherPlace { get; private set; }
     /// <summary>Whether it is in Fahrenheit, or null for what the region uses.</summary>
@@ -117,10 +115,9 @@ public sealed class Preferences
         (Previews, Badges, Hide, HideTaskbar, IconPack) = (settings.Previews, settings.Badges, !settings.AutoHide ? HideWhen.Never : settings.HideOverlapped ? HideWhen.Overlapped : HideWhen.Always, settings.HideTaskbar, settings.IconPack);
         (Language, Screen, Font) = (settings.Language, settings.Screen, AppFont.Find(settings.Font));
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
-        (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
+        (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems, Core.BarItems.OffBefore(settings.BarProcessor, settings.BarMemory, settings.BarDrive, settings.BarSpeed)), Read(settings.BarShortcut));
         (LookForUpdates, Genie, GenieKeys) = (settings.LookForUpdates, settings.Genie, settings.GenieKeys);
-        SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0) | (settings.BarSpeed ? SystemParts.Network : 0);
-        (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.Usual : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
+        (BarNotices, BarDevices, BarCapture, BarLyrics) = (settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
         (WeatherPlace, Fahrenheit) = (WeatherPlace.Clean(settings.WeatherPlace), settings.WeatherUnit switch { "fahrenheit" => true, "celsius" => false, _ => null });
         (ShowOnDesktop, ShowWithLauncher) = (settings.ShowOnDesktop, settings.ShowWithLauncher);
         (ShowDelay, HideDelay, DateFormat, FirstDay) = (Limited(settings.ShowDelay), Limited(settings.HideDelay), BarClock.Clean(settings.DateFormat), CalendarMonth.FirstDay(settings.FirstDay));
@@ -321,15 +318,6 @@ public sealed class Preferences
     {
         BarItems = items;
         Save(s => s with { BarItems = Core.BarItems.Write(items) });
-    }
-
-    /// <summary>Turning off the last part turns off the whole item. That part is there again when the item is.</summary>
-    public void SetSystemPart(SystemParts part, bool on)
-    {
-        SystemParts parts = on ? SystemParts | part : SystemParts & ~part;
-        if (parts == SystemParts.None) { SetBarItems(Core.BarItems.Set(BarItems, BarItem.System, false)); return; }
-        SystemParts = parts;
-        Save(s => s with { BarProcessor = parts.HasFlag(SystemParts.Processor), BarMemory = parts.HasFlag(SystemParts.Memory), BarDrive = parts.HasFlag(SystemParts.Drive), BarSpeed = parts.HasFlag(SystemParts.Network) });
     }
 
     public void SetLookForUpdates(bool on)

@@ -160,7 +160,9 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Connect to real networks.** One with a password, a wrong password, an open one, and the switch. So far, these were only tried with pretend answers.
 - [x] **Mobile hotspot in the network panel.** Turn it on or off, and see its name and how many devices use it. Windows lets OpalShell do that.
 - [x] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes. Both are met, the first with a small margin: see the [plan](PLAN.md#new-options-and-controls).
-- [x] **Show the network speed.** Down and up, as a part of the system information that is off by default, with details in its panel. It is read together with the rest, so it needs no timer of its own. See the [plan](PLAN.md#network-speed-and-weather-in-the-menu-bar).
+- [x] **Show the network speed.** Down and up, off by default, with details in the panel of the system information. It is read together with the rest, so it needs no timer of its own. See the [plan](PLAN.md#network-speed-and-weather-in-the-menu-bar).
+- [x] **Separate the system information.** Processor, memory, drive, download and upload are items of their own, with each number right after its symbol.
+- [x] **Show the power on every PC.** The charge of the battery, or a plug if there is none.
 - [x] **Show the weather.** A symbol and the temperature beside the system information, with the next hours and days on click. For a place the user types. It needs the network, so it is off by default, and Settings says which service is asked and what it is sent.
 - [ ] **Ask Open-Meteo about its daily limit.** 10,000 requests a day, maybe for all users of OpalShell together, which would be enough for about 400. This has to be clear before a version with the weather is published.
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.

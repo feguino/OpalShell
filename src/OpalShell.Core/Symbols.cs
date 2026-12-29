@@ -10,6 +10,8 @@ namespace OpalShell.Core;
 public static class Symbols
 {
     public const string Font = "Segoe Fluent Icons";
+    /// <summary>For a PC that runs on mains power only. Windows' font doesn't use this character.</summary>
+    public const char Plug = '\uF8E8';
     const double Unlit = 0.32;
 
     const string Speaker = "M3 10.5v3a1.5 1.5 0 0 0 1.5 1.5H7l4.2 3.7a1.1 1.1 0 0 0 1.8-.8V6.1a1.1 1.1 0 0 0-1.8-.8L7 9H4.5A1.5 1.5 0 0 0 3 10.5z";
@@ -39,6 +41,7 @@ public static class Symbols
             ['\uEDA2'] = [new(Box(2.5, 4.5, 19, 15, 4) + "M2.5 13h19M6.5 16.25h4M17.25 16.25h0")], // drive
             ['\uE74B'] = [new("M12 4.5v15M6.5 14l5.5 5.5 5.5-5.5")], // down, for the network speed
             ['\uE74A'] = [new("M12 19.5v-15M6.5 10l5.5-5.5 5.5 5.5")], // up
+            [Plug] = [new("M9 2.5v5M15 2.5v5M6.5 7.5h11a1 1 0 0 1 1 1V11a6.5 6.5 0 0 1-13 0V8.5a1 1 0 0 1 1-1zM12 17.5v4")],
             ['\uE702'] = [new("M7 7.5l10 9-5 4.5V3l5 4.5-10 9")], // Bluetooth
             ['\uE706'] = [new(Ring(12, 12, 4) + "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4")], // brightness
             ['\uE839'] = [new(Box(8.5, 3, 7, 6, 2) + Box(2.5, 15, 7, 6, 2) + Box(14.5, 15, 7, 6, 2) + "M12 9v3M6 15v-1a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1")], // cable

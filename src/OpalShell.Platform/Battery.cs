@@ -20,6 +20,9 @@ public sealed class Battery : IDisposable
     public static BatteryState? Read() =>
         GetSystemPowerStatus(out PowerStatus s) && (s.Battery & 128) == 0 && s.Battery != 255 && s.Percent <= 100 ? new(s.Percent, s.Mains == 1) : null; // 128: none; 255: unknown
 
+    /// <summary>Whether Windows is sure that the PC has none, so that it runs on mains power.</summary>
+    public static bool IsMissing => GetSystemPowerStatus(out PowerStatus s) && s.Battery != 255 && (s.Battery & 128) != 0;
+
     public void Dispose()
     {
         foreach (nint r in registered) if (r != 0) UnregisterPowerSettingNotification(r);

@@ -12,8 +12,8 @@ public sealed class MenuBarTests
     // ---------- items ----------
 
     [Fact]
-    public void Shows_everything_but_the_weather_unless_told_otherwise() =>
-        Assert.Equal(Enum.GetValues<BarItem>().Select(i => (i, i != BarItem.Weather)), BarItems.From(null));
+    public void Shows_everything_but_the_speeds_and_the_weather_unless_told_otherwise() =>
+        Assert.Equal(Enum.GetValues<BarItem>().Select(i => (i, i is not (BarItem.Download or BarItem.Upload or BarItem.Weather))), BarItems.From(null));
 
     [Fact]
     public void Odd_settings_still_give_every_item_once()
@@ -31,7 +31,7 @@ public sealed class MenuBarTests
     public void Order_and_choices_survive_the_file()
     {
         var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, BarItem.Battery), BarItem.Network, false);
-        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Tray, BarItem.System, BarItem.Weather, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
+        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Tray, BarItem.Processor, BarItem.Memory, BarItem.Drive, BarItem.Download, BarItem.Upload, BarItem.Weather, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
         Assert.Equal(items, BarItems.From(BarItems.Write(items)));
     }
 
@@ -46,8 +46,8 @@ public sealed class MenuBarTests
     [Fact]
     public void An_item_moves_to_where_another_one_is()
     {
-        Assert.Equal([BarItem.System, BarItem.Weather, BarItem.Keyboard, BarItem.Tray, BarItem.Bluetooth], Move(BarItem.Tray, BarItem.Keyboard).Take(5)); // after it
-        Assert.Equal([BarItem.Clock, BarItem.Tray, BarItem.System], Move(BarItem.Clock, BarItem.Tray).Take(3)); // before it
+        Assert.Equal([BarItem.Processor, BarItem.Memory, BarItem.Drive, BarItem.Download, BarItem.Upload, BarItem.Weather, BarItem.Keyboard, BarItem.Tray, BarItem.Bluetooth], Move(BarItem.Tray, BarItem.Keyboard).Take(9)); // after it
+        Assert.Equal([BarItem.Clock, BarItem.Tray, BarItem.Processor], Move(BarItem.Clock, BarItem.Tray).Take(3)); // before it
 
         IEnumerable<BarItem> Move(BarItem item, BarItem place) => BarItems.Move(BarItems.From(null), item, place).Select(i => i.Item).Skip(2);
     }
@@ -87,7 +87,7 @@ public sealed class MenuBarTests
 
     [Fact]
     public void Settings_from_before_an_item_get_it_where_it_belongs() =>
-        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Clock, BarItem.Tray, BarItem.System, BarItem.Weather, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
+        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Clock, BarItem.Tray, BarItem.Processor, BarItem.Memory, BarItem.Drive, BarItem.Download, BarItem.Upload, BarItem.Weather, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
             BarItems.From([new("app"), new("clock"), new("tray"), new("network"), new("sound"), new("battery")]).Select(i => i.Item));
 
     // ---------- notifications ----------
@@ -196,35 +196,50 @@ public sealed class MenuBarTests
 
     // ---------- system information ----------
 
+    [Theory]
+    [InlineData("""{ }""", "processor memory drive")] // new
+    [InlineData("""{ "barItems": [{ "item": "clock" }, { "item": "system" }, { "item": "sound" }], "barMemory": false, "barSpeed": true }""", "processor drive download upload")]
+    [InlineData("""{ "barItems": [{ "item": "clock" }, { "item": "system", "on": false }, { "item": "sound" }], "barSpeed": true }""", "")]
+    [InlineData("""{ "barProcessor": false, "barSpeed": true }""", "memory drive download upload")]
+    [InlineData("""{ "barProcessor": false, "barMemory": false, "barDrive": false }""", "processor memory drive")]
+    [InlineData("""{ "barItems": [{ "item": "upload" }, { "item": "system" }, { "item": "drive", "on": false }] }""", "upload processor memory drive")] // the first mention counts
+    public void The_system_information_of_older_settings_becomes_separate_items(string file, string shown)
+    {
+        string dir = Directory.CreateTempSubdirectory("opalshell-test").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "settings.json"), file);
+            Preferences Open() => new(dir, dir, () => false, _ => { });
+            Preferences old = Open();
+            Assert.Equal(shown, Shown(old));
+            Assert.Equal(Enum.GetValues<BarItem>().Order(), old.BarItems.Select(i => i.Item).Order());
+            if (file.Contains("clock")) Assert.Equal([BarItem.Clock, .. BarItems.OfSystem], old.BarItems.Select(i => i.Item).SkipWhile(i => i != BarItem.Clock).Take(6)); // where it was
+            old.SetBarItems(BarItems.Set(BarItems.Set(old.BarItems, BarItem.Upload, true), BarItem.Processor, false)); // what it says about them no longer counts
+            Assert.Equal(old.BarItems, Open().BarItems);
+        }
+        finally { Directory.Delete(dir, true); }
+
+        static string Shown(Preferences p) => string.Join(" ", p.BarItems.Where(i => i.On && BarItems.OfSystem.Contains(i.Item)).Select(i => i.Item.ToString().ToLowerInvariant()));
+    }
+
     [Fact]
-    public void Chooses_the_parts_of_the_system_information()
+    public void Chooses_what_the_island_shows()
     {
         string dir = Directory.CreateTempSubdirectory("opalshell-test").FullName;
         try
         {
             Preferences Open() => new(dir, dir, () => false, _ => { });
             Preferences first = Open();
-            Assert.Equal((SystemParts.Usual, true, true, true, false), (first.SystemParts, first.BarNotices, first.BarDevices, first.BarCapture, first.BarLyrics));
+            Assert.Equal((true, true, true, false), (first.BarNotices, first.BarDevices, first.BarCapture, first.BarLyrics));
             first.SetBarNotices(false);
             first.SetBarDevices(false);
             first.SetBarCapture(false);
             first.SetBarLyrics(true);
-            first.SetSystemPart(SystemParts.Processor, false);
-            first.SetSystemPart(SystemParts.Drive, false);
-            first.SetSystemPart(SystemParts.Network, true);
-            Assert.Equal(SystemParts.Memory | SystemParts.Network, Open().SystemParts);
-            first.SetSystemPart(SystemParts.Network, false);
-            Assert.Equal((SystemParts.Memory, false, false, false, true), (Open().SystemParts, Open().BarNotices, Open().BarDevices, Open().BarCapture, Open().BarLyrics));
-            Assert.Contains((BarItem.System, true), Open().BarItems);
-            first.SetSystemPart(SystemParts.Memory, false); // the last one takes the item with it
-            Assert.Equal(SystemParts.Memory, Open().SystemParts);
-            Assert.Contains((BarItem.System, false), Open().BarItems);
-            File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "version": 1, "barProcessor": false, "barMemory": false, "barDrive": false }""");
-            Assert.Equal(SystemParts.Usual, Open().SystemParts);
+            Preferences again = Open();
+            Assert.Equal((false, false, false, true), (again.BarNotices, again.BarDevices, again.BarCapture, again.BarLyrics));
         }
         finally { Directory.Delete(dir, true); }
     }
-
 
     [Theory]
     [InlineData(100, 200, 150, 300, 50)] // half of the time idle
@@ -269,9 +284,6 @@ public sealed class MenuBarTests
     [InlineData(9.96 * 1024 * 1024, "10 MB/s")]
     [InlineData(1.2 * 1024 * 1024 * 1024, "1.2 GB/s")]
     public void A_speed_has_the_unit_that_keeps_it_short(double speed, string text) => Assert.Equal(text, NetworkSpeed.Text(speed, CultureInfo.InvariantCulture));
-
-    [Fact]
-    public void A_short_speed_has_wide_spaces_before_it() => Assert.Equal("\u2007\u20079 KB/s", NetworkSpeed.Text(9 * 1024, CultureInfo.InvariantCulture, 3));
 
     // ---------- keyboard ----------
 

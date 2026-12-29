@@ -551,11 +551,8 @@ public sealed partial class SettingsWindow : Window
                 AddPart(Words.Of("settings.bar.capture"), "capture", on, preferences.BarCapture, preferences.SetBarCapture);
                 AddPart(Words.Of("settings.bar.lyrics"), "lyrics", on, preferences.BarLyrics, preferences.SetBarLyrics);
             }
-            if (item != BarItem.System) continue;
-            foreach (var (part, name) in new[] { (SystemParts.Processor, Words.Of("panel.processor")), (SystemParts.Memory, Words.Of("panel.memory")), (SystemParts.Drive, Words.Of("panel.drive")), (SystemParts.Network, Words.Of("panel.speed")) })
-                AddPart(name, part, on, preferences.SystemParts.HasFlag(part), now => preferences.SetSystemPart(part, now));
         }
-        if (had is not (BarItem or SystemParts or "notices" or "devices" or "capture" or "lyrics")) return;
+        if (had is not (BarItem or "notices" or "devices" or "capture" or "lyrics")) return;
         BarItemList.Children.OfType<DockPanel>().SelectMany(r => r.Children.OfType<Control>()).FirstOrDefault(c => had.Equals(c.Tag))?.Focus();
     }
 
@@ -580,13 +577,13 @@ public sealed partial class SettingsWindow : Window
     {
         string name = item switch
         {
-            BarItem.App => Words.Of("settings.bar.app"), BarItem.Island => Words.Of("settings.bar.island"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.System => Words.Of("settings.bar.system"), BarItem.Weather => Words.Of("settings.bar.weather"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
+            BarItem.App => Words.Of("settings.bar.app"), BarItem.Island => Words.Of("settings.bar.island"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.Processor => Words.Of("panel.processor"), BarItem.Memory => Words.Of("panel.memory"), BarItem.Drive => Words.Of("panel.drive"),
+            BarItem.Download => Words.Of("settings.bar.download"), BarItem.Upload => Words.Of("settings.bar.upload"), BarItem.Weather => Words.Of("settings.bar.weather"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
             BarItem.Bluetooth => Words.Of("settings.bar.bluetooth"), BarItem.Network => Words.Of("settings.bar.network"), BarItem.Sound => Words.Of("settings.bar.sound"), BarItem.Brightness => Words.Of("settings.bar.brightness"),
             BarItem.Battery => Words.Of("settings.bar.battery"), _ => Words.Of("settings.bar.clock"),
         };
         string shown = item switch
         {
-            BarItem.Battery when Battery.Read() == null => Words.Of("settings.bar.battery.none"),
             BarItem.Keyboard when Keyboards.Handles().Length < 2 => Words.Of("settings.bar.keyboard.none"),
             BarItem.Weather when preferences.WeatherPlace == null => Words.Of("settings.bar.weather.none"),
             BarItem.Bluetooth when found is { Bluetooth: false } => Words.Of("settings.bar.bluetooth.none"),

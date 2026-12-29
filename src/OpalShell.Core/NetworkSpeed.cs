@@ -18,15 +18,14 @@ public readonly record struct NetworkSpeed(double Down, double Up)
     }
 
     /// <summary>Such as "120 KB/s" or "2.4 MB/s".</summary>
-    /// <param name="digits">The number gets wide spaces before it until it is this long, so that what follows moves less.</param>
-    public static string Text(double speed, CultureInfo culture, int digits = 0)
+    public static string Text(double speed, CultureInfo culture)
     {
         double size = speed / 1024;
         string unit = "speed.kb";
         if (Math.Round(size) >= 1000) (size, unit) = (size / 1024, "speed.mb");
         if (Math.Round(size) >= 1000) (size, unit) = (size / 1024, "speed.gb");
         bool part = unit != "speed.kb" && size < 9.95;
-        return Words.Of(unit, size.ToString(part ? "0.0" : "0", culture).PadLeft(digits, '\u2007'));
+        return Words.Of(unit, size.ToString(part ? "0.0" : "0", culture));
     }
 
     /// <summary>The longest texts there are, to keep room for.</summary>

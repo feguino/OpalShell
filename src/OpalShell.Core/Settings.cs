@@ -92,7 +92,7 @@ public sealed record Settings
     public string DateFormat { get; set; } = "";
     /// <summary>What a week in the calendar starts with: "sunday", "monday" or "saturday". Empty for the region's own.</summary>
     public string FirstDay { get; set; } = "";
-    /// <summary>What the bar's system information shows. If none of them is on, it shows the first three.</summary>
+    /// <summary>Only read, from files of when these were parts of one item: see BarItems.OffBefore.</summary>
     public bool BarProcessor { get; set; } = true;
     public bool BarMemory { get; set; } = true;
     public bool BarDrive { get; set; } = true;

@@ -13,8 +13,9 @@ namespace OpalShell.App;
 /// <param name="Wave">Bars instead of a picture: moving, or at rest. Only for a pill.</param>
 /// <param name="Room">Longer text is cut.</param>
 /// <param name="Before">A quieter text in front of the other.</param>
-/// <param name="Numbers">The text has numbers that change often. Each has the same room whatever its digits, and no digit is drawn twice. It can also have symbols, and speeds between two tabs, which always have the same room.</param>
-sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false, bool? Wave = null, int Room = 260, string Before = "");
+/// <param name="Numbers">The text has numbers that change often. Each has the same room whatever its digits, and no digit is drawn twice. It can begin with a symbol.</param>
+/// <param name="Widest">For a text with numbers that begins at its symbol: it always has the room of the widest of these, one on each line, with what is left over after it.</param>
+sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false, bool? Wave = null, int Room = 260, string Before = "", string Widest = "");
 
 /// <summary>Draws the menu bar.</summary>
 sealed class BarRenderer : IDisposable
@@ -283,7 +284,7 @@ sealed class BarRenderer : IDisposable
                 x += (int)before.Size.X + Px(9);
             }
             int room = most > 0 ? Math.Clamp(most - x - side, 1, Px(button.Room)) : Px(button.Room);
-            Visual text = button.Numbers ? Numbers(button.Text) : compositor.Text(surfaces, button.Text, Px(13), room, ink, strong: button.Strong && !button.Pill);
+            Visual text = button.Numbers ? Numbers(button.Text, button.Widest) : compositor.Text(surfaces, button.Text, Px(13), room, ink, strong: button.Strong && !button.Pill);
             if (button.Pill && button.Faint) text.Opacity = 0.7f;
             text.Centre(new(x, 0, (int)text.Size.X, height));
             visual.Children.InsertAtTop(text);
@@ -296,26 +297,18 @@ sealed class BarRenderer : IDisposable
     }
 
     /// <summary>A text put together from its digits and what is between them.</summary>
-    ContainerVisual Numbers(string text)
+    ContainerVisual Numbers(string text, string widest)
     {
         const char room = '\u2007'; // a space as wide as a digit
         if (digitWidth == 0) digitWidth = "0123456789".Max(d => (int)Piece(d.ToString()).Size.X);
         var all = compositor.CreateContainerVisual();
-        float x = 0, cell = -1, height = text.Max(c => Piece(IsSymbol(c) ? c.ToString() : "0").Size.Y);
+        float x = 0, start = 0, height = text.Max(c => Piece(IsSymbol(c) ? c.ToString() : "0").Size.Y);
         for (int i = 0; i < text.Length;)
         {
-            if (text[i] == '\t') // a speed begins, or ends
-            {
-                i++;
-                if (cell < 0) { cell = x; continue; }
-                x = cell + SpeedWidth() + (i < text.Length ? Px(9) : 0);
-                cell = -1;
-                continue;
-            }
             if (IsSymbol(text[i]))
             {
                 Put(text[i++].ToString());
-                x += Px(4);
+                start = x += Px(4);
                 continue;
             }
             int from = i;
@@ -324,16 +317,19 @@ sealed class BarRenderer : IDisposable
             {
                 List<string> digits = text[from..i].Where(c => c != room).Select(c => c.ToString()).ToList();
                 float end = x + (i - from) * digitWidth;
-                x = end - digits.Sum(d => Piece(d).Size.X);
+                if (widest == "") x = end - digits.Sum(d => Piece(d).Size.X);
                 foreach (string digit in digits) Put(digit);
-                x = end;
+                if (widest == "") x = end;
             }
             from = i;
-            while (i < text.Length && !IsNumber(text[i]) && !IsSymbol(text[i]) && text[i] != '\t') i++;
+            while (i < text.Length && !IsNumber(text[i]) && !IsSymbol(text[i])) i++;
             if (i > from) Put(text[from..i]);
         }
+        if (widest != "") x = Math.Max(x, start + widest.Split('\n').Max(Room));
         all.Size = new(x, height);
         return all;
+
+        float Room(string text) => text.Count(IsNumber) * digitWidth + (string.Concat(text.Where(c => !IsNumber(c))) is { Length: > 0 } rest ? Piece(rest).Size.X : 0);
 
         static bool IsNumber(char c) => c == room || char.IsAsciiDigit(c);
 
@@ -346,9 +342,6 @@ sealed class BarRenderer : IDisposable
             x += piece.Size.X;
         }
     }
-
-    /// <summary>Of the widest speed in the language of now.</summary>
-    float SpeedWidth() => NetworkSpeed.Widest.Max(w => 3 * digitWidth + Piece(w[(w.LastIndexOf('9') + 1)..]).Size.X);
 
     static bool IsSymbol(char c) => c is >= '\uE000' and <= '\uF8FF'; // of the font with symbols
 

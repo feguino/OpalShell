@@ -299,9 +299,12 @@ Planned on 28 December 2026. All the steps are built. The tasks are in the [road
 
 Planned and built on 29 December 2026. Both are off by default, also for people who update.
 
-**Network speed** is a fourth part of the system information, chosen in Settings like the processor, memory and drive. **Built.**
+**Network speed** is two items, download and upload. **Built.**
 
-- **In the bar:** down and up, such as "↓ 2.4 MB/s ↑ 120 KB/s", in bytes, as browsers show downloads. Its width stays the same, or the items beside it would move with every reading.
+- **Changed later the same day:** processor, memory, drive, download and upload were parts of one item, and are now items of their own. Each can be moved, turned off and hidden by itself. They are still read together, and all open the same panel. Older settings keep what they showed and where.
+- **Each number starts right after its symbol.** The room kept for longer numbers is after it, so it is clear which symbol a number belongs to. Room is kept for two digits, so at 100% the items to the left move a little.
+
+- **In the bar:** such as "↓ 2.4 MB/s" and "↑ 120 KB/s", in bytes, as browsers show downloads. Its width stays the same, or the items beside it would move with every reading.
 - **In the panel:** both speeds and the name of the connection. A total was planned too, but Windows doesn't say since when it has been counting, so the number would mean little.
 - **How it is read:** Windows counts the bytes of each adapter, and `Network.cs` already asks for that record. The speed is the difference between two readings, at the times when the system information is read anyway: every five seconds, or every second while the panel is open. So there is no new timer.
 - **Only the connection in use** counts. Adding up all adapters would count the same bytes twice with a VPN or a virtual machine. When the connection changes, the first reading shows nothing instead of a wrong speed.

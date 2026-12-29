@@ -12,7 +12,7 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", DeviceKey = "device", CaptureKey = "capture", ArrowKey = "arrow", SystemKey = "system", WeatherKey = "weather", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", DeviceKey = "device", CaptureKey = "capture", ArrowKey = "arrow", ProcessorKey = "processor", MemoryKey = "memory", DriveKey = "drive", DownloadKey = "download", UploadKey = "upload", WeatherKey = "weather", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
     const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth", PowerSettings = "ms-settings:powersleep", MicrophoneSettings = "ms-settings:privacy-microphone", CameraSettings = "ms-settings:privacy-webcam";
     const string Storage = "ms-settings:storagesense", TaskManager = "taskmgr.exe";
@@ -234,11 +234,12 @@ sealed class MenuBar : IDisposable
             notices?.Dispose();
             notices = wantsNotices ? new NoticeStatus(NoticeIcons, () => panel is NoticePanel || bars.Any(b => b.IsOn(NoticeKey)), DrawSoon) : null;
         }
-        if (IsOn(BarItem.System) != (meter != null))
+        bool wantsSystem = BarItems.OfSystem.Any(IsOn);
+        if (wantsSystem != (meter != null))
         {
             meter?.Stop();
             (meter, system) = (null, null);
-            if (IsOn(BarItem.System))
+            if (wantsSystem)
             {
                 system = new SystemInfo();
                 meter = queue.CreateTimer(); // Windows has no event for how busy it is
@@ -653,9 +654,11 @@ sealed class MenuBar : IDisposable
             case BarItem.Keyboard when keyboards.Count > 1: // nothing to choose otherwise
                 if (keyboards.ToList().FindIndex(k => k.Handle == keyboard) is >= 0 and var used) yield return new(KeyboardKey, Words.Of("bar.keyboard", keyboards[used].FullName), keyboardCodes[used]);
                 break;
-            case BarItem.System:
-                yield return new(SystemKey, SystemHint(load), SystemText(preferences.SystemParts, load), Numbers: true);
-                break;
+            case BarItem.Processor: yield return Part(ProcessorKey, "panel.processor", '\uEEA1', load.Processor); break;
+            case BarItem.Memory: yield return Part(MemoryKey, "panel.memory", '\uEEA0', load.MemoryPart); break;
+            case BarItem.Drive: yield return Part(DriveKey, "panel.drive", '\uEDA2', load.DrivePart); break;
+            case BarItem.Download: yield return Speed(DownloadKey, "settings.bar.download", '\uE74B', load.Speed?.Down); break;
+            case BarItem.Upload: yield return Speed(UploadKey, "settings.bar.upload", '\uE74A', load.Speed?.Up); break;
             case BarItem.Weather when weather != null:
                 weather.Freshen();
                 yield return weather.Report?.Now(DateTimeOffset.Now) is { } sky
@@ -681,6 +684,9 @@ sealed class MenuBar : IDisposable
             case BarItem.Battery when batteryState is { } b:
                 yield return new(BatteryKey, b.PluggedIn ? Words.Of("bar.battery.pluggedIn", b.Level) : Words.Of("bar.battery", b.Level), Symbol: BatterySymbol(b.Level, b.PluggedIn));
                 break;
+            case BarItem.Battery when Battery.IsMissing:
+                yield return new(BatteryKey, Words.Of("bar.power"), Symbol: Symbols.Plug.ToString());
+                break;
             case BarItem.Clock:
                 var (date, time) = BarClock.Parts(now, preferences.DateFormat, region);
                 yield return new(ClockKey, $"{BarClock.LongDate(now, region)}, {BarClock.Time(now, region)}", time, Strong: date != "", Before: date);
@@ -698,20 +704,20 @@ sealed class MenuBar : IDisposable
     bool Fahrenheit => preferences.Fahrenheit ?? WeatherReport.UsesFahrenheit(RegionInfo.CurrentRegion.TwoLetterISORegionName);
     string Degrees(double celsius) => WeatherReport.Degrees(celsius, Fahrenheit, CultureInfo.CurrentCulture);
 
-    bool ShowsSpeed => IsOn(BarItem.System) && preferences.SystemParts.HasFlag(SystemParts.Network);
+    bool ShowsSpeed => IsOn(BarItem.Download) || IsOn(BarItem.Upload);
 
-    static string SystemHint(SystemLoad load)
+    /// <summary>The number stays at its symbol, and has room for two digits, so that the next item rarely moves.</summary>
+    static BarButton Part(string key, string name, char symbol, int part)
     {
-        string text = Words.Of("bar.system", load.Processor, load.MemoryPart, load.DrivePart);
-        return load.Speed is { } s ? Words.Of("bar.system.speed", text, NetworkSpeed.Text(s.Down, CultureInfo.CurrentCulture), NetworkSpeed.Text(s.Up, CultureInfo.CurrentCulture)) : text;
+        string text = Words.Of("settings.unit.percent", part);
+        return new(key, Words.Of("bar.value", Words.Of(name), text), symbol + text, Numbers: true, Widest: Words.Of("settings.unit.percent", 99));
     }
 
-    /// <summary>With a wide space before a single digit, so that the text doesn't move at each change.</summary>
-    static string SystemText(SystemParts shown, SystemLoad load) => string.Join("   ", new[] { (SystemParts.Processor, '\uEEA1', load.Processor), (SystemParts.Memory, '\uEEA0', load.MemoryPart), (SystemParts.Drive, '\uEDA2', load.DrivePart) }
-        .Where(p => shown.HasFlag(p.Item1)).Select(p => p.Item2 + Words.Of("settings.unit.percent", p.Item3.ToString().PadLeft(2, '\u2007')))
-        .Concat(shown.HasFlag(SystemParts.Network) ? [$"\uE74B\t{SpeedText(load.Speed?.Down)}\t\uE74A\t{SpeedText(load.Speed?.Up)}\t"] : []));
-
-    static string SpeedText(double? speed) => speed is { } s ? NetworkSpeed.Text(s, CultureInfo.CurrentCulture, 3) : "–";
+    static BarButton Speed(string key, string name, char symbol, double? speed)
+    {
+        string text = speed is { } s ? NetworkSpeed.Text(s, CultureInfo.CurrentCulture) : "–";
+        return new(key, Words.Of("bar.value", Words.Of(name), text), symbol + text, Numbers: true, Widest: string.Join('\n', NetworkSpeed.Widest));
+    }
 
     IEnumerable<TrayPicture> ShownIcons => trayIcons.Where(i => i.Shown).Take(MostTrayIcons);
     List<TrayPicture> HiddenIcons => trayIcons.Except(ShownIcons).ToList();
@@ -768,7 +774,7 @@ sealed class MenuBar : IDisposable
             Open(bar, key, keys, NoticePanel.Create(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, notice, notices.Icon?.Large,
                 notice.Target == null ? null : () => OpenNotice(notice), () => notices?.Remove(notice), () => Open(Words.Of("bar.notifications"), Notifications)));
         else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player, volumeState, SetVolume, Mute, lyrics?.Lines));
-        else if (key == SystemKey)
+        else if (key != null && ItemOf(key) is { } part && BarItems.OfSystem.Contains(part))
         {
             Open(bar, key, keys, new SystemPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, load, ShowsSpeed ? () => networkState.Name : null,
                 () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage), () => Open(Words.Of("bar.menu.network"), "ms-settings:network")));
@@ -886,12 +892,9 @@ sealed class MenuBar : IDisposable
         AppKey => AppChoices(bar),
         ArrowKey => [Page(Words.Of("bar.menu.icons"), "\uE713", "ms-settings:taskbar")],
         KeyboardKey => KeyboardChoices(bar),
-        SystemKey =>
-        [
-            Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager),
-            Page(Words.Of("bar.menu.storage"), "\uEDA2", Storage),
-            Page(Words.Of("bar.menu.about"), "\uE946", "ms-settings:about"),
-        ],
+        ProcessorKey or MemoryKey => [Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager), Page(Words.Of("bar.menu.about"), "\uE946", "ms-settings:about")],
+        DriveKey => [Page(Words.Of("bar.menu.storage"), "\uEDA2", Storage), Page(Words.Of("bar.menu.about"), "\uE946", "ms-settings:about")],
+        DownloadKey or UploadKey => [Page(Words.Of("bar.menu.taskManager"), "\uE9D9", TaskManager), Page(Words.Of("bar.menu.network"), "\uE713", "ms-settings:network")],
         WeatherKey => [new(Words.Of("bar.menu.weather.refresh"), "\uE72C", () => weather?.Refresh(), Off: weather?.CanRefresh != true), Page("Open-Meteo.com", "\uE8A7", WeatherReport.Source)],
         BluetoothKey =>
         [
@@ -976,7 +979,7 @@ sealed class MenuBar : IDisposable
         ],
         BatteryKey =>
         [
-            Page(Words.Of("bar.menu.saver"), "\uE863", "ms-settings:batterysaver"),
+            .. batteryState == null ? Array.Empty<Choice>() : [Page(Words.Of("bar.menu.saver"), "\uE863", "ms-settings:batterysaver")],
             Page(Words.Of("bar.menu.power"), "\uE713", PowerSettings),
         ],
         ClockKey =>
@@ -991,7 +994,7 @@ sealed class MenuBar : IDisposable
     public static BarItem? ItemOf(string? key) => key switch
     {
         _ when key?.StartsWith(TrayPrefix, StringComparison.Ordinal) == true => BarItem.Tray,
-        AppKey => BarItem.App, IslandKey => BarItem.Island, ArrowKey => BarItem.Tray, SystemKey => BarItem.System, WeatherKey => BarItem.Weather, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
+        AppKey => BarItem.App, IslandKey => BarItem.Island, ArrowKey => BarItem.Tray, ProcessorKey => BarItem.Processor, MemoryKey => BarItem.Memory, DriveKey => BarItem.Drive, DownloadKey => BarItem.Download, UploadKey => BarItem.Upload, WeatherKey => BarItem.Weather, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
         SoundKey => BarItem.Sound, BrightnessKey => BarItem.Brightness, BatteryKey => BarItem.Battery, ClockKey => BarItem.Clock, _ => null,
     };
 
