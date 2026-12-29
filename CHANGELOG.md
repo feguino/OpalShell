@@ -60,7 +60,8 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 - The status island shows only its wave, at rest, once the music has been paused for a few seconds, and its parts change size and place smoothly. Windows' setting for animation effects turns the movement off.
 - Lyrics in the status island and its panel, line by line as they are sung. Off at first, because they come from the internet: OpalShell sends the title, artist and length of the song to lrclib.net.
 - Microphone and camera in the status island: a symbol and the name of the app, for as long as an app uses either. Click it for Windows' privacy settings. It can be turned off in Settings.
-- Choose what the system information in the menu bar shows: processor, memory, drive, or any of them. Each has an icon instead of a word.
+- Network speed in the menu bar: how much is coming in and going out, as a part of the system information. Off by default.
+- Choose what the system information in the menu bar shows: processor, memory, system drive, network speed, or any of them. Each has an icon instead of a word.
 - System information in the menu bar: processor, memory and the drive with Windows, with the details one click away.
 - Every menu bar item has a right-click menu with what goes with it, and can be hidden from there.
 - Tray icons behind the arrow stay open after a right click, so you can use several.

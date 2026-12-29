@@ -107,7 +107,7 @@ Use these as a reference for behavior, not as code to copy.
 | Drawing | `Anim.cs`, `GpuSurface.cs`, `LiveBlur.cs`, `Typography.cs` | Replace with one GPU path; `LiveBlur.cs` is a useful reference |
 | Installer | `installer/`, `Updater.cs` | Needs your own identity and signature checks |
 
-Later, if wanted: the island (`Island*.cs`), Control Center (`Cc*.cs`, `Panels.cs`) and desktop widgets (`Desk*.cs`). The minimize animation (`Genie*.cs`) is being [built](#genie-effect) for 1.0.
+Later, if wanted: the island (`Island*.cs`) and Control Center (`Cc*.cs`, `Panels.cs`). The desktop widgets (`Desk*.cs`) have a [plan](#desktop-widgets). The minimize animation (`Genie*.cs`) is being [built](#genie-effect) for 1.0.
 
 ## What to drop
 
@@ -295,6 +295,30 @@ Planned on 28 December 2026. All the steps are built. The tasks are in the [road
 
 **What must stay true:** nothing runs for a panel that is closed, idle CPU stays under 0.5% of one core, and a refusal by Windows is shown in plain words instead of being ignored.
 
+### Network speed and weather in the menu bar
+
+Planned on 29 December 2026. The network speed is built, the weather is not. Both are off by default, also for people who update.
+
+**Network speed** is a fourth part of the system information, chosen in Settings like the processor, memory and drive. **Built.**
+
+- **In the bar:** down and up, such as "↓ 2.4 MB/s ↑ 120 KB/s", in bytes, as browsers show downloads. Its width stays the same, or the items beside it would move with every reading.
+- **In the panel:** both speeds and the name of the connection. A total was planned too, but Windows doesn't say since when it has been counting, so the number would mean little.
+- **How it is read:** Windows counts the bytes of each adapter, and `Network.cs` already asks for that record. The speed is the difference between two readings, at the times when the system information is read anyway: every five seconds, or every second while the panel is open. So there is no new timer.
+- **Only the connection in use** counts. Adding up all adapters would count the same bytes twice with a VPN or a virtual machine. When the connection changes, the first reading shows nothing instead of a wrong speed.
+- Windows is asked only for totals. OpalShell doesn't see which program or website they belong to.
+- **Measured** on 29 December 2026, with only the system information and the clock in the bar: 0.07% of one core with the speed and 0.06% without, the middle of 11 samples of 5 seconds each.
+
+**Weather** is an item of its own beside the system information, in the same group, because it has a different panel and source. It can be turned off and moved like the others.
+
+- **In the bar:** a symbol and the temperature.
+- **On click:** a panel with the weather now, the next hours and the next days, the place, and the time of the forecast. The right-click menu has **Refresh** and the page in Settings.
+- **Celsius or Fahrenheit** follows the region, and can be changed in Settings.
+- **One forecast for both.** The menu bar and the [weather card](#desktop-widgets) use the same place and the same hourly request, so having both sends nothing more. What is sent, the terms and the daily limit are described there.
+- **Off until a place is typed.** Items that a settings file doesn't mention are turned on today, so the weather needs an exception to that rule.
+- **Build it before the card.** It needs nothing from the desktop prototype, and the card can then use what is there.
+
+**What must stay true:** idle CPU under 0.5% of one core with both on, measured when each is built. The bar is drawn again only if what it shows has changed.
+
 ### Genie effect
 
 Built for minimizing with a window's own button, from the Dock and from the menu bar, and for coming back from the Dock. Tried on 27 December 2026 on one PC with two screens at 60 Hz. Frames and times were measured with a prototype.
@@ -314,6 +338,71 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 - **From the keyboard**, there is also no warning, so the picture is made when the Windows key goes down. With Down pressed 0.06 to 0.15 s later, it was ready in all of six tries. Windows' own animation is turned off with it, because at the Down key it can be too late, and both would play. Windows tells of the Windows key, but not of the arrows it uses with it. So a window that is snapped or maximized that way also goes without an animation.
 - **Hearing the keys** has a switch of its own, off by default. Windows tells a program of all keys or of none, and OpalShell otherwise promises not to watch the keyboard. The keys arrive in a queue, so typing is never held up.
 - **Still open:** a try with Windows key+M and D, minimizing by touch or by the app itself, video and games, and 120 Hz and more.
+
+### Desktop widgets
+
+Planned on 29 December 2026; nothing is built yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
+
+**Order of work.** The risky part comes first:
+
+1. A prototype: one empty card that stays on the desktop. The rest waits until it passes the tries below.
+2. The base and the page in Settings, with the clock as the first card.
+3. Date, calendar and player, which show what OpalShell already knows.
+4. Agenda, then weather, which need data from outside.
+5. Measuring everything together.
+
+**The cards**
+
+| Card | Shows | Sizes | On click | Data |
+|---|---|---|---|---|
+| Clock | A round clock with hands | Small, large | Nothing | The PC's clock |
+| Date | Weekday and date, with the time in large digits | Small, medium | Nothing | `BarClock` |
+| Calendar | The month, with today marked | Small, large | Other months | `CalendarMonth`, with the first day of the week from Settings |
+| Agenda | The next appointments, with time and place | Medium, large | Nothing at first | Windows' calendars, or an `.ics` file or link |
+| Player | Cover, title, position and buttons | Medium | The buttons | `Media`, shared with the status island |
+| Weather | Now, and the next days | Small, medium, large | Nothing | Open-Meteo |
+
+Small is 160 by 160, medium 332 by 160 and large 332 by 332, at 100%. The space between cards is 12, so two small ones are as wide as a medium one.
+
+**On the desktop**
+
+- **Above the icons, below every app.** Each card is a window of its own at the bottom of the pile, just above the desktop. It never comes forward or takes the keyboard on a click. Cards can cover desktop icons, so a new one goes to the first free place from the top right, and the user can move it.
+- **Not inside Explorer's own window.** That would keep a card on the desktop by itself, but it relies on undocumented windows, and the cards would be lost whenever Explorer restarts.
+- **Show desktop is the risk.** Windows key+D puts the desktop above all other windows, and so above the cards. MacDock looks at the order of the windows again and again to repair that. OpalShell will do it only when Windows says that another window came to the front, an event it already uses for the Dock.
+- **To try with the prototype:** Windows key+D twice, the Show desktop button, a click on the desktop, a restart of Explorer, a second screen, virtual desktops, another scale, a full-screen game, and a wallpaper that changes. If Windows key+D can't be made reliable with events alone, stop and choose again before building any card.
+- **Moving.** Drag a card to move it. It lines up with the other cards and the edges of the screen, and can't lie on another card. Size and **Remove** are in the right-click menu.
+- **Places** are saved as the screen, its nearest corner and the distance from it, so a new resolution or scale doesn't push a card off the screen. If a screen is gone, its cards wait for it and don't move to another one.
+- **Keyboard.** A shortcut, Ctrl+Alt+W at first, brings the cards in front of the windows and puts the keyboard on the first one. The arrow keys go from card to card, the menu key opens a card's menu, and Esc sends them back. Moving a card also works from its menu. Screen readers get one text for each card, such as "Weather, Paris, 8 degrees, rain".
+- **Look.** The surface, corners, font and accent color of the theme, with the rules in the [design notes](../design/README.md). Today in the calendar is a filled circle in the accent color, as in the menu bar's calendar. The weather needs new symbols in `Symbols.cs`.
+
+**Each card**
+
+- **Clock and date** wake up once a minute, as the clock in the menu bar does, also when the bar is off. The second hand is off by default. With it, the card is drawn once a second. It steps instead of gliding, because a gliding hand would have the screen drawn all the time, as with the [wave](#status-island).
+- **Calendar** draws only at midnight, when the clock or region changes, and when the user looks at another month.
+- **Player.** One `Media` serves both the island and the card, so having both costs little more than one. It works with the island turned off. Nobody sees a card behind a window, so it doesn't follow the position then.
+- **Agenda, from Windows.** Microsoft's documentation lists a permission that only packaged apps can have. On the PC used here (build 26300), Windows gave a program without a package its calendar store anyway, on 29 December 2026. That test read no calendars, so it is still open **whether anything is in there**: the new Outlook may keep its appointments to itself. Try this first, with a real account. OpalShell only reads.
+- **Agenda, from a file or link.** Needed if Windows has nothing. Most calendar services offer such a link.
+  - The link works like a password. It must use HTTPS, and it is never written to the log or put in an exported profile.
+  - It is read every 30 minutes while the card is on. The answer comes from a stranger, so its size is limited and it is read as plain text.
+  - Repeated appointments and time zones are the hard part, and are written in `Core` with tests. If an appointment repeats in a way OpalShell can't read, the card says that something is missing, instead of leaving it out silently.
+- **Weather** comes from [Open-Meteo](https://open-meteo.com), which needs no account or key. It is off until the user adds the card or the menu bar's item, and types a place. OpalShell never asks Windows for the location.
+  - **What is sent:** the place that was typed, once, to find it. After that, only its coordinates, every hour while the card or the [menu bar's weather](#network-speed-and-weather-in-the-menu-bar) is on. The service sees the IP address, and says that it keeps logs with coordinates for up to 90 days. Settings says this in plain words.
+  - **[Its terms](https://open-meteo.com/en/terms)**, read on 29 December 2026: free for apps without subscriptions or advertising, with donations allowed, and the source has to be named. The card therefore shows "Open-Meteo.com" as a link in its menu and in Settings.
+  - **The limit** is 10,000 requests a day "by IP addresses and application". If that means all copies of OpalShell together, at 24 a day it would be reached with about 400 users. **Ask Open-Meteo before publishing it.** If OpalShell is ever sold, it needs a paid plan or another service.
+  - Without an answer, the last forecast stays with its time, and after a day the card says that there is none.
+
+**In Settings.** A page of its own: one switch for all widgets, off by default, then the cards to add, with the options of each. **Add widget** is also in the right-click menu of the Dock. The settings file gets a list of cards with their kind, size, place and options. Profiles leave the cards out at first.
+
+**In the code.** Places, sizes, repeated appointments, and reading of the forecast go in `Core`, with tests. The calendar store and the order of windows go in `Platform`. The cards are in `App`, drawn like the panels.
+
+**What must stay true**
+
+- With widgets off, there is no window, timer, thread or connection for them. A card that is removed stops everything only it needed.
+- A card that can't be seen, because a window fills its screen or the PC is locked, isn't drawn. It is brought up to date when it can be seen again.
+- **Idle CPU stays under 0.5% of one core.** This is tight: the copy in daily use was already at [0.49%](#new-options-and-controls). So each card is measured when it is built, and not only at the end. If there is no room, make the island and system information cheaper first.
+- Every new connection is added to the README, `SECURITY.md` and the user guide in the same change.
+
+**Left out for now:** world clock, timer, calculator, quick actions, stacks, cards that expand, and adding or changing appointments. **Left out for good:** gold, stocks and sports, as under [What to drop](#what-to-drop).
 
 ### Updates
 
@@ -350,7 +439,7 @@ Measured on 26 December 2026 on the same PC. The time is from the start of the p
 | Taskbar stays hidden after a crash | Build and test the restore path first, including after a forced stop |
 | Windows updates break undocumented behavior | Keep it all in `Platform`; let features fail without taking down the dock |
 | Native AOT doesn't suit the overlay windows | Test in the prototype; treat Native AOT as optional |
-| Scope grows back | New features wait until version 1 ships, except the [options and controls](#new-options-and-controls) added on 28 December 2026 |
+| Scope grows back | New features wait until version 1 ships, except the [options and controls](#new-options-and-controls) added on 28 December 2026, and the six [desktop widgets](#desktop-widgets) and the [network speed and weather](#network-speed-and-weather-in-the-menu-bar) added on 29 December 2026 |
 | Antivirus warnings | Sign releases, avoid global keyboard hooks where possible |
 
 ## Decisions made

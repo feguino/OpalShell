@@ -4,7 +4,8 @@ namespace OpalShell.Core;
 public readonly record struct ProcessorTimes(ulong Idle, ulong All);
 
 /// <summary>What the menu bar says about the PC. Memory and the drive are in bytes.</summary>
-public readonly record struct SystemLoad(int Processor, ulong MemoryUsed, ulong Memory, ulong DriveUsed, ulong Drive)
+/// <param name="Speed">Of the network, or null if nobody asked or it isn't known yet.</param>
+public readonly record struct SystemLoad(int Processor, ulong MemoryUsed, ulong Memory, ulong DriveUsed, ulong Drive, NetworkSpeed? Speed = null)
 {
     public int MemoryPart => Part(MemoryUsed, Memory);
     public int DrivePart => Part(DriveUsed, Drive);

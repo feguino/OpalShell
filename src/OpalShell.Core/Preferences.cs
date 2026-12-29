@@ -66,7 +66,7 @@ public sealed class Preferences
     /// <summary>For CalendarMonth.Create.</summary>
     public DayOfWeek? FirstDay { get; private set; }
     /// <summary>What the system information shows. Never none.</summary>
-    public SystemParts SystemParts { get; private set; } = SystemParts.All;
+    public SystemParts SystemParts { get; private set; } = SystemParts.Usual;
     /// <summary>The status island shows new notifications.</summary>
     public bool BarNotices { get; private set; }
     public bool BarDevices { get; private set; }
@@ -115,8 +115,8 @@ public sealed class Preferences
         (Shortcut, LauncherShortcut) = (Read(settings.Shortcut), Read(settings.LauncherShortcut));
         (MenuBar, BarScreen, BarItems, BarShortcut) = (settings.MenuBar, settings.BarScreen, Core.BarItems.From(settings.BarItems), Read(settings.BarShortcut));
         (LookForUpdates, Genie, GenieKeys) = (settings.LookForUpdates, settings.Genie, settings.GenieKeys);
-        SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0);
-        (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.All : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
+        SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0) | (settings.BarSpeed ? SystemParts.Network : 0);
+        (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.Usual : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
         (ShowOnDesktop, ShowWithLauncher) = (settings.ShowOnDesktop, settings.ShowWithLauncher);
         (ShowDelay, HideDelay, DateFormat, FirstDay) = (Limited(settings.ShowDelay), Limited(settings.HideDelay), BarClock.Clean(settings.DateFormat), CalendarMonth.FirstDay(settings.FirstDay));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -324,7 +324,7 @@ public sealed class Preferences
         SystemParts parts = on ? SystemParts | part : SystemParts & ~part;
         if (parts == SystemParts.None) { SetBarItems(Core.BarItems.Set(BarItems, BarItem.System, false)); return; }
         SystemParts = parts;
-        Save(s => s with { BarProcessor = parts.HasFlag(SystemParts.Processor), BarMemory = parts.HasFlag(SystemParts.Memory), BarDrive = parts.HasFlag(SystemParts.Drive) });
+        Save(s => s with { BarProcessor = parts.HasFlag(SystemParts.Processor), BarMemory = parts.HasFlag(SystemParts.Memory), BarDrive = parts.HasFlag(SystemParts.Drive), BarSpeed = parts.HasFlag(SystemParts.Network) });
     }
 
     public void SetLookForUpdates(bool on)

@@ -16,11 +16,11 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [4. Languages](#phase-4-languages) | OpalShell in your language | Built; fluent speakers to check it |
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
-| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; new options and larger panels open |
+| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; weather and tries on real devices open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
-| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done |
+| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done; desktop widgets next |
 
-**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8).
+**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8). The [desktop widgets](#phase-9-after-10) can start alongside, with the empty card first.
 
 ## Phase 1: Foundation
 
@@ -160,6 +160,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [ ] **Connect to real networks.** One with a password, a wrong password, an open one, and the switch. So far, these were only tried with pretend answers.
 - [x] **Mobile hotspot in the network panel.** Turn it on or off, and see its name and how many devices use it. Windows lets OpalShell do that.
 - [x] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes. Both are met, the first with a small margin: see the [plan](PLAN.md#new-options-and-controls).
+- [x] **Show the network speed.** Down and up, as a part of the system information that is off by default, with details in its panel. It is read together with the rest, so it needs no timer of its own. See the [plan](PLAN.md#network-speed-and-weather-in-the-menu-bar).
+- [ ] **Show the weather.** A symbol and the temperature beside the system information, with the next hours and days on click. For a place the user types. It needs the network, so it is off by default, and Settings says which service is asked and what it is sent. Before publishing, ask Open-Meteo whether its daily limit counts all users together.
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.
 
 ## Phase 8: Version 1.0
@@ -195,7 +197,18 @@ Ideas, not promises. Each needs its own small plan before work starts.
 - [ ] **Quick controls.** Sound, brightness, Wi-Fi and Bluetooth in one panel. In the menu bar, each has or will have its own (phase 7).
 - [ ] **Window overview.** See and arrange all open windows at once.
 - [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.
-- [ ] **A few desktop widgets.** Clock, calendar and weather. Weather needs the network, so it would be off by default.
+- [ ] **Desktop widgets.** Cards on the wallpaper, behind all windows. Off by default, and nothing runs while they are off. Built in this order:
+  - [x] **Write the plan.** How the cards stay on the desktop, their sizes, where the agenda and the weather come from, and what is left out: see the [plan](PLAN.md#desktop-widgets).
+  - [ ] **Try one empty card.** It has to stay above the desktop and below every app, also after Windows key+D and a restart of Explorer, without checking again and again. If it can't, choose another way before going on.
+  - [ ] **Make the base.** Add, move, resize and remove cards, which line up with each other and keep their place after a restart or a change of screens. They follow the theme and accent color, work with the keyboard and screen readers, and stop drawing while they can't be seen.
+  - [ ] **Add them to Settings.** A page to turn widgets on and choose which to show, also from the right-click menu.
+  - [ ] **Clock.** A round clock with hands. It draws once a minute, or once a second with the second hand, which is off by default.
+  - [ ] **Date.** The weekday and date with the time in large digits, in the region's format.
+  - [ ] **Calendar.** The month with today marked, using the first day of the week chosen for the menu bar.
+  - [ ] **Agenda.** The next appointments, with their time and place. Windows lets OpalShell ask for its calendars; first find out whether a real account's appointments are in there. A calendar file or link (`.ics`) is the other choice. A link needs the network, so it is off until the user adds one.
+  - [ ] **Player.** The cover, title, position and buttons of what is playing, from the same source as the status island, and a quiet card when nothing is.
+  - [ ] **Weather.** Now and the next days, with the same place and forecast as the menu bar's weather (phase 7), which is built first. Off by default.
+  - [ ] **Measure them.** Idle CPU still under 0.5% of one core with all six on, and memory written down in the plan.
 - [ ] **Theme and profile sharing.** An easy way to find and share them.
 
 Features that are deliberately left out are listed under [What to drop](PLAN.md#what-to-drop).

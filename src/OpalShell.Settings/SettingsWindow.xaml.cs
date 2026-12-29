@@ -551,7 +551,7 @@ public sealed partial class SettingsWindow : Window
                 AddPart(Words.Of("settings.bar.lyrics"), "lyrics", on, preferences.BarLyrics, preferences.SetBarLyrics);
             }
             if (item != BarItem.System) continue;
-            foreach (var (part, name) in new[] { (SystemParts.Processor, Words.Of("panel.processor")), (SystemParts.Memory, Words.Of("panel.memory")), (SystemParts.Drive, Words.Of("panel.drive", SystemInfo.Drive.TrimEnd('\\', ':'))) })
+            foreach (var (part, name) in new[] { (SystemParts.Processor, Words.Of("panel.processor")), (SystemParts.Memory, Words.Of("panel.memory")), (SystemParts.Drive, Words.Of("panel.drive")), (SystemParts.Network, Words.Of("panel.speed")) })
                 AddPart(name, part, on, preferences.SystemParts.HasFlag(part), now => preferences.SetSystemPart(part, now));
         }
         if (had is not (BarItem or SystemParts or "notices" or "devices" or "capture" or "lyrics")) return;

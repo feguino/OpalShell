@@ -97,7 +97,7 @@ To leave its space to your windows, set **Hide automatically** on the same page 
 | Status island | In the middle: what is playing in a music app or a browser. Click to pause, skip, move to another place or [change the volume](#control-the-music). Shown while a player is open. A [timer](#set-a-timer) and new [notifications](#see-new-notifications) show here too, as do [device alerts](#see-what-happens-to-your-devices), and apps that [use the microphone or camera](#see-which-app-uses-the-microphone-or-camera) |
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click for your languages and the layout of each, and choose one. Shown if you have more than one |
-| System information | How busy the processor is, and how full the memory and the Windows drive are. Click for details. Choose in Settings which of them to show |
+| System information | How busy the processor is, and how full the memory and the system drive are. Click for details. Choose in Settings which of them to show, and turn on **Network speed** there to see what is coming in (↓) and going out (↑) |
 | Bluetooth | Click to turn it on or off, to see your devices, and to [pair a new one](#pair-a-bluetooth-device) |
 | Sound | Click for the volume, the microphone, [the devices and the apps](#choose-a-sound-device-and-change-the-volume-of-an-app), or turn the mouse wheel over the icon |
 | Brightness | Click for a slider, or turn the mouse wheel over the icon |

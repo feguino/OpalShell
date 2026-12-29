@@ -173,7 +173,7 @@ sealed class MenuBar : IDisposable
             BatteryChanged();
         }
 
-        bool wantsNetwork = IsOn(BarItem.Network), wantsSound = IsOn(BarItem.Sound) || IsOn(BarItem.Island); // the music panel has the volume too
+        bool wantsNetwork = IsOn(BarItem.Network) || ShowsSpeed, wantsSound = IsOn(BarItem.Sound) || IsOn(BarItem.Island); // the music panel has the volume too
         if (wantsNetwork || wantsSound) worker ??= new ShellWorker(Log.Error);
         if (wantsNetwork != (network != null))
         {
@@ -489,7 +489,7 @@ sealed class MenuBar : IDisposable
     void ReadSystem()
     {
         if (system == null || disposed) return;
-        load = system.Read();
+        load = system.Read(ShowsSpeed ? networkState.Adapter : null);
         (panel as SystemPanel)?.Update(load);
         DrawSoon();
     }
@@ -641,7 +641,7 @@ sealed class MenuBar : IDisposable
                 if (keyboards.ToList().FindIndex(k => k.Handle == keyboard) is >= 0 and var used) yield return new(KeyboardKey, Words.Of("bar.keyboard", keyboards[used].FullName), keyboardCodes[used]);
                 break;
             case BarItem.System:
-                yield return new(SystemKey, Words.Of("bar.system", load.Processor, load.MemoryPart, SystemDrive, load.DrivePart), SystemText(preferences.SystemParts, load), Numbers: true);
+                yield return new(SystemKey, SystemHint(load), SystemText(preferences.SystemParts, load), Numbers: true);
                 break;
             case BarItem.Bluetooth when bluetooth?.State is { Available: true } radio:
                 yield return new(BluetoothKey, Words.Of(radio.On ? "bar.bluetooth.on" : "bar.bluetooth.off"), Symbol: "\uE702", Faint: !radio.On);
@@ -675,11 +675,20 @@ sealed class MenuBar : IDisposable
         return Symbols.Battery(tenth, pluggedIn).ToString();
     }
 
-    static string SystemDrive => SystemInfo.Drive.TrimEnd('\\');
+    bool ShowsSpeed => IsOn(BarItem.System) && preferences.SystemParts.HasFlag(SystemParts.Network);
+
+    static string SystemHint(SystemLoad load)
+    {
+        string text = Words.Of("bar.system", load.Processor, load.MemoryPart, load.DrivePart);
+        return load.Speed is { } s ? Words.Of("bar.system.speed", text, NetworkSpeed.Text(s.Down, CultureInfo.CurrentCulture), NetworkSpeed.Text(s.Up, CultureInfo.CurrentCulture)) : text;
+    }
 
     /// <summary>With a wide space before a single digit, so that the text doesn't move at each change.</summary>
     static string SystemText(SystemParts shown, SystemLoad load) => string.Join("   ", new[] { (SystemParts.Processor, '\uEEA1', load.Processor), (SystemParts.Memory, '\uEEA0', load.MemoryPart), (SystemParts.Drive, '\uEDA2', load.DrivePart) }
-        .Where(p => shown.HasFlag(p.Item1)).Select(p => p.Item2 + Words.Of("settings.unit.percent", p.Item3.ToString().PadLeft(2, '\u2007'))));
+        .Where(p => shown.HasFlag(p.Item1)).Select(p => p.Item2 + Words.Of("settings.unit.percent", p.Item3.ToString().PadLeft(2, '\u2007')))
+        .Concat(shown.HasFlag(SystemParts.Network) ? [$"\uE74B\t{SpeedText(load.Speed?.Down)}\t\uE74A\t{SpeedText(load.Speed?.Up)}\t"] : []));
+
+    static string SpeedText(double? speed) => speed is { } s ? NetworkSpeed.Text(s, CultureInfo.CurrentCulture, 3) : "–";
 
     IEnumerable<TrayPicture> ShownIcons => trayIcons.Where(i => i.Shown).Take(MostTrayIcons);
     List<TrayPicture> HiddenIcons => trayIcons.Except(ShownIcons).ToList();
@@ -738,7 +747,8 @@ sealed class MenuBar : IDisposable
         else if (key == IslandKey && media is { State: not null } player) Open(bar, key, keys, new MediaPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, player, volumeState, SetVolume, Mute, lyrics?.Lines));
         else if (key == SystemKey)
         {
-            Open(bar, key, keys, new SystemPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, load, () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage)));
+            Open(bar, key, keys, new SystemPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, load, ShowsSpeed ? () => networkState.Name : null,
+                () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage), () => Open(Words.Of("bar.menu.network"), "ms-settings:network")));
             panel!.Closed += () => Pace(MeterPace);
             Pace(OpenMeterPace);
         }

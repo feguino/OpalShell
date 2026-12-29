@@ -7,9 +7,11 @@ namespace OpalShell.Platform;
 public sealed class SystemInfo
 {
     ProcessorTimes before = Times();
+    NetworkCount? counted;
 
-    /// <summary>The processor's part is since the last reading.</summary>
-    public SystemLoad Read()
+    /// <summary>The processor's part and the network's speed are since the last reading.</summary>
+    /// <param name="adapter">Whose speed to read, or null for none.</param>
+    public SystemLoad Read(Guid? adapter)
     {
         ProcessorTimes now = Times();
         int busy = SystemLoad.Busy(before, now);
@@ -17,11 +19,14 @@ public sealed class SystemInfo
         var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
         GlobalMemoryStatusEx(ref memory);
         GetDiskFreeSpaceExW(Drive, out _, out ulong all, out ulong free);
-        return new(busy, memory.Physical - memory.FreePhysical, memory.Physical, all - free, all);
+        NetworkCount? count = adapter is { } used ? Network.Count(used) : null;
+        NetworkSpeed? speed = NetworkSpeed.Between(counted, count);
+        counted = count;
+        return new(busy, memory.Physical - memory.FreePhysical, memory.Physical, all - free, all, speed);
     }
 
     /// <summary>The drive with Windows on it, such as "C:\".</summary>
-    public static string Drive { get; } = Path.GetPathRoot(Environment.SystemDirectory)!;
+    static string Drive { get; } = Path.GetPathRoot(Environment.SystemDirectory)!;
 
     static ProcessorTimes Times() => GetSystemTimes(out ulong idle, out ulong kernel, out ulong user) ? new(idle, kernel + user) : default; // the kernel's time includes the idle time
 

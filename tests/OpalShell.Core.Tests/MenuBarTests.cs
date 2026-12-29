@@ -204,20 +204,23 @@ public sealed class MenuBarTests
         {
             Preferences Open() => new(dir, dir, () => false, _ => { });
             Preferences first = Open();
-            Assert.Equal((SystemParts.All, true, true, true, false), (first.SystemParts, first.BarNotices, first.BarDevices, first.BarCapture, first.BarLyrics));
+            Assert.Equal((SystemParts.Usual, true, true, true, false), (first.SystemParts, first.BarNotices, first.BarDevices, first.BarCapture, first.BarLyrics));
             first.SetBarNotices(false);
             first.SetBarDevices(false);
             first.SetBarCapture(false);
             first.SetBarLyrics(true);
             first.SetSystemPart(SystemParts.Processor, false);
             first.SetSystemPart(SystemParts.Drive, false);
+            first.SetSystemPart(SystemParts.Network, true);
+            Assert.Equal(SystemParts.Memory | SystemParts.Network, Open().SystemParts);
+            first.SetSystemPart(SystemParts.Network, false);
             Assert.Equal((SystemParts.Memory, false, false, false, true), (Open().SystemParts, Open().BarNotices, Open().BarDevices, Open().BarCapture, Open().BarLyrics));
             Assert.Contains((BarItem.System, true), Open().BarItems);
             first.SetSystemPart(SystemParts.Memory, false); // the last one takes the item with it
             Assert.Equal(SystemParts.Memory, Open().SystemParts);
             Assert.Contains((BarItem.System, false), Open().BarItems);
             File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "version": 1, "barProcessor": false, "barMemory": false, "barDrive": false }""");
-            Assert.Equal(SystemParts.All, Open().SystemParts);
+            Assert.Equal(SystemParts.Usual, Open().SystemParts);
         }
         finally { Directory.Delete(dir, true); }
     }
@@ -240,6 +243,35 @@ public sealed class MenuBarTests
         Assert.Equal((25, 0), (load.MemoryPart, load.DrivePart)); // a drive that can't be read
         Assert.Equal(16, SystemLoad.Gigabytes(load.Memory));
     }
+
+    // ---------- network speed ----------
+
+    [Fact]
+    public void The_speed_is_what_went_through_between_two_readings()
+    {
+        Guid cable = Guid.NewGuid();
+        var before = new NetworkCount(cable, 1000, 500, 10_000);
+        Assert.Equal(new NetworkSpeed(2000, 100), NetworkSpeed.Between(before, new(cable, 11_000, 1000, 15_000)));
+        Assert.Equal(new NetworkSpeed(0, 0), NetworkSpeed.Between(before, before with { At = 11_000 }));
+        Assert.Null(NetworkSpeed.Between(null, before));
+        Assert.Null(NetworkSpeed.Between(before, null)); // no connection
+        Assert.Null(NetworkSpeed.Between(before, before)); // no time has gone by
+        Assert.Null(NetworkSpeed.Between(before, new(Guid.NewGuid(), 11_000, 1000, 15_000))); // another connection
+        Assert.Null(NetworkSpeed.Between(before, new(cable, 10, 1000, 15_000))); // counting began again
+    }
+
+    [Theory]
+    [InlineData(0, "0 KB/s")]
+    [InlineData(120 * 1024, "120 KB/s")]
+    [InlineData(999.4 * 1024, "999 KB/s")]
+    [InlineData(999.6 * 1024, "1.0 MB/s")]
+    [InlineData(2.4 * 1024 * 1024, "2.4 MB/s")]
+    [InlineData(9.96 * 1024 * 1024, "10 MB/s")]
+    [InlineData(1.2 * 1024 * 1024 * 1024, "1.2 GB/s")]
+    public void A_speed_has_the_unit_that_keeps_it_short(double speed, string text) => Assert.Equal(text, NetworkSpeed.Text(speed, CultureInfo.InvariantCulture));
+
+    [Fact]
+    public void A_short_speed_has_wide_spaces_before_it() => Assert.Equal("\u2007\u20079 KB/s", NetworkSpeed.Text(9 * 1024, CultureInfo.InvariantCulture, 3));
 
     // ---------- keyboard ----------
 

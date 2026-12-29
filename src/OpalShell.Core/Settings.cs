@@ -90,10 +90,11 @@ public sealed record Settings
     public string DateFormat { get; set; } = "";
     /// <summary>What a week in the calendar starts with: "sunday", "monday" or "saturday". Empty for the region's own.</summary>
     public string FirstDay { get; set; } = "";
-    /// <summary>What the bar's system information shows. If none of them is on, it shows them all.</summary>
+    /// <summary>What the bar's system information shows. If none of them is on, it shows the first three.</summary>
     public bool BarProcessor { get; set; } = true;
     public bool BarMemory { get; set; } = true;
     public bool BarDrive { get; set; } = true;
+    public bool BarSpeed { get; set; }
     /// <summary>Show new notifications in the status island.</summary>
     public bool BarNotices { get; set; } = true;
     /// <summary>Show there when a device connects, the power changes or the sound moves to another device.</summary>

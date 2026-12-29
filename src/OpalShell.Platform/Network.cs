@@ -10,7 +10,8 @@ namespace OpalShell.Platform;
 public enum NetworkKind { None, Wired, Wireless, Mobile }
 
 /// <param name="Internet">False if the PC is connected, but not to the internet.</param>
-public readonly record struct NetworkState(NetworkKind Kind, string Name, bool Internet);
+/// <param name="Adapter">What it goes through, or null.</param>
+public readonly record struct NetworkState(NetworkKind Kind, string Name, bool Internet, Guid? Adapter);
 
 /// <summary>The connection in use, as Windows already knows it: nothing is sent. Changed is raised on Windows' own threads.</summary>
 public sealed class Network : IDisposable
@@ -34,7 +35,7 @@ public sealed class Network : IDisposable
             NetworkConnectivityLevel level = profile.GetNetworkConnectivityLevel();
             if (level == NetworkConnectivityLevel.None) return default;
             NetworkKind kind = profile.IsWlanConnectionProfile ? NetworkKind.Wireless : profile.IsWwanConnectionProfile ? NetworkKind.Mobile : NetworkKind.Wired;
-            return new(kind, profile.ProfileName, level == NetworkConnectivityLevel.InternetAccess);
+            return new(kind, profile.ProfileName, level == NetworkConnectivityLevel.InternetAccess, profile.NetworkAdapter?.NetworkAdapterId);
         }
         catch (COMException) { return default; } // the network is changing; Windows reports again when it has settled
     }
@@ -62,10 +63,20 @@ public sealed class Network : IDisposable
     /// <summary>Whether it is a part in the PC, or plugged into it, and not a filter that a program has put over one.</summary>
     static bool IsReal(Guid id)
     {
-        var row = new byte[1352]; // MIB_IF_ROW2
-        if (ConvertInterfaceGuidToLuid(id, out ulong number) != 0) return false;
+        return Row(id) is { } row && (row[1152] & 3) == 1; // HardwareInterface, FilterInterface
+    }
+
+    /// <summary>What has gone through an adapter, or null if it is gone. Quick, and nothing is sent.</summary>
+    public static NetworkCount? Count(Guid adapter) => Row(adapter) is { } row
+        ? new(adapter, BitConverter.ToUInt64(row, 1208), BitConverter.ToUInt64(row, 1280), Environment.TickCount64) : null; // InOctets, OutOctets
+
+    /// <summary>What Windows knows about an adapter: a MIB_IF_ROW2.</summary>
+    static byte[]? Row(Guid id)
+    {
+        var row = new byte[1352];
+        if (ConvertInterfaceGuidToLuid(id, out ulong number) != 0) return null;
         BitConverter.TryWriteBytes(row, number);
-        return GetIfEntry2(row) == 0 && (row[1152] & 3) == 1; // HardwareInterface, FilterInterface
+        return GetIfEntry2(row) == 0 ? row : null;
     }
 
     public void Dispose() => NetworkInformation.NetworkStatusChanged -= handler;

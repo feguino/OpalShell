@@ -13,7 +13,7 @@ namespace OpalShell.App;
 /// <param name="Wave">Bars instead of a picture: moving, or at rest. Only for a pill.</param>
 /// <param name="Room">Longer text is cut.</param>
 /// <param name="Before">A quieter text in front of the other.</param>
-/// <param name="Numbers">The text has numbers that change often. Each has the same room whatever its digits, and no digit is drawn twice. It can also have symbols.</param>
+/// <param name="Numbers">The text has numbers that change often. Each has the same room whatever its digits, and no digit is drawn twice. It can also have symbols, and speeds between two tabs, which always have the same room.</param>
 sealed record BarButton(string Key, string Hint, string Text = "", string Symbol = "", IconImage? Image = null, bool Faint = false, bool Numbers = false, bool Pill = false, bool Strong = false, bool? Wave = null, int Room = 260, string Before = "");
 
 /// <summary>Draws the menu bar.</summary>
@@ -301,9 +301,17 @@ sealed class BarRenderer : IDisposable
         const char room = '\u2007'; // a space as wide as a digit
         if (digitWidth == 0) digitWidth = "0123456789".Max(d => (int)Piece(d.ToString()).Size.X);
         var all = compositor.CreateContainerVisual();
-        float x = 0, height = text.Max(c => Piece(IsSymbol(c) ? c.ToString() : "0").Size.Y);
+        float x = 0, cell = -1, height = text.Max(c => Piece(IsSymbol(c) ? c.ToString() : "0").Size.Y);
         for (int i = 0; i < text.Length;)
         {
+            if (text[i] == '\t') // a speed begins, or ends
+            {
+                i++;
+                if (cell < 0) { cell = x; continue; }
+                x = cell + SpeedWidth() + (i < text.Length ? Px(9) : 0);
+                cell = -1;
+                continue;
+            }
             if (IsSymbol(text[i]))
             {
                 Put(text[i++].ToString());
@@ -321,7 +329,7 @@ sealed class BarRenderer : IDisposable
                 x = end;
             }
             from = i;
-            while (i < text.Length && !IsNumber(text[i]) && !IsSymbol(text[i])) i++;
+            while (i < text.Length && !IsNumber(text[i]) && !IsSymbol(text[i]) && text[i] != '\t') i++;
             if (i > from) Put(text[from..i]);
         }
         all.Size = new(x, height);
@@ -338,6 +346,9 @@ sealed class BarRenderer : IDisposable
             x += piece.Size.X;
         }
     }
+
+    /// <summary>Of the widest speed in the language of now.</summary>
+    float SpeedWidth() => NetworkSpeed.Widest.Max(w => 3 * digitWidth + Piece(w[(w.LastIndexOf('9') + 1)..]).Size.X);
 
     static bool IsSymbol(char c) => c is >= '\uE000' and <= '\uF8FF'; // of the font with symbols
 

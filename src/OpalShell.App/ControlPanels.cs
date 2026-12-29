@@ -1,3 +1,4 @@
+using System.Globalization;
 using OpalShell.Core;
 using OpalShell.Platform;
 using Windows.UI.Composition;
@@ -290,12 +291,13 @@ sealed class KeyboardPanel(Theme theme, double scale, Box below, Box screen, nin
     }
 }
 
-/// <summary>The processor, the memory and the drive with Windows on it.</summary>
-sealed class SystemPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, SystemLoad now, Action tasks, Action storage)
-    : ControlPanel(theme, scale, High, below, screen, cameFrom)
+/// <summary>The processor, the memory, the drive with Windows on it and, if the menu bar shows it, the speed of the network.</summary>
+/// <param name="connection">The name of the one in use, or null to leave out the network.</param>
+sealed class SystemPanel(Theme theme, double scale, Box below, Box screen, nint cameFrom, SystemLoad now, Func<string>? connection, Action tasks, Action storage, Action network)
+    : ControlPanel(theme, scale, High + (connection == null ? 0 : Row), below, screen, cameFrom)
 {
     const int Row = 58, High = Top + 3 * Row + 10;
-    readonly List<(SpriteVisual Bar, Action<SystemLoad> Show)> rows = [];
+    readonly List<Action<SystemLoad>> rows = [];
     public override string Title => Words.Of("settings.bar.system");
 
     protected override void Fill()
@@ -304,8 +306,31 @@ sealed class SystemPanel(Theme theme, double scale, Box below, Box screen, nint 
         Heading(Title);
         AddRow(0, "processor", Words.Of("panel.processor"), l => (l.Processor, ""), tasks);
         AddRow(1, "memory", Words.Of("panel.memory"), l => (l.MemoryPart, Words.Of("panel.used", Size(l.MemoryUsed), Size(l.Memory))), tasks);
-        AddRow(2, "drive", Words.Of("panel.drive", SystemInfo.Drive.TrimEnd('\\', ':')), l => (l.DrivePart, Words.Of("panel.used", Size(l.DriveUsed), Size(l.Drive))), storage);
-        foreach (var row in rows) row.Show(now);
+        AddRow(2, "drive", Words.Of("panel.drive"), l => (l.DrivePart, Words.Of("panel.used", Size(l.DriveUsed), Size(l.Drive))), storage);
+        if (connection != null) AddSpeed(3, connection);
+        foreach (var show in rows) show(now);
+    }
+
+    void AddSpeed(int i, Func<string> connection)
+    {
+        int y = Top + i * Row;
+        string name = Words.Of("panel.speed");
+        int named = AddName(name, y);
+        var text = new TextSpot(this, Px(12.5), Turn(new(Px(Edge + 8) + named, Px(y + 6), Px(Wide - 2 * Edge - 16) - named, Px(26))));
+        var below = new TextSpot(this, Px(12), Turn(new(Px(Edge + 8), Px(y + 30), Px(Wide - 2 * Edge - 16), Px(20))));
+        rows.Add(load => { text.Set(Say(load)); below.Set(connection()); });
+        AddButton(new("speed", name, new(Px(Edge), Px(y), Px(Wide - 2 * Edge), Px(Row - 4)), _ => { Close(false); network(); }) { Detail = () => Said(now) });
+
+        static string Said(SystemLoad l) => l.Speed is { } s ? Words.Of("panel.speed.said", NetworkSpeed.Text(s.Down, CultureInfo.CurrentCulture), NetworkSpeed.Text(s.Up, CultureInfo.CurrentCulture)) : "";
+        static string Say(SystemLoad l) => l.Speed is { } s ? $"↓ {NetworkSpeed.Text(s.Down, CultureInfo.CurrentCulture)}   ↑ {NetworkSpeed.Text(s.Up, CultureInfo.CurrentCulture)}" : "–";
+    }
+
+    /// <summary>At the start of a row. Returns how much room it takes there.</summary>
+    int AddName(string name, int y)
+    {
+        int room = Math.Min(TextImage.Width(name, Px(13)) + Px(4), Px(150));
+        AddText(name, 13, Turn(new(Px(Edge + 8), Px(y + 6), room, Px(26))), centred: false);
+        return room;
     }
 
     static string Size(ulong bytes) => SystemLoad.Gigabytes(bytes) is var size && size >= 100 ? $"{size:0}" : $"{size:0.0}";
@@ -314,12 +339,12 @@ sealed class SystemPanel(Theme theme, double scale, Box below, Box screen, nint 
     {
         int y = Top + i * Row;
         Box box = new(Px(Edge), Px(y), Px(Wide - 2 * Edge), Px(Row - 4)), line = Turn(new(Px(Edge + 8), Px(y + 38), Px(Wide - 2 * Edge - 16), Px(6)));
-        AddText(name, 13, Turn(new(Px(Edge + 8), Px(y + 6), Px(100), Px(26))), centred: false);
+        int named = AddName(name, y);
         Add(Compositor.Plate(line, line.Height / 2f, Theme.Label with { A = 0x38 }));
         SpriteVisual bar = Compositor.Plate(line, line.Height / 2f, Theme.ActiveIndicator with { A = 255 });
         Add(bar);
-        var text = new TextSpot(this, Px(12.5), Turn(new(Px(Edge + 108), Px(y + 6), Px(Wide - 2 * Edge - 116), Px(26))));
-        rows.Add((bar, Show));
+        var text = new TextSpot(this, Px(12.5), Turn(new(Px(Edge + 8) + named, Px(y + 6), Px(Wide - 2 * Edge - 16) - named, Px(26))));
+        rows.Add(Show);
         AddButton(new(key, name, box, _ => { Close(false); go(); }) { Detail = () => Say(read(now)) });
 
         void Show(SystemLoad load)
@@ -338,6 +363,6 @@ sealed class SystemPanel(Theme theme, double scale, Box below, Box screen, nint 
     public void Update(SystemLoad load)
     {
         now = load;
-        foreach (var row in rows) row.Show(load);
+        foreach (var show in rows) show(load);
     }
 }
