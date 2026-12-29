@@ -54,6 +54,8 @@ public sealed class BluetoothScan : IDisposable
         lock (found) return (BluetoothEntry.Join(found.Select(f => f.Device).Where(d => d.Pairing.IsPaired || d.Pairing.CanPair && Value(d, Aep + "IsPresent") is not false).Select(Entry)), looking > 0);
     }
 
+    internal bool IsPaired(string id) { lock (found) return found.Exists(f => f.Device.Id == id && f.Device.Pairing.IsPaired); }
+
     internal DeviceInformation? Find(string id) { lock (found) return found.Find(f => f.Device.Id == id).Device; }
 
     static BluetoothEntry Entry(DeviceInformation d) => new(d.Id, Value(d, Aep + "DeviceAddress") as string ?? "", Foreign.Name(d.Name, 60),
@@ -70,48 +72,136 @@ public sealed class BluetoothScan : IDisposable
     }
 }
 
-/// <summary>Pairs one device with this PC, and asks the user what the device wants to know. Steps come on Windows' own threads.</summary>
+/// <summary>
+/// Pairs one device with this PC, and asks the user what the device wants to know. Steps come on Windows' own threads. After a
+/// code has been compared, Windows may never say how it ended. So this also watches whether the device is paired, and stops waiting.
+/// </summary>
 public sealed class BluetoothPairing : IDisposable
 {
     const DevicePairingKinds Known = DevicePairingKinds.ConfirmOnly | DevicePairingKinds.DisplayPin | DevicePairingKinds.ConfirmPinMatch;
+    static readonly TimeSpan patience = TimeSpan.FromSeconds(40), quick = TimeSpan.FromSeconds(5); // for each step; Windows itself gives a code 30 seconds
 
+    readonly BluetoothScan scan;
+    readonly string id;
     readonly Action<PairStep> tell;
+    readonly Action<string> log;
     readonly object answering = new();
+    readonly Timer late;
     IAsyncOperation<DevicePairingResult>? work;
     (DevicePairingRequestedEventArgs Request, Deferral Until)? question;
-    volatile bool stopped;
+    volatile bool asked;
+    int waits; // for an earlier try to end
+    int over; // 1 once it is known how it ended, or nobody wants to know any more
 
     /// <param name="scan">Where the device was found.</param>
-    public BluetoothPairing(BluetoothScan scan, string id, Action<PairStep> tell)
+    /// <param name="log">Hears what Windows asks and answers, without names or codes.</param>
+    public BluetoothPairing(BluetoothScan scan, string id, Action<PairStep> tell, Action<string> log)
     {
-        this.tell = tell;
-        if (scan.Find(id) is not { } device) { Tell(new(PairStage.Failed)); return; } // it has gone meanwhile
+        (this.scan, this.id, this.tell, this.log) = (scan, id, tell, log);
+        late = new(_ => GiveUp());
+        scan.Changed += Look;
+        Tell(new(PairStage.Working));
+        try { Start(); }
+        catch
+        {
+            Dispose();
+            throw;
+        }
+    }
+
+    void Start()
+    {
+        if (Fresh() is not { } device) { End(PairStage.Failed); return; } // it has gone meanwhile
         DeviceInformationCustomPairing pairing = device.Pairing.Custom;
         pairing.PairingRequested += Asked;
-        Tell(new(PairStage.Working));
         work = pairing.PairAsync(Known);
         work.Completed = (done, status) =>
         {
             pairing.PairingRequested -= Asked;
-            Tell(new(status == AsyncStatus.Completed ? Stage(done.GetResults().Status) : PairStage.Failed));
+            DevicePairingResultStatus? result = status == AsyncStatus.Completed ? done.GetResults().Status : null;
+            log($"pairing: {result?.ToString() ?? status.ToString()}");
+            if (result == DevicePairingResultStatus.OperationAlreadyInProgress && over == 0 && ++waits <= 15) _ = StartLater();
+            else End(result is { } its ? Stage(its) : PairStage.Failed);
         };
     }
 
-    void Tell(PairStep step) { if (!stopped) tell(step); }
+    /// <summary>Windows needs about five seconds to end an earlier try, and refuses another one until then.</summary>
+    async Task StartLater()
+    {
+        await Task.Delay(1000);
+        if (over != 0) return;
+        try { Start(); }
+        catch (Exception ex)
+        {
+            log($"pairing: {ex.GetType().Name}");
+            End(PairStage.Failed);
+        }
+    }
+
+    /// <summary>What Windows knows of the device now. The one from the list can't be used again after a pairing that never ended.</summary>
+    DeviceInformation? Fresh()
+    {
+        try { return Task.Run(() => DeviceInformation.CreateFromIdAsync(id, null, DeviceInformationKind.AssociationEndpoint).AsTask()).WaitAsync(quick).GetAwaiter().GetResult(); }
+        catch (Exception ex)
+        {
+            log($"pairing: the device can't be read again: {ex.GetType().Name}");
+            return scan.Find(id);
+        }
+    }
+
+    void Tell(PairStep step)
+    {
+        if (over != 0) return;
+        try { late.Change(patience, Timeout.InfiniteTimeSpan); } catch (ObjectDisposedException) { return; } // it has just ended
+        tell(step);
+    }
+
+    /// <summary>Only the first of several ends counts.</summary>
+    void End(PairStage stage)
+    {
+        if (Interlocked.Exchange(ref over, 1) != 0) return;
+        Leave();
+        tell(new(stage));
+    }
+
+    void Leave()
+    {
+        scan.Changed -= Look;
+        late.Dispose();
+    }
+
+    void Look()
+    {
+        if (over != 0 || !scan.IsPaired(id)) return;
+        log("pairing: the device is paired now");
+        End(PairStage.Done);
+    }
+
+    void GiveUp()
+    {
+        if (over != 0) return;
+        log("pairing: Windows doesn't say how it ended");
+        End(asked ? PairStage.WrongCode : PairStage.Failed);
+        Refuse();
+    }
 
     void Asked(DeviceInformationCustomPairing sender, DevicePairingRequestedEventArgs request)
     {
+        if (over != 0) return; // without Accept, it is a no
+        log($"pairing: Windows asks for {request.PairingKind}");
         switch (request.PairingKind)
         {
             case DevicePairingKinds.ConfirmPinMatch:
                 lock (answering)
                 {
-                    if (stopped) return;
+                    if (over != 0) return;
                     question = (request, request.GetDeferral());
                 }
+                asked = true;
                 Tell(new(PairStage.Compare, request.Pin));
                 break;
             case DevicePairingKinds.DisplayPin:
+                asked = true;
                 Tell(new(PairStage.Type, request.Pin));
                 request.Accept();
                 break;
@@ -122,14 +212,32 @@ public sealed class BluetoothPairing : IDisposable
     /// <summary>Whether the device shows the same code.</summary>
     public void Answer(bool same)
     {
+        if (over != 0) return;
+        log($"pairing: the user says that the codes are {(same ? "the same" : "different")}");
+        if (same) Tell(new(PairStage.Working)); // first, as the end can come at once
+        else End(PairStage.WrongCode);
+        if (same) Reply(true); else Refuse();
+    }
+
+    void Reply(bool same)
+    {
         lock (answering)
         {
-            if (question is not { } asked) return;
+            if (question is not { } its) return;
             question = null;
-            if (same) asked.Request.Accept();
-            asked.Until.Complete(); // without Accept, Windows takes it as a no
+            if (same) its.Request.Accept();
+            its.Until.Complete(); // without Accept, Windows takes it as a no
         }
-        if (same) Tell(new(PairStage.Working));
+    }
+
+    void Refuse()
+    {
+        try
+        {
+            Reply(false);
+            if (work?.Status == AsyncStatus.Started) work.Cancel();
+        }
+        catch (Exception ex) { log($"pairing: couldn't be stopped: {ex.GetType().Name}"); }
     }
 
     static PairStage Stage(DevicePairingResultStatus status) => status switch
@@ -143,8 +251,8 @@ public sealed class BluetoothPairing : IDisposable
     /// <summary>Stops it, if it isn't done yet.</summary>
     public void Dispose()
     {
-        stopped = true;
-        Answer(false);
-        if (work?.Status == AsyncStatus.Started) work.Cancel();
+        bool running = Interlocked.Exchange(ref over, 1) == 0;
+        Leave();
+        if (running) Refuse(); // a device that is paired already stays so
     }
 }

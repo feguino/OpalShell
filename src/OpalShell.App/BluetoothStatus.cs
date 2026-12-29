@@ -111,7 +111,7 @@ sealed class BluetoothStatus : IDisposable
             pairing?.Dispose();
             pairing = null;
             void Show(PairStep step) => Tell(() => { if (mine == attempt) Pairing = step; });
-            try { if (scan != null) pairing = new BluetoothPairing(scan, id, Show); }
+            try { if (scan != null) pairing = new BluetoothPairing(scan, id, Show, Log.Write); }
             catch (Exception ex) // whatever Windows says, the user has to know that it is over
             {
                 Log.Error(ex);

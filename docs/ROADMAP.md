@@ -155,7 +155,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Keyboard panel.** Each language with the name of its layout, the one in use marked, and a link to Windows' settings.
 - [x] **Keyboard shortcuts in Settings.** One page for the shortcuts of the Dock, the menu bar and the launcher, with a list of the other keys.
 - [x] **Larger Bluetooth panel.** Paired devices with their kind and whether they are connected, devices nearby while the panel is open, and pairing.
-- [ ] **Pair real devices.** Headphones, a phone that shows a code, and a keyboard that wants one typed. So far, pairing was only tried with pretend answers.
+- [ ] **Pair real devices.** Headphones, a phone that shows a code, and a keyboard that wants one typed. Headphones paired and connected on 28 December 2026, without a code. A phone failed the first time, which led to a fix that still has to be tried. A code typed on a keyboard was only tried with pretend answers so far.
 - [x] **Network panel.** Adapters with their address and a button to copy it, a Wi-Fi switch, and the networks nearby to connect to. Windows shows those only if desktop apps may use the location; the panel explains that.
 - [ ] **Connect to real networks.** One with a password, a wrong password, an open one, and the switch. So far, these were only tried with pretend answers.
 - [x] **Mobile hotspot in the network panel.** Turn it on or off, and see its name and how many devices use it. Windows lets OpalShell do that.
