@@ -1,6 +1,9 @@
+using System.Globalization;
+using System.Text;
+
 namespace OpalShell.Core;
 
-public enum CardKind { Clock }
+public enum CardKind { Clock, Date }
 public enum CardSize { Small, Medium, Large }
 public enum CardCorner { TopRight, TopLeft, BottomRight, BottomLeft }
 
@@ -13,9 +16,9 @@ public sealed record Card(CardKind Kind, CardSize Size, string Screen, CardCorne
     public const int Most = 40; // on all screens
 
     /// <summary>The sizes there are of a kind, from small to large.</summary>
-    public static IReadOnlyList<CardSize> SizesOf(CardKind kind) => kind switch { _ => [CardSize.Small, CardSize.Large] };
+    public static IReadOnlyList<CardSize> SizesOf(CardKind kind) => kind switch { CardKind.Date => [CardSize.Small, CardSize.Medium], _ => [CardSize.Small, CardSize.Large] };
 
-    public static string NameOf(CardKind kind) => kind switch { _ => Words.Of("widget.clock") };
+    public static string NameOf(CardKind kind) => kind switch { CardKind.Date => Words.Of("widget.date"), _ => Words.Of("widget.clock") };
     public static string NameOf(CardSize size) => size switch { CardSize.Small => Words.Of("widget.size.small"), CardSize.Medium => Words.Of("widget.size.medium"), _ => Words.Of("widget.size.large") };
 
     /// <summary>What can be used of a settings file.</summary>
@@ -185,4 +188,40 @@ public static class ClockFace
 
     /// <summary>In milliseconds, and a little longer so it never wakes up too early.</summary>
     public static int UntilNextSecond(DateTime now) => 1000 - now.Millisecond + 5;
+}
+
+/// <summary>The texts of the card with the date, as the user's region writes them.</summary>
+/// <param name="Full">The day of the week and the date in one line.</param>
+/// <param name="Short">The date with a shorter month, for where Date doesn't fit.</param>
+/// <param name="Time">Without AM or PM.</param>
+/// <param name="Half">AM or PM, or empty.</param>
+public readonly record struct DateFace(string Weekday, string Date, string Short, string Full, string Time, string Half)
+{
+    public static DateFace Of(DateTime now, CultureInfo culture)
+    {
+        DateTimeFormatInfo format = culture.DateTimeFormat;
+        string day = format.MonthDayPattern;
+        var (time, half) = Split(format.ShortTimePattern);
+        return new(BarClock.Capital(now.ToString("dddd", culture), culture), BarClock.Capital(now.ToString(day, culture), culture), BarClock.Capital(now.ToString(day.Replace("MMMM", "MMM"), culture), culture),
+            BarClock.Capital(now.ToString((day.StartsWith("MMMM", StringComparison.Ordinal) ? "dddd, " : "dddd ") + day, culture), culture), now.ToString(time, culture).Trim(), half ? now.ToString("tt", culture) : "");
+    }
+
+    /// <summary>A pattern without AM and PM, and whether it had them. Text in quotes stays as it is.</summary>
+    static (string Time, bool Half) Split(string pattern)
+    {
+        var time = new StringBuilder();
+        bool half = false;
+        char quote = '\0';
+        for (int i = 0; i < pattern.Length; i++)
+        {
+            char c = pattern[i];
+            if (c == '\\' && i + 1 < pattern.Length) { time.Append(c).Append(pattern[++i]); continue; }
+            if (quote != '\0') { if (c == quote) quote = '\0'; }
+            else if (c is '\'' or '"') quote = c;
+            else if (c == 't') { half = true; continue; }
+            time.Append(c);
+        }
+        string left = time.ToString().Trim();
+        return (left.Length == 1 ? "%" + left : left, half); // a single letter would be one of .NET's own formats
+    }
 }

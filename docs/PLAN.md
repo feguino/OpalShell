@@ -348,7 +348,7 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 
 ### Desktop widgets
 
-Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock) and the page in Settings are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
+Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock), the page in Settings and the [date](#the-date) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
 
 **Order of work.** The risky part comes first:
 
@@ -426,6 +426,23 @@ Built and tried on 29 December 2026 on the same PC. **Desktop widgets** in the D
 These are for the Dock and the clocks alone, without the menu bar, in a build for testing. The work Windows does to put them on the screen isn't in them. **A second hand uses a good part of the 0.5%** that all of OpalShell may use, so it stays off by default.
 
 **Not tried:** locking the PC, a real mouse, a scale other than 100%, and what is still open for the empty card. The restart of Explorer was tried only with the empty card.
+
+#### The date
+
+Built and tried on 29 December 2026 on the same PC. `DateFace` in `Core` has its texts, tested with every region .NET knows.
+
+- **As in the region.** The order of day and month, 12 or 24 hours, and AM or PM below the digits. It doesn't follow the date format chosen for the menu bar, which can be anything and may have no time.
+- **It always fits.** A longer time gets smaller digits, and a small card shortens the month if it has to.
+- **The accent color** is on the first line, moved toward the text's color until its contrast is 4.5. Pearl's blue gets a little darker that way.
+- **Drawn only when a text has changed,** so once a minute. A new region, time zone or font shows at once.
+
+| Tried | Result |
+|---|---|
+| Eight regions, such as the United States, France, Korea and Bulgaria, in Opal, Pearl and Onyx | Everything fits, in both sizes |
+| Drawn again 48 times | No handles or memory left behind |
+| Two date cards for 145 seconds | 16 to 31 ms of work at each full minute, so about 0.05% of a core at most. 35 MB of private memory, where a clock alone took 29 |
+
+**Not tried:** changing the font, or the region or time zone of Windows, while a card shows.
 
 **Each card**
 

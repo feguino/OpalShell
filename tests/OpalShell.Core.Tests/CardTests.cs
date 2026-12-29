@@ -140,6 +140,37 @@ public class CardTests
     }
 
     [Theory]
+    [InlineData("en-US", "Tuesday", "December 29", "Dec 29", "Tuesday, December 29", "6:03", "PM")]
+    [InlineData("en-GB", "Tuesday", "29 December", "29 Dec", "Tuesday 29 December", "18:03", "")]
+    [InlineData("fr-FR", "Mardi", "29 d\u00E9cembre", "29 d\u00E9c.", "Mardi 29 d\u00E9cembre", "18:03", "")]
+    [InlineData("es-ES", "Martes", "29 de diciembre", "29 de dic", "Martes 29 de diciembre", "18:03", "")]
+    [InlineData("ko-KR", null, null, null, null, "6:03", "\uC624\uD6C4")] // AM and PM come first
+    public void The_date_is_written_as_in_the_region(string region, string? weekday, string? date, string? shorter, string? full, string time, string half)
+    {
+        DateFace face = DateFace.Of(new(2026, 12, 29, 18, 3, 0), new System.Globalization.CultureInfo(region, false));
+        Assert.Equal((time, half), (face.Time, face.Half));
+        if (weekday != null) Assert.Equal((weekday, date, shorter, full), (face.Weekday, face.Date, face.Short, face.Full));
+    }
+
+    [Fact]
+    public void Every_region_has_a_time_and_a_date()
+    {
+        foreach (var region in System.Globalization.CultureInfo.GetCultures(System.Globalization.CultureTypes.SpecificCultures))
+        {
+            DateFace face = DateFace.Of(new(2026, 12, 29, 18, 3, 0), region);
+            Assert.True(face is { Weekday.Length: > 0, Full.Length: > 0, Short.Length: > 0 } && face.Time.Contains('3') && !face.Time.Contains('t') && (face.Half == "" || !face.Time.Contains(face.Half)), $"{region.Name}: {face}");
+        }
+    }
+
+    [Fact]
+    public void A_date_is_small_or_medium()
+    {
+        var cards = Card.From([new("date", "medium", "a", "topRight", 24, 24), new("date", "large", "a", "topRight", 24, 24)]);
+        Assert.Equal([(CardKind.Date, CardSize.Medium), (CardKind.Date, CardSize.Small)], cards.Select(c => (c.Kind, c.Size)));
+        Assert.Equal("date", Card.Write(cards)[0].Kind);
+    }
+
+    [Theory]
     [InlineData(0, 0, 0, 0, 0, 0)]
     [InlineData(12, 0, 30, 0, 0, 180)]
     [InlineData(15, 30, 59, 105, 180, 354)]

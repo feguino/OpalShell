@@ -73,7 +73,7 @@ Tray icons depend on Windows behavior that Microsoft doesn't document, so a Wind
 
 ## Desktop widgets
 
-Off by default. Add one in **Settings... > Desktop widgets**, or right-click between two icons on the Dock and choose **Desktop widgets > Add: Clock**. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
+Off by default. Add one in **Settings... > Desktop widgets**, or right-click between two icons on the Dock and choose **Desktop widgets**. There is a round clock, and the date with the time in large digits. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
 
 - They stay on the wallpaper, above its icons and behind every window, also after Windows key+D
 - Drag a widget to move it, also to another screen. It lines up with the other widgets and the edges of the screen, and keeps its place

@@ -24,7 +24,7 @@ abstract class CardWindow : IReadable
     protected CardGroup Group { get; }
     readonly DesktopWindowTarget target;
     readonly ContainerVisual root, back, marks;
-    (Card, Theme, Box, double, Language)? drawn; // what is on it was made for these
+    (Card, Theme, Box, double, Language, AppFont)? drawn; // what is on it was made for these
     object? access;
     (int X, int Y)? pressed; // where, on the card
     bool dragged, closed;
@@ -44,7 +44,7 @@ abstract class CardWindow : IReadable
     /// <summary>Its screen is connected.</summary>
     public bool Shown { get; private set; }
 
-    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { _ => new ClockCard(group, card) };
+    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { CardKind.Date => new DateCard(group, card), _ => new ClockCard(group, card) };
 
     protected CardWindow(CardGroup group, Card card)
     {
@@ -92,7 +92,7 @@ abstract class CardWindow : IReadable
     {
         (Card, Theme, Scale) = (card, theme, scale);
         MoveTo(place);
-        var now = (card with { Corner = default, X = 0, Y = 0, Screen = "" }, theme, new Box(0, 0, place.Width, place.Height), scale, Words.Current);
+        var now = (card with { Corner = default, X = 0, Y = 0, Screen = "" }, theme, new Box(0, 0, place.Width, place.Height), scale, Words.Current, Group.Font);
         if (!now.Equals(drawn))
         {
             drawn = now;

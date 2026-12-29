@@ -88,6 +88,23 @@ public sealed record Theme
             byte Mix(byte part) => (byte)((part * bar.A + 128 * (255 - bar.A)) / 255); // over a wallpaper of medium brightness
         }
     }
+    /// <summary>The ActiveIndicator's color for text on a card, moved toward the label's as far as is needed to read it over any wallpaper.</summary>
+    [JsonIgnore] public Argb AccentText
+    {
+        get
+        {
+            for (int part = 0; part < 10; part++)
+            {
+                Argb seen = new(255, Toward(ActiveIndicator.R, Label.R, part), Toward(ActiveIndicator.G, Label.G, part), Toward(ActiveIndicator.B, Label.B, part));
+                if (Panel.All(p => Contrast(seen, Over(p, 0)) >= 4.5 && Contrast(seen, Over(p, 255)) >= 4.5)) return seen;
+            }
+            return Label with { A = 255 };
+
+            static byte Toward(byte from, byte to, int part) => (byte)(from + (to - from) * part / 10);
+            static Argb Over(Argb card, int behind) => new(255, Mix(card.R, card.A, behind), Mix(card.G, card.A, behind), Mix(card.B, card.A, behind)); // 0 for a black wallpaper, 255 for a white one
+            static byte Mix(byte part, byte cover, int behind) => (byte)((part * cover + behind * (255 - cover)) / 255);
+        }
+    }
     /// <summary>For text and symbols on the ActiveIndicator's color.</summary>
     [JsonIgnore] public Argb OnAccent => Brightness(ActiveIndicator) > 140 ? new(255, 0, 0, 0) : new(255, 255, 255, 255);
 

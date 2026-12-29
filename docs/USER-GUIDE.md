@@ -240,15 +240,18 @@ With the Dock and the menu bar on, you may not need the taskbar. Turn on **Hide 
 
 ## Put widgets on the desktop
 
-Widgets are cards on your wallpaper, behind all windows. For now there is one kind, a round clock.
+Widgets are cards on your wallpaper, behind all windows. For now there are two kinds:
+
+- **Clock:** a round clock with hands, small or large
+- **Date:** the weekday and the date, with the time in large digits, small or medium. They are written as in your region, which you choose in Windows' settings
 
 1. Open **Settings... > Desktop widgets**.
-2. Click **Add** next to **Clock**. It appears at the top right of the screen where Settings is, or below the widgets that are already there.
+2. Click **Add** next to the one you want. It appears at the top right of the screen where Settings is, or below the widgets that are already there.
 3. Press Windows key+D to see it, and drag it where you want it. It lines up with other widgets and the edges of the screen.
 
-You can also right-click between two icons on the Dock and choose **Desktop widgets > Add: Clock**.
+You can also right-click between two icons on the Dock and choose one under **Desktop widgets**.
 
-Right-click a widget for its **Size**, the **Second hand**, or to remove it. **Move with the arrow keys** moves it without a mouse: Enter puts it down, and Esc puts it back.
+Right-click a widget for its **Size**, the **Second hand** of a clock, or to remove it. **Move with the arrow keys** moves it without a mouse: Enter puts it down, and Esc puts it back.
 
 To see your widgets, press Windows key+D, or Ctrl+Alt+W to bring them in front of your windows. The page in Settings lists all your widgets, also those of a screen that isn't connected. **Show the widgets** there, or **Desktop widgets > Show them** in the Dock's menu, hides them all, and brings them back at the same places. If you unplug a screen, its widgets wait for it.
 

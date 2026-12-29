@@ -28,6 +28,18 @@ public sealed class ThemeTests
     }
 
     [Theory, MemberData(nameof(Files))]
+    public void Coloured_text_on_a_card_is_readable(string file)
+    {
+        foreach (Theme theme in new[] { Load(file), Load(file) with { ActiveIndicator = Argb.Parse("#808080") } }) // the second accent is too close to every card
+            foreach (Argb tint in theme.Panel)
+                foreach (Argb wallpaper in new[] { Argb.Parse("#FFFFFF"), Argb.Parse("#000000") })
+                {
+                    Argb back = Over(tint, wallpaper);
+                    Assert.True(Contrast(theme.AccentText, back) >= 4.5, $"{theme.Name} over {wallpaper}: {Contrast(theme.AccentText, back):0.0}");
+                }
+    }
+
+    [Theory, MemberData(nameof(Files))]
     public void Text_on_the_strongest_colour_is_readable(string file)
     {
         Theme theme = Load(file);

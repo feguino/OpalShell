@@ -1,3 +1,4 @@
+using System.Globalization;
 using OpalShell.Core;
 using OpalShell.Platform;
 using Windows.System;
@@ -24,6 +25,8 @@ sealed class CardGroup : IDisposable
     nint cameFrom;
     bool placing, inMenu, locked, disposed;
     bool? seen; // some card with a second hand can be seen. Null if there is none
+
+    public AppFont Font => preferences.Font;
 
     /// <summary>The one the keyboard is on.</summary>
     public CardWindow? Focused { get; private set; }
@@ -99,7 +102,12 @@ sealed class CardGroup : IDisposable
     {
         if (placing) return;
         placing = true;
-        queue.TryEnqueue(() => { if (placing) Log.Guard(Follow); });
+        queue.TryEnqueue(() =>
+        {
+            if (!placing) return;
+            ReadRegion();
+            Log.Guard(Follow);
+        });
     }
 
     /// <summary>Puts a new one at the first free place of a screen.</summary>
@@ -292,7 +300,19 @@ sealed class CardGroup : IDisposable
 
     // ---------- time ----------
 
-    public void TimeChanged() => queue.TryEnqueue(() => { if (!disposed) Log.Guard(Look); });
+    public void TimeChanged() => queue.TryEnqueue(() =>
+    {
+        if (disposed) return;
+        ReadRegion();
+        Log.Guard(Look);
+    });
+
+    /// <summary>The time zone, or the way dates are written, may be another one. .NET keeps the old ones until it is told.</summary>
+    static void ReadRegion()
+    {
+        CultureInfo.CurrentCulture.ClearCachedData();
+        TimeZoneInfo.ClearCachedData();
+    }
 
     public void SetLocked(bool on)
     {
