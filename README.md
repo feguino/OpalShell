@@ -71,6 +71,15 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 
 Tray icons depend on Windows behavior that Microsoft doesn't document, so a Windows update may stop them. The rest of the bar, and the taskbar's own icons, don't depend on it. An icon that changes while Windows' Start menu or quick settings is open may show the change late.
 
+## Desktop widgets
+
+Off by default. Right-click between two icons on the Dock and choose **Desktop widgets > Add: Clock**. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
+
+- They stay on the wallpaper, above its icons and behind every window, also after Windows key+D
+- Drag a widget to move it, also to another screen. It lines up with the other widgets and the edges of the screen, and keeps its place
+- Right-click it to change its size, give the clock a second hand, remove it, or hide all widgets
+- Press **Ctrl+Alt+W** to bring them to the front and use them from the keyboard: arrow keys to choose, Enter for the menu, Esc to go back. Change the shortcut in Settings
+
 ## The Windows taskbar
 
 OpalShell leaves the Windows taskbar alone unless you turn on **Hide the Windows taskbar**. That also hides the clock and the icons beside it, which the [menu bar](#the-menu-bar) can show instead. The two settings are separate. Start, quick settings and notifications still open with the Windows key, Windows+A and Windows+N.

@@ -78,6 +78,12 @@ public sealed class Preferences
     public bool BarLyrics { get; private set; }
     /// <summary>Moves the keyboard to the menu bar. Null for none.</summary>
     public Shortcut? BarShortcut { get; private set; }
+    /// <summary>The desktop widgets show.</summary>
+    public bool Widgets { get; private set; }
+    /// <summary>They are kept while they don't show.</summary>
+    public IReadOnlyList<Card> Cards { get; private set; } = [];
+    /// <summary>Moves the keyboard to the widgets. Null for none.</summary>
+    public Shortcut? WidgetShortcut { get; private set; }
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
     public bool UsesLauncher => LauncherShortcut != null || Pins.Any(PinTarget.IsLauncher);
     public LauncherPins LauncherPins { get; private set; } = LauncherPins.From(null);
@@ -119,6 +125,7 @@ public sealed class Preferences
         (LookForUpdates, Genie, GenieKeys) = (settings.LookForUpdates, settings.Genie, settings.GenieKeys);
         (BarNotices, BarDevices, BarCapture, BarLyrics) = (settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
         (WeatherPlace, Fahrenheit) = (WeatherPlace.Clean(settings.WeatherPlace), settings.WeatherUnit switch { "fahrenheit" => true, "celsius" => false, _ => null });
+        (Widgets, Cards, WidgetShortcut) = (settings.Widgets, Card.From(settings.Cards), Read(settings.WidgetShortcut));
         (ShowOnDesktop, ShowWithLauncher) = (settings.ShowOnDesktop, settings.ShowWithLauncher);
         (ShowDelay, HideDelay, DateFormat, FirstDay) = (Limited(settings.ShowDelay), Limited(settings.HideDelay), BarClock.Clean(settings.DateFormat), CalendarMonth.FirstDay(settings.FirstDay));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -354,6 +361,24 @@ public sealed class Preferences
     {
         BarShortcut = shortcut;
         Save(s => s with { BarShortcut = shortcut?.ToString() ?? "" });
+    }
+
+    public void SetWidgets(bool on)
+    {
+        Widgets = on;
+        Save(s => s with { Widgets = on });
+    }
+
+    public void SetCards(IReadOnlyList<Card> cards)
+    {
+        Cards = cards;
+        Save(s => s with { Cards = Card.Write(cards) });
+    }
+
+    public void SetWidgetShortcut(Shortcut? shortcut)
+    {
+        WidgetShortcut = shortcut;
+        Save(s => s with { WidgetShortcut = shortcut?.ToString() ?? "" });
     }
 
     public void SetLauncherPins(LauncherPins pins)

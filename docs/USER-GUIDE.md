@@ -238,6 +238,18 @@ Click it for Windows' privacy settings, where you choose which apps may use them
 
 With the Dock and the menu bar on, you may not need the taskbar. Turn on **Hide the Windows taskbar** in **Settings... > Dock**. The Windows key still opens Start, Windows+A opens quick settings, and Windows+N opens notifications. The taskbar comes back when OpalShell closes.
 
+## Put widgets on the desktop
+
+Widgets are cards on your wallpaper, behind all windows. For now there is one kind, a round clock.
+
+1. Right-click between two icons on the Dock, or at either end.
+2. Choose **Desktop widgets > Add: Clock**. It appears at the top right of the same screen.
+3. Drag it where you want it. It lines up with other widgets and the edges of the screen.
+
+Right-click a widget for its **Size**, the **Second hand**, or to remove it. **Move with the arrow keys** moves it without a mouse: Enter puts it down, and Esc puts it back.
+
+To see your widgets, press Windows key+D, or Ctrl+Alt+W to bring them in front of your windows. **Desktop widgets > Show them** in the Dock's menu hides them all, and brings them back at the same places. If you unplug a screen, its widgets wait for it.
+
 ## Make it yours
 
 Right-click any icon and choose **Settings...**. Changes show at once.
@@ -271,6 +283,7 @@ You can also [write your own theme](../README.md#settings).
 |---|---|
 | Ctrl+Alt+D | Go to the Dock |
 | Ctrl+Alt+B | Go to the menu bar, if it is on |
+| Ctrl+Alt+W | Go to the desktop widgets, if there are any. Press it again to go back |
 | Your own shortcut | Open the launcher |
 | Arrow keys | Move between items |
 | Enter | Open the item |
@@ -281,7 +294,7 @@ You can also [write your own theme](../README.md#settings).
 | F2, in the launcher | Rename the selected folder |
 | Esc | Go back |
 
-You can change the first three in **Settings... > Keyboard shortcuts**, where the other keys are listed too. OpalShell also works with screen readers and with Windows' contrast themes.
+You can change the first four in **Settings... > Keyboard shortcuts**, where the other keys are listed too. OpalShell also works with screen readers and with Windows' contrast themes.
 
 ## Solve common problems
 

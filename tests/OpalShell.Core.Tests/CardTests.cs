@@ -1,0 +1,126 @@
+using OpalShell.Core;
+
+namespace OpalShell.Core.Tests;
+
+public class CardTests
+{
+    static readonly CardSpace Space = new(new(0, 30, 1920, 1050), 1);
+    static Card Clock(CardCorner corner, double x, double y, CardSize size = CardSize.Small) => new(CardKind.Clock, size, "a", corner, x, y);
+
+    [Fact]
+    public void A_file_with_oddities_still_gives_its_good_cards()
+    {
+        var cards = Card.From([null, new("moon", "small", "a", "topLeft", 1, 1), new("clock", "small", null, "topLeft", 1, 1), new("CLOCK", "huge", "a", "middle", -5, 1e9), new("clock", "medium", "b", "bottomLeft", 3, 4, true)]);
+        Assert.Equal([new(CardKind.Clock, CardSize.Small, "a", CardCorner.TopRight, 0, 20_000), new(CardKind.Clock, CardSize.Small, "b", CardCorner.BottomLeft, 3, 4, true)], cards);
+        Assert.Empty(Card.From(null));
+        Assert.Equal(Card.Most, Card.From([.. Enumerable.Repeat(new SavedCard("clock", "small", "a", "topLeft", 1, 1), 99)]).Count);
+    }
+
+    [Fact]
+    public void Preferences_keep_the_cards()
+    {
+        string dir = Directory.CreateTempSubdirectory("opalshell-test").FullName;
+        try
+        {
+            Preferences Open() => new(dir, dir, () => false, _ => { });
+            Preferences first = Open();
+            Assert.Equal((false, 0, "Ctrl+Alt+W"), (first.Widgets, first.Cards.Count, first.WidgetShortcut.ToString()));
+            Card[] cards = [Clock(CardCorner.TopRight, 24, 24), Clock(CardCorner.BottomLeft, 12.5, 0, CardSize.Large) with { Seconds = true }];
+            first.SetCards(cards);
+            Assert.False(Open().Widgets); // they can be there and not show
+            first.SetWidgets(true);
+            first.SetWidgetShortcut(null);
+            Preferences again = Open();
+            Assert.Equal(cards, again.Cards);
+            Assert.True(again.Widgets);
+            Assert.Null(again.WidgetShortcut);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData(1700, 60, CardCorner.TopRight, 60, 30)]
+    [InlineData(10, 60, CardCorner.TopLeft, 10, 30)]
+    [InlineData(10, 900, CardCorner.BottomLeft, 10, 20)]
+    [InlineData(1700, 900, CardCorner.BottomRight, 60, 20)]
+    public void A_card_keeps_its_distance_from_the_nearest_corner(int x, int y, CardCorner corner, double fromX, double fromY)
+    {
+        Box at = new(x, y, 160, 160);
+        Card card = Space.Anchor(Clock(CardCorner.TopLeft, 0, 0), at);
+        Assert.Equal(Clock(corner, fromX, fromY), card);
+        Assert.Equal(at, Space.PlaceOf(card));
+    }
+
+    [Theory, InlineData(1), InlineData(1.25), InlineData(1.5), InlineData(1.75), InlineData(2)]
+    public void A_place_stays_the_same_through_the_file_at_every_scale(double scale)
+    {
+        CardSpace space = new(new(-1080, -476, 1080, 1872), scale);
+        for (int i = 0; i < 700; i += 7)
+        {
+            var (width, height) = space.SizeOf(CardSize.Small);
+            Box at = new(-1080 + i, -476 + i, width, height);
+            Card saved = Card.From(Card.Write([space.Anchor(Clock(CardCorner.TopLeft, 0, 0), at)]))[0];
+            Assert.Equal(at, space.PlaceOf(saved));
+        }
+    }
+
+    [Fact]
+    public void On_a_smaller_screen_cards_stay_on_it_and_apart()
+    {
+        Card[] cards = [Clock(CardCorner.TopRight, 24, 24, CardSize.Large), Clock(CardCorner.BottomRight, 24, 24, CardSize.Large), Clock(CardCorner.TopLeft, 900, 700)];
+        CardSpace small = new(new(0, 0, 1000, 600), 1);
+        var all = small.Arrange(cards);
+        for (int i = 0; i < all.Count; i++)
+        {
+            Assert.True(all[i].X >= 0 && all[i].Y >= 0 && all[i].Right <= 1000 && all[i].Bottom <= 600);
+            for (int k = 0; k < i; k++) Assert.False(all[i].Overlaps(all[k]));
+        }
+        Assert.Equal(cards.Select(Space.PlaceOf), Space.Arrange(cards)); // and back again
+    }
+
+    [Fact]
+    public void New_cards_fill_the_screen_from_the_top_right()
+    {
+        var all = new List<Box>();
+        while (Space.Free(CardSize.Small, all) is { } free) { Assert.DoesNotContain(all, free.Overlaps); all.Add(free); }
+        Assert.Equal([new(1736, 54, 160, 160), new(1736, 226, 160, 160)], all.Take(2));
+        Assert.True(all.Count >= 60);
+        Assert.Null(Space.Free(CardSize.Large, all));
+        Assert.Equal(new Box(1564, 226, 332, 332), Space.Free(CardSize.Large, [all[0]])); // below it
+    }
+
+    [Theory]
+    [InlineData(1730, 60, 1736, 54)] // the corner
+    [InlineData(1557, 60, 1564, 54)] // beside the other card, in line with it
+    [InlineData(1740, 230, 1736, 226)] // below it
+    [InlineData(1000, 500, 1000, 500)] // nothing is near
+    [InlineData(-50, 2000, 0, 920)] // never off the screen
+    public void A_moved_card_lines_up(int x, int y, int toX, int toY) =>
+        Assert.Equal(new Box(toX, toY, 160, 160), Space.Snap(new(x, y, 160, 160), [new(1736, 54, 160, 160)]));
+
+    [Fact]
+    public void A_card_put_on_another_goes_beside_it()
+    {
+        Box other = new(800, 400, 332, 332);
+        Assert.Equal(new Box(628, 450, 160, 160), Space.Nearest(new(700, 450, 160, 160), [other]));
+        Assert.Equal(new Box(1144, 450, 160, 160), Space.Nearest(new(1100, 450, 160, 160), [other]));
+        Assert.Null(new CardSpace(new(0, 0, 200, 200), 1).Nearest(new(0, 0, 160, 160), [new(20, 20, 160, 160)]));
+    }
+
+    [Fact]
+    public void Two_small_cards_are_as_wide_as_a_medium_one()
+    {
+        foreach (double scale in new[] { 1, 1.25, 1.5, 2 })
+        {
+            CardSpace space = new(default, scale);
+            Assert.Equal(space.SizeOf(CardSize.Medium).Width, 2 * space.SizeOf(CardSize.Small).Width + (int)Math.Round(CardSpace.Gap * scale));
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 0, 0, 0)]
+    [InlineData(12, 0, 30, 0, 0, 180)]
+    [InlineData(15, 30, 59, 105, 180, 354)]
+    [InlineData(23, 59, 0, 359.5, 354, 0)]
+    public void Hands_show_the_time(int hour, int minute, int second, float h, float m, float s) => Assert.Equal((h, m, s), ClockFace.Hands(new(2026, 12, 29, hour, minute, second)));
+}

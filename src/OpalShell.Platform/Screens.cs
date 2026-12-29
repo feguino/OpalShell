@@ -22,6 +22,13 @@ public static class Screens
         return found.OrderBy(s => s.Number).ToList();
     }
 
+    /// <summary>1 for 100%.</summary>
+    public static double ScaleOf(Screen screen)
+    {
+        nint monitor = Native.MonitorFromPoint(new POINT { X = screen.Area.X + screen.Area.Width / 2, Y = screen.Area.Y + screen.Area.Height / 2 }, 2);
+        return GetDpiForMonitor(monitor, 0, out uint dpi, out _) == 0 ? dpi / 96.0 : 1;
+    }
+
     static Box ToBox(RECT r) => new(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
 
     delegate bool MonitorProc(nint monitor, nint dc, nint area, nint l);
@@ -40,6 +47,7 @@ public static class Screens
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
     }
 
+    [DllImport("shcore")] static extern int GetDpiForMonitor(nint monitor, int kind, out uint x, out uint y);
     [DllImport("user32")] static extern bool EnumDisplayMonitors(nint dc, nint clip, MonitorProc proc, nint l);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfoW(nint monitor, ref MONITORINFOEX info);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevicesW(string device, uint index, ref DISPLAY_DEVICE found, uint flags);

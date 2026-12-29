@@ -18,9 +18,9 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
 | [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; tries on real devices and a question about the weather open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
-| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done; desktop widgets next |
+| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done; desktop widgets started, with the clock |
 
-**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8). The [desktop widgets](#phase-9-after-10) can start alongside, with the empty card first.
+**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8). The [desktop widgets](#phase-9-after-10) go on alongside: the base and the clock are built, and their page in Settings is next.
 
 ## Phase 1: Foundation
 
@@ -202,10 +202,11 @@ Ideas, not promises. Each needs its own small plan before work starts.
 - [ ] **Touchpad gestures.** Open the launcher or overview with a swipe.
 - [ ] **Desktop widgets.** Cards on the wallpaper, behind all windows. Off by default, and nothing runs while they are off. Built in this order:
   - [x] **Write the plan.** How the cards stay on the desktop, their sizes, where the agenda and the weather come from, and what is left out: see the [plan](PLAN.md#desktop-widgets).
-  - [ ] **Try one empty card.** It has to stay above the desktop and below every app, also after Windows key+D and a restart of Explorer, without checking again and again. If it can't, choose another way before going on.
-  - [ ] **Make the base.** Add, move, resize and remove cards, which line up with each other and keep their place after a restart or a change of screens. They follow the theme and accent color, work with the keyboard and screen readers, and stop drawing while they can't be seen.
-  - [ ] **Add them to Settings.** A page to turn widgets on and choose which to show, also from the right-click menu.
-  - [ ] **Clock.** A round clock with hands. It draws once a minute, or once a second with the second hand, which is off by default.
+  - [x] **Try one empty card.** It stays above the desktop and below every app, also after Windows key+D and a restart of Explorer, with Windows' events only. See the [results](PLAN.md#the-empty-card).
+  - [ ] **Try it in more places.** Virtual desktops, another scale, screens that come and go, a full-screen game, a changing wallpaper, and beside another program with windows on the desktop.
+  - [x] **Make the base.** Add, move, resize and remove cards, which line up with each other and keep their place after a restart or a change of screens. They follow the theme and accent color, work with the keyboard and screen readers, and stop drawing while they can't be seen.
+  - [ ] **Add them to Settings.** A page to turn widgets on and choose which to show. The Dock's right-click menu already does both.
+  - [x] **Clock.** A round clock with hands. It draws once a minute, or once a second with the second hand, which is off by default.
   - [ ] **Date.** The weekday and date with the time in large digits, in the region's format.
   - [ ] **Calendar.** The month with today marked, using the first day of the week chosen for the menu bar.
   - [ ] **Agenda.** The next appointments, with their time and place. Windows lets OpalShell ask for its calendars; first find out whether a real account's appointments are in there. A calendar file or link (`.ics`) is the other choice. A link needs the network, so it is off until the user adds one.

@@ -799,6 +799,8 @@ public sealed partial class SettingsWindow : Window
         BarShortcutBox.Text = preferences.BarShortcut?.Text ?? Words.Of("off");
         LauncherBox.Text = preferences.LauncherShortcut?.Text ?? Words.Of("off");
         BarShortcutRow.IsEnabled = preferences.MenuBar;
+        WidgetShortcutBox.Text = preferences.WidgetShortcut?.Text ?? Words.Of("off");
+        WidgetShortcutRow.IsEnabled = preferences.Widgets;
         ShortcutNote.Text = Words.Of("settings.shortcut.note");
         List(ItemKeys, ("keys.arrows", "keys.arrows.do"), ("keys.enter", "keys.enter.do"), ("keys.menu", "keys.menu.do"), ("keys.move", "keys.move.do"), ("keys.letter", "keys.letter.do"), ("keys.esc", "keys.esc.do"));
         List(LauncherKeys, ("keys.tab", "keys.tab.do"), ("keys.sides", "keys.sides.do"), ("keys.f2", "keys.f2.do"));
@@ -822,13 +824,13 @@ public sealed partial class SettingsWindow : Window
         if (key is Key.Tab or Key.Escape || (key == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt)) return; // these keep their meaning
         e.Handled = true;
         var (now, set) = sender == LauncherBox ? (preferences.LauncherShortcut, (Action<Shortcut?>)preferences.SetLauncherShortcut)
-            : sender == BarShortcutBox ? (preferences.BarShortcut, preferences.SetBarShortcut) : (preferences.Shortcut, preferences.SetShortcut);
+            : sender == BarShortcutBox ? (preferences.BarShortcut, preferences.SetBarShortcut) : sender == WidgetShortcutBox ? (preferences.WidgetShortcut, preferences.SetWidgetShortcut) : (preferences.Shortcut, preferences.SetShortcut);
         if (key is Key.Back or Key.Delete) { Change(() => set(null)); return; }
         var held = (ShortcutKeys)(int)Keyboard.Modifiers; // both have Windows' values
         if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) held |= ShortcutKeys.Win;
         var pressed = new Shortcut(held, KeyInterop.VirtualKeyFromKey(key));
         if (!pressed.Usable || pressed == now) return; // perhaps not finished yet
-        if (pressed == preferences.Shortcut || pressed == preferences.BarShortcut || pressed == preferences.LauncherShortcut) { ShortcutNote.Text = Words.Of("settings.shortcut.own", pressed.Text); return; }
+        if (pressed == preferences.Shortcut || pressed == preferences.BarShortcut || pressed == preferences.WidgetShortcut || pressed == preferences.LauncherShortcut) { ShortcutNote.Text = Words.Of("settings.shortcut.own", pressed.Text); return; }
         if (!Hotkey.IsFree(pressed)) { ShortcutNote.Text = Words.Of("settings.shortcut.used", pressed.Text); return; }
         Change(() => set(pressed));
     }

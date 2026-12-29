@@ -757,7 +757,7 @@ sealed class DockWindow : IDisposable, IReadable
         }
     });
 
-    const int FirstHide = 40, FirstPosition = 50, FirstScreen = 60, FirstPack = 100, FirstTheme = 300, FirstLanguage = 1000; // menu ids from here on are ways to hide, positions, screens, icon packs, themes and languages
+    const int FirstCard = 30, FirstHide = 40, FirstPosition = 50, FirstScreen = 60, FirstPack = 100, FirstTheme = 300, FirstLanguage = 1000; // menu ids from here on are widgets to add, ways to hide, positions, screens, icon packs, themes and languages
 
     const int FirstWindow = 30, MaxWindows = 15; // menu ids for an app's windows
 
@@ -877,6 +877,11 @@ sealed class DockWindow : IDisposable, IReadable
         AppendMenuW(menu, 0x10, hideMenu, Words.Of("menu.hide"));
         AppendMenuW(menu, preferences.HideTaskbar ? 8u : 0, 19, Words.Of("menu.taskbar"));
         AppendMenuW(menu, preferences.MenuBar ? 8u : 0, 21, Words.Of("menu.bar"));
+        nint widgetMenu = CreatePopupMenu();
+        AppendMenuW(widgetMenu, preferences.Cards.Count == 0 ? 1u : preferences.Widgets ? 8u : 0, 27, Words.Of("menu.widgets.show")); // grayed; ticked
+        AppendMenuW(widgetMenu, 0x800, 0, "");
+        foreach (CardKind kind in Enum.GetValues<CardKind>()) AppendMenuW(widgetMenu, 0, FirstCard + (int)kind, Words.Of("menu.widgets.add", CardGroup.NameOf(kind)));
+        AppendMenuW(menu, 0x10, widgetMenu, Words.Of("menu.widgets"));
         AppendMenuW(menu, preferences.Previews ? 8u : 0, 6, Words.Of("menu.previews"));
         AppendMenuW(menu, preferences.Badges ? 8u : 0, 18, Words.Of("menu.badges"));
         List<LanguageEntry> languages = [new("", Words.Of("language.windows")), .. docks.Languages.List()];
@@ -922,6 +927,8 @@ sealed class DockWindow : IDisposable, IReadable
             preferences.SetMenuBar(!preferences.MenuBar);
             docks.FollowMenuBar();
         }
+        if (chosen == 27) docks.ShowCards(!preferences.Widgets);
+        if (chosen is >= FirstCard and < FirstHide) docks.AddCard((CardKind)(chosen - FirstCard), Screen);
         if (chosen is >= FirstHide and < FirstPosition)
         {
             preferences.SetHide((HideWhen)(chosen - FirstHide));
@@ -963,6 +970,7 @@ sealed class DockWindow : IDisposable, IReadable
         }
         if (chosen >= FirstTheme && preferences.UseTheme(themes[chosen - FirstTheme].Id)) docks.ForEach(d => d.UsePreferences());
         if (chosen == 7 || packChosen || chosen >= FirstTheme) docks.FollowMenuBar();
+        if (chosen == 7 || chosen >= FirstTheme) docks.FollowCards();
     }
 
     static string PositionName(DockPosition position) => position switch
@@ -1074,6 +1082,7 @@ sealed class DockWindow : IDisposable, IReadable
         docks.ForEach(d => d.UsePreferences());
         docks.FollowLauncher();
         docks.FollowMenuBar();
+        docks.FollowCards();
     });
 
     void WithFile(Action action)

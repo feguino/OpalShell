@@ -590,6 +590,11 @@
                                         <Label x:Name="BarShortcutLabel" Content="{local:Word settings.bar.shortcut}" Target="{Binding ElementName=BarShortcutBox}" />
                                     </DockPanel>
                                     <Border Style="{StaticResource Line}" />
+                                    <DockPanel x:Name="WidgetShortcutRow" Style="{StaticResource Row}">
+                                        <TextBox x:Name="WidgetShortcutBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=WidgetShortcutLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
+                                        <Label x:Name="WidgetShortcutLabel" Content="{local:Word settings.widget.shortcut}" Target="{Binding ElementName=WidgetShortcutBox}" />
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Line}" />
                                     <DockPanel Style="{StaticResource Row}">
                                         <TextBox x:Name="LauncherBox" DockPanel.Dock="Right" Width="180" IsReadOnly="True" AutomationProperties.LabeledBy="{Binding ElementName=LauncherLabel}" AutomationProperties.HelpText="{Binding ElementName=ShortcutNote, Path=Text}" PreviewKeyDown="ShortcutPressed" />
                                         <Label x:Name="LauncherLabel" Content="{local:Word settings.launcher}" Target="{Binding ElementName=LauncherBox}" />

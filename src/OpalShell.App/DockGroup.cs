@@ -19,9 +19,10 @@ sealed class DockGroup : IDisposable
     readonly DispatcherQueueTimer soon; // waits until the windows have stopped changing
     (Argb Back, Argb Text, Argb Highlight)? contrast = HighContrast.Colours;
     (Theme Plain, Theme Shown)? theme;
-    const int DockShortcut = 1, LauncherShortcut = 2, BarShortcut = 3;
+    const int DockShortcut = 1, LauncherShortcut = 2, BarShortcut = 3, WidgetShortcut = 4;
     readonly Dictionary<int, (nint Hwnd, Shortcut? Shortcut)> shortcuts = []; // registered now
     MenuBar? menuBar; // only while it is turned on
+    CardGroup? cards; // only while there are widgets to show
     AppLauncher? launcher; // only while there is a way to open it
     UpdateCheck? updates; // only while the user wants it
     Genie? genie; // only while it is turned on
@@ -111,6 +112,7 @@ sealed class DockGroup : IDisposable
         Log.Guard(FollowGenie);
         if (menuBar == null && preferences.MenuBar) queue.TryEnqueue(DispatcherQueuePriority.Low, FollowMenuBar); // the Dock is drawn first
         else FollowMenuBar();
+        if (cards == null) queue.TryEnqueue(DispatcherQueuePriority.Low, FollowCards); else FollowCards();
     }
 
     // ---------- windows over the docks and the menu bar ----------
@@ -170,6 +172,36 @@ sealed class DockGroup : IDisposable
         if (had == (menuBar != null)) return;
         ListenForShortcuts();
         if (menuBar != null) Refresh(); // it needs to know the app in use
+    }
+
+    // ---------- widgets on the desktop ----------
+
+    /// <summary>Shows the widgets, removes them, or follows a change of the settings, the theme or the screens.</summary>
+    public void FollowCards()
+    {
+        if (disposed) return;
+        bool had = cards != null;
+        if (preferences.Widgets && preferences.Cards.Count > 0) Log.Guard(() => (cards ??= new CardGroup(this, preferences)).Follow());
+        else
+        {
+            cards?.Dispose();
+            cards = null;
+        }
+        if (had != (cards != null)) ListenForShortcuts();
+    }
+
+    public void ShowCards(bool on)
+    {
+        preferences.SetWidgets(on);
+        queue.TryEnqueue(FollowCards); // not in the middle of a card's own message
+    }
+
+    /// <summary>Adds a widget, and shows them all if they were hidden.</summary>
+    /// <param name="screen">Null for the one in use.</param>
+    public void AddCard(CardKind kind, Screen? screen = null)
+    {
+        if (CardGroup.Add(preferences, kind, screen ?? ScreenInUse)) ShowCards(true);
+        else Dialogs.Error(docks[0].Handle, Words.Of("widget.full"));
     }
 
     /// <summary>Opens the Settings window.</summary>
@@ -264,6 +296,7 @@ sealed class DockGroup : IDisposable
         Listen(DockShortcut, preferences.Shortcut);
         Listen(LauncherShortcut, preferences.LauncherShortcut);
         Listen(BarShortcut, menuBar != null ? preferences.BarShortcut : null);
+        Listen(WidgetShortcut, cards != null ? preferences.WidgetShortcut : null);
     }
 
     void Listen(int id, Shortcut? wanted)
@@ -279,7 +312,7 @@ sealed class DockGroup : IDisposable
 
     public void ShortcutPressed(int id)
     {
-        if (id == LauncherShortcut) OpenLauncher(ScreenInUse); else if (id == BarShortcut) menuBar?.UseKeys(ScreenInUse); else UseKeys();
+        if (id == LauncherShortcut) OpenLauncher(ScreenInUse); else if (id == BarShortcut) menuBar?.UseKeys(ScreenInUse); else if (id == WidgetShortcut) cards?.ToggleKeys(ScreenInUse); else UseKeys();
     }
 
     // ---------- app launcher ----------
@@ -410,6 +443,7 @@ sealed class DockGroup : IDisposable
         Words.Current = Languages.Load(language);
         ForEach(d => d.UseLanguage());
         FollowMenuBar();
+        FollowCards();
     }
 
     /// <summary>Windows' colors, its accent color or its light or dark mode may have changed.</summary>
@@ -421,6 +455,7 @@ sealed class DockGroup : IDisposable
         (contrast, theme) = (colours, null);
         ForEach(d => d.UsePreferences());
         FollowMenuBar();
+        FollowCards();
         if (matched) Log.Write($"theme {preferences.ThemeId}, following Windows");
     }
 
@@ -453,6 +488,7 @@ sealed class DockGroup : IDisposable
         updates?.Dispose();
         genie?.Dispose();
         Log.Guard(() => menuBar?.Dispose());
+        Log.Guard(() => cards?.Dispose());
         SettingsProcess.Close();
         foreach (DockWindow dock in docks) dock.Close();
         Shell.Dispose();

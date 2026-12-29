@@ -348,12 +348,12 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 
 ### Desktop widgets
 
-Planned on 29 December 2026; nothing is built yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
+Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base and the clock](#the-base-and-the-clock) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
 
 **Order of work.** The risky part comes first:
 
-1. A prototype: one empty card that stays on the desktop. The rest waits until it passes the tries below.
-2. The base and the page in Settings, with the clock as the first card.
+1. A prototype: one empty card that stays on the desktop. The rest waits until it passes the tries below. **Built.**
+2. The base and the page in Settings, with the clock as the first card. **The base and the clock are built**, the page in Settings isn't.
 3. Date, calendar and player, which show what OpalShell already knows.
 4. Agenda, then weather, which need data from outside.
 5. Measuring everything together.
@@ -381,6 +381,51 @@ Small is 160 by 160, medium 332 by 160 and large 332 by 332, at 100%. The space 
 - **Places** are saved as the screen, its nearest corner and the distance from it, so a new resolution or scale doesn't push a card off the screen. If a screen is gone, its cards wait for it and don't move to another one.
 - **Keyboard.** A shortcut, Ctrl+Alt+W at first, brings the cards in front of the windows and puts the keyboard on the first one. The arrow keys go from card to card, the menu key opens a card's menu, and Esc sends them back. Moving a card also works from its menu. Screen readers get one text for each card, such as "Weather, Paris, 8 degrees, rain".
 - **Look.** The surface, corners, font and accent color of the theme, with the rules in the [design notes](../design/README.md). Today in the calendar is a filled circle in the accent color, as in the menu bar's calendar. The weather needs new symbols in `Symbols.cs`.
+
+#### The empty card
+
+Built and tried on 29 December 2026, on Windows 11 build 26300 with two screens at 100%. The base has since replaced it. **Windows' events are enough**, so nothing has to be checked again and again.
+
+- **How it works:** `DesktopLayer` puts the cards directly above the desktop, wherever Windows has moved that. It needs two events. "Another window is in front" comes before Windows has finished with Show desktop, so the cards stayed behind with that one alone. "The order of the windows has changed" comes after it.
+- **If another program wants the same place,** both could move their windows back forever. After 20 times in a second, `DesktopLayer` waits for another window to come to the front, or for the next second.
+
+| Tried | Result |
+|---|---|
+| Windows key+D, five times on and off | Right each time. Once, the cards were above other windows for about 20 ms |
+| Show desktop, asked of Explorer as its button does | Right, and the cards can be seen |
+| The desktop in front, without Show desktop | Right |
+| A restart of Explorer | The cards stay, and are in the right place from the start |
+| A second screen | A card on each |
+| Idle for 40 seconds | 0% of a core, 22 MB of private memory for the process with both cards, and no handles left behind |
+
+**Still to try:** virtual desktops, another scale, screens that come and go, a full-screen game, a wallpaper that changes, a real mouse on a card, and a program such as Rainmeter that also keeps its windows there.
+
+#### The base and the clock
+
+Built and tried on 29 December 2026 on the same PC. Until there is a page in Settings, **Desktop widgets** in the Dock's right-click menu adds and hides them. A card's own menu has its size, options, **Add a widget**, **Hide all widgets** and **Remove**.
+
+- **Places.** A card that is moved jumps to a line from 10 pixels away. Dropped on another card, it goes to the nearest free place. There can be 40 on all screens together.
+- **Settings and profiles.** The cards are in the settings file, and profiles leave them out.
+- **Can it be seen?** Only a second hand needs to know. While a window covers the clock, it stops, and OpalShell looks again when the order of windows changes, and every 10 seconds. While the PC is locked, clocks are drawn once a minute. A clock without a second hand is drawn once a minute anyway.
+
+| Tried | Result |
+|---|---|
+| Windows key+D, three times on and off | Right each time. In three of the six changes, the cards were above other windows or behind the desktop for about 15 ms |
+| Covered by a window, then Windows key+D | The second hand stands still, then moves again |
+| Dragging, also to the second screen, and a restart | The cards line up and keep their place |
+| Ctrl+Alt+W, Tab, Esc | The cards come to the front, a screen reader gets "Clock: 6:03 PM", and the app from before is in front again |
+| 24 cards added, resized and removed | No handles or threads left behind |
+
+| Idle for 40 seconds | Of one core | Private memory |
+|---|---|---|
+| Widgets off | 0% | 31 MB |
+| A clock | 0% | 34 MB |
+| A clock with a second hand | 0.2% | 34 MB |
+| Four clocks with second hands | 0.2% | 39 MB |
+
+These are for the Dock and the clocks alone, without the menu bar, in a build for testing. The work Windows does to put them on the screen isn't in them. **A second hand uses a good part of the 0.5%** that all of OpalShell may use, so it stays off by default.
+
+**Not tried:** locking the PC, a real mouse, a scale other than 100%, and what is still open for the empty card. The restart of Explorer was tried only with the empty card.
 
 **Each card**
 

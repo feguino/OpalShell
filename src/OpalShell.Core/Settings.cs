@@ -111,6 +111,12 @@ public sealed record Settings
     public bool BarLyrics { get; set; }
     /// <summary>Moves the keyboard to the menu bar while there is one. Empty for none.</summary>
     public string BarShortcut { get; set; } = "Ctrl+Alt+B";
+    /// <summary>Show the widgets on the desktop.</summary>
+    public bool Widgets { get; set; }
+    /// <summary>Those widgets. Read them with Card.From.</summary>
+    public IReadOnlyList<SavedCard?>? Cards { get; init; }
+    /// <summary>Brings the widgets to the front, with the keyboard on them, while there are any. Empty for none.</summary>
+    public string WidgetShortcut { get; set; } = "Ctrl+Alt+W";
     /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>
     public IReadOnlyList<LauncherPin?>? LauncherPins { get; init; }
     /// <summary>Folders from before there were LauncherPins. Used only as long as those are missing.</summary>
@@ -170,7 +176,7 @@ public sealed record Settings
         {
             Language = s.Language ?? "", Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
             Screen = s.Screen ?? "main", Shortcut = s.Shortcut ?? new Settings().Shortcut, LauncherShortcut = s.LauncherShortcut ?? "",
-            BarScreen = s.BarScreen ?? "main", BarShortcut = s.BarShortcut ?? new Settings().BarShortcut,
+            BarScreen = s.BarScreen ?? "main", BarShortcut = s.BarShortcut ?? new Settings().BarShortcut, WidgetShortcut = s.WidgetShortcut ?? new Settings().WidgetShortcut,
             IconPack = s.IconPack ?? IconPackStore.Default, Accent = s.Accent ?? Core.Accent.FromTheme, DateFormat = s.DateFormat ?? "", FirstDay = s.FirstDay ?? "", WeatherUnit = s.WeatherUnit ?? "",
             Adjust = s.Adjust ?? new(),
             Icons = s.Icons ?? new Dictionary<string, string>(),
