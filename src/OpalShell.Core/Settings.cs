@@ -115,6 +115,8 @@ public sealed record Settings
     public bool Widgets { get; set; }
     /// <summary>Those widgets. Read them with Card.From.</summary>
     public IReadOnlyList<SavedCard?>? Cards { get; init; }
+    /// <summary>The calendar files (.ics) that the agenda shows. Read them with Agenda.Files.</summary>
+    public IReadOnlyList<string?>? AgendaFiles { get; init; }
     /// <summary>Brings the widgets to the front, with the keyboard on them, while there are any. Empty for none.</summary>
     public string WidgetShortcut { get; set; } = "Ctrl+Alt+W";
     /// <summary>The apps and folders the launcher opens with. Read them with LauncherPins.From.</summary>

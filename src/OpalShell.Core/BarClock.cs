@@ -9,11 +9,14 @@ public static class BarClock
     public static string Time(DateTime now, CultureInfo culture) => now.ToString("t", culture);
 
     /// <summary>Short, with the day of the week: "Sat, Dec 26" or "Sam. 26 déc.".</summary>
-    public static string Date(DateTime now, CultureInfo culture)
+    public static string Date(DateTime now, CultureInfo culture) => Capital(DateWithin(now, culture), culture);
+
+    /// <summary>The same, for the middle of a sentence.</summary>
+    public static string DateWithin(DateTime now, CultureInfo culture)
     {
         string day = culture.DateTimeFormat.MonthDayPattern;
         bool monthFirst = day.StartsWith("MMMM", StringComparison.Ordinal);
-        return Capital(now.ToString((monthFirst ? "ddd, " : "ddd ") + day.Replace("MMMM", "MMM"), culture), culture);
+        return now.ToString((monthFirst ? "ddd, " : "ddd ") + day.Replace("MMMM", "MMM"), culture);
     }
 
     /// <summary>Ready-made formats to choose from.</summary>

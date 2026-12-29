@@ -240,11 +240,12 @@ With the Dock and the menu bar on, you may not need the taskbar. Turn on **Hide 
 
 ## Put widgets on the desktop
 
-Widgets are cards on your wallpaper, behind all windows. For now there are four kinds:
+Widgets are cards on your wallpaper, behind all windows. For now there are five kinds:
 
 - **Clock:** a round clock with hands, small or large
 - **Date:** the weekday and the date, with the time in large digits, small or medium. They are written as in your region, which you choose in Windows' settings
 - **Calendar:** the month, with today marked, small or large. Click an arrow or turn the mouse wheel over it for another month. **Today** in its right-click menu goes back, and so does the next day. From the keyboard, press Page Up or Page Down. Weeks start on the day chosen in **Settings... > Menu bar**
+- **Agenda:** your next appointments, up to a year ahead, with their time and place, medium or large. The ones that have begun are in heavier letters. It needs a [calendar file](#choose-calendars-for-the-agenda)
 - **Player:** the cover, title and position of what is playing in a music app or a browser, with buttons for the previous track, pause and the next one. Click the line to go to another place in the track. A button is faint if the player doesn't offer it. The buttons are also in its right-click menu, for the keyboard
 
 1. Open **Settings... > Desktop widgets**.
@@ -256,6 +257,20 @@ You can also right-click between two icons on the Dock and choose one under **De
 Right-click a widget for its **Size**, if it has more than one, the **Second hand** of a clock, or to remove it. **Move with the arrow keys** moves it without a mouse: Enter puts it down, and Esc puts it back.
 
 To see your widgets, press Windows key+D, or Ctrl+Alt+W to bring them in front of your windows. The page in Settings lists all your widgets, also those of a screen that isn't connected. **Show the widgets** there, or **Desktop widgets > Show them** in the Dock's menu, hides them all, and brings them back at the same places. If you unplug a screen, its widgets wait for it.
+
+### Choose calendars for the agenda
+
+The agenda reads calendar files, which end in `.ics`. Most calendars can export one:
+
+- **Google Calendar**, on the web: **Settings > Import & export > Export**. You get a `.zip` file. Extract it first
+- **Classic Outlook:** open the calendar, then **File > Save Calendar**. Under **More Options**, choose the whole calendar
+
+1. Add the agenda, and click it. Settings opens at **Calendars for the agenda**.
+2. Click **Choose a file...** and choose your file. You can add up to ten.
+
+A file stays as it was on the day you made it. For newer appointments, export it again to the same place with the same name. The agenda notices by itself.
+
+If OpalShell can't read something in a file, such as an unusual way to repeat, the agenda says "Some appointments may be missing". It never guesses. Appointments that you have declined show too. Anyone who can see your desktop can read the agenda. To remove a file, use **Remove** in Settings: the file itself stays.
 
 ## Make it yours
 

@@ -8,6 +8,7 @@ public static class Dialogs
 {
     static string Profiles => Words.Of("profile.kind") + " (*.json)\0*.json\0\0";
     static string AllFiles => Words.Of("dialog.files") + "\0*.*\0\0";
+    static string Calendars => Words.Of("dialog.calendars") + " (*.ics)\0*.ics\0\0";
     static string Pictures => Words.Of("dialog.pictures") + "\0*.png;*.ico;*.jpg;*.jpeg;*.webp;*.bmp;*.gif\0\0";
 
     /// <returns>The chosen file, or null if canceled.</returns>
@@ -15,6 +16,7 @@ public static class Dialogs
     public static string? Open(nint owner, string title) => Ask(owner, title, "", false, Profiles);
     public static string? OpenPicture(nint owner, string title) => Ask(owner, title, "", false, Pictures);
 
+    public static string? OpenCalendar(nint owner, string title) => Ask(owner, title, "", false, Calendars);
     public static string? OpenFile(nint owner, string title) => Ask(owner, title, "", false, AllFiles);
 
     /// <returns>The chosen folder, or null if canceled.</returns>

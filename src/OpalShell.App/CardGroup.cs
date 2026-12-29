@@ -31,6 +31,27 @@ sealed class CardGroup : IDisposable
     public MediaStatus UseMedia(CardWindow card, int cover) => docks.UseMedia(card, cover);
     public void LeaveMedia(CardWindow card) => docks.LeaveMedia(card);
 
+    AgendaStatus? agenda; // only while a card uses it
+    readonly HashSet<CardWindow> agendas = [];
+
+    /// <summary>The appointments, for all cards that show them. Call LeaveAgenda in the end.</summary>
+    public AgendaStatus UseAgenda(CardWindow card)
+    {
+        agendas.Add(card);
+        agenda ??= new AgendaStatus();
+        agenda.Follow(preferences.AgendaFiles, DateTime.Now);
+        return agenda;
+    }
+
+    public void LeaveAgenda(CardWindow card)
+    {
+        if (!agendas.Remove(card) || agendas.Count > 0) return;
+        agenda?.Dispose();
+        agenda = null;
+    }
+
+    public void ChooseCalendars() => docks.OpenSettings(SettingsProcess.WidgetsArgument);
+
     /// <summary>The one the keyboard is on.</summary>
     public CardWindow? Focused { get; private set; }
 
@@ -347,6 +368,7 @@ sealed class CardGroup : IDisposable
         if (disposed) return;
         clock.Stop();
         DateTime now = DateTime.Now;
+        agenda?.Follow(preferences.AgendaFiles, now);
         foreach (CardWindow card in cards) if (card.Shown) card.Tick(now);
         int minute = BarClock.UntilNextMinute(now);
         clock.Interval = seen == true ? TimeSpan.FromMilliseconds(ClockFace.UntilNextSecond(now)) : TimeSpan.FromMilliseconds(minute);

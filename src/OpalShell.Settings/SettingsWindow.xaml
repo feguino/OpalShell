@@ -605,6 +605,18 @@
                                 </StackPanel>
                             </Border>
                             <TextBlock Style="{StaticResource Below}" Text="{local:Word settings.widgets.yours.note}" />
+                            <StackPanel x:Name="AgendaPart">
+                                <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.agenda}" />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock x:Name="NoCalendars" Margin="14,12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{local:Word settings.agenda.none}" />
+                                        <StackPanel x:Name="CalendarList" />
+                                    </StackPanel>
+                                </Border>
+                                <Button x:Name="AddCalendar" Margin="2,10,0,0" Content="{local:Word settings.agenda.add}" Click="AddCalendarClicked" />
+                                <TextBlock x:Name="CalendarResult" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock Style="{StaticResource Below}" Text="{local:Word settings.agenda.note}" />
+                            </StackPanel>
                         </StackPanel>
 
                         <StackPanel x:Name="KeysPage">

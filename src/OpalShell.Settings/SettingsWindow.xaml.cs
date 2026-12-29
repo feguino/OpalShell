@@ -43,7 +43,7 @@ public sealed partial class SettingsWindow : Window
     readonly DispatcherTimer saving = new() { Interval = TimeSpan.FromMilliseconds(400) };
     bool showing; // the controls are being filled in, not used
 
-    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, bool taskbarPins, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
+    SettingsWindow(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool widgets, bool update, bool taskbarPins, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
         (this.preferences, this.languages, this.packs, language, this.changed, this.tryOut, this.quit, this.log) = (preferences, languages, packs, preferences.Language, changed, tryOut, quit, log);
         InitializeComponent();
@@ -83,23 +83,25 @@ public sealed partial class SettingsWindow : Window
         SystemParameters.StaticPropertyChanged += (_, e) => { if (e.PropertyName == nameof(SystemParameters.HighContrast)) Look.Use(this.preferences.Theme); };
         Turn();
         ShowCurrent();
-        Pages.SelectedItem = menuBar ? BarTab : taskbarPins ? DockTab : update ? AboutTab : GeneralTab;
+        Pages.SelectedItem = menuBar ? BarTab : widgets ? WidgetsTab : taskbarPins ? DockTab : update ? AboutTab : GeneralTab;
         if (taskbarPins) ContentRendered += (_, _) => ShowTaskbarPins();
+        if (widgets) ContentRendered += (_, _) => AgendaPart.BringIntoView(); // it comes from the agenda
         if (update) Loaded += async (_, _) => await LookForUpdate();
         Activated += (_, _) => Try(Reload, tell: false); // the Dock's own menu may have changed something
     }
 
     /// <summary>Shows the window and returns when it is closed. Needs an STA thread.</summary>
     /// <param name="menuBar">Start at the part about the menu bar.</param>
+    /// <param name="widgets">Start at the calendars for the agenda.</param>
     /// <param name="update">Start by looking for a new version.</param>
     /// <param name="taskbarPins">Start by showing what is pinned to the taskbar.</param>
     /// <param name="changed">Called after each change is saved.</param>
     /// <param name="tryOut">Called while a slider moves, before anything is saved.</param>
     /// <param name="quit">Closes the Dock, which then closes this window.</param>
-    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool update, bool taskbarPins, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
+    public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, bool menuBar, bool widgets, bool update, bool taskbarPins, Action changed, Action<Adjustable, double> tryOut, Action quit, Action<string> log)
     {
         var app = new Application { ThemeMode = ThemeMode.System };
-        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, update, taskbarPins, changed, tryOut, quit, log));
+        app.Run(new SettingsWindow(preferences, languages, packs, menuBar, widgets, update, taskbarPins, changed, tryOut, quit, log));
     }
 
     /// <summary>Keeps the title in view on a screen that is lower than the main one.</summary>
@@ -348,6 +350,7 @@ public sealed partial class SettingsWindow : Window
             ShowScreens(ScreenBox, ScreenRow, preferences.Screen);
             ShowBar();
             ShowWidgets();
+            ShowAgenda();
             ShowKeys();
             LauncherNote.Text = Words.Of("settings.launcher.note", Words.Of("settings.keys"));
             HideBox.ItemsSource = WaysToHide;
@@ -846,6 +849,68 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
+    // ---------- the calendar files of the agenda ----------
+
+    IReadOnlyList<string>? shownFiles; // the rows are for these
+    Language? agendaLanguage;
+
+    void ShowAgenda()
+    {
+        IReadOnlyList<string> files = preferences.AgendaFiles;
+        AgendaPart.Visibility = files.Count > 0 || preferences.Cards.Any(c => c.Kind == CardKind.Agenda) ? Visibility.Visible : Visibility.Collapsed;
+        NoCalendars.Visibility = files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        AddCalendar.IsEnabled = files.Count < Agenda.MostFiles;
+        if (AgendaPart.Visibility != Visibility.Visible || agendaLanguage == Words.Current && shownFiles != null && files.SequenceEqual(shownFiles)) return;
+        (shownFiles, agendaLanguage) = (files, Words.Current);
+        CalendarList.Children.Clear();
+        foreach (string file in files)
+        {
+            var remove = new Button { Content = Words.Of("widget.remove"), Margin = new(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetHelpText(remove, Path.GetFileName(file));
+            remove.Click += (_, _) =>
+            {
+                CalendarResult.Text = "";
+                Change(() => preferences.SetAgendaFiles(preferences.AgendaFiles.Where(f => !f.Equals(file, StringComparison.OrdinalIgnoreCase))));
+                AddCalendar.Focus();
+            };
+            var row = new DockPanel { Style = (Style)FindResource("Row") };
+            DockPanel.SetDock(remove, Dock.Right);
+            row.Children.Add(remove);
+            var (all, note) = Named(Path.GetFileName(file), Path.GetDirectoryName(file) ?? "");
+            row.Children.Add(all);
+            AddRow(CalendarList, row);
+            Count();
+
+            async void Count() => note.Text = $"{Path.GetDirectoryName(file)}\n{(await ReadCalendar(file)).Text}";
+        }
+    }
+
+    /// <summary>What there is in a calendar file.</summary>
+    static async Task<(bool Good, string Text)> ReadCalendar(string file)
+    {
+        DateTime now = DateTime.Now;
+        try
+        {
+            CalendarRead read = await Task.Run(() => CalendarFile.Load(file, now, Agenda.Until(now), TimeZoneInfo.Local));
+            string found = Words.Of("settings.agenda.found", read.Items.Count);
+            return (true, read.Incomplete ? $"{found} {Words.Of("settings.agenda.incomplete")}" : found);
+        }
+        catch (FormatException) { return (false, Words.Of("settings.agenda.wrong")); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return (false, Words.Of("settings.agenda.broken")); }
+    }
+
+    async void AddCalendarClicked(object sender, RoutedEventArgs e)
+    {
+        string? file = null;
+        Try(() => file = Dialogs.OpenCalendar(Handle, Words.Of("dialog.calendar")));
+        if (file == null) return;
+        AddCalendar.IsEnabled = false; // until it has been read
+        var (good, text) = await ReadCalendar(file);
+        CalendarResult.Text = good ? "" : $"{Path.GetFileName(file)}: {text}";
+        if (good) Change(() => preferences.SetAgendaFiles([.. preferences.AgendaFiles, file]));
+        AddCalendar.IsEnabled = preferences.AgendaFiles.Count < Agenda.MostFiles;
+    }
+
     void AddRow(Panel list, UIElement row)
     {
         if (list.Children.Count > 0) list.Children.Add(new Border { Style = (Style)FindResource("Line") });
@@ -871,7 +936,7 @@ public sealed partial class SettingsWindow : Window
         var row = new DockPanel { Style = (Style)FindResource("Row") };
         DockPanel.SetDock(add, Dock.Right);
         row.Children.Add(add);
-        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), CardKind.Calendar => Words.Of("settings.widgets.calendar.note"), CardKind.Player => Words.Of("settings.widgets.player.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
+        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), CardKind.Calendar => Words.Of("settings.widgets.calendar.note"), CardKind.Agenda => Words.Of("settings.widgets.agenda.note"), CardKind.Player => Words.Of("settings.widgets.player.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
         return row;
     }
 

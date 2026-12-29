@@ -15,6 +15,9 @@ static class SettingsProcess
     /// <summary>Goes with Argument, to start at the part about the menu bar.</summary>
     public const string MenuBarArgument = "--menu-bar";
 
+    /// <summary>Goes with Argument, to start at the desktop widgets.</summary>
+    public const string WidgetsArgument = "--widgets";
+
     /// <summary>Goes with Argument, to start by looking for a new version.</summary>
     public const string UpdateArgument = "--update";
 
@@ -33,7 +36,7 @@ static class SettingsProcess
     /// <param name="args">Of the program.</param>
     [MethodImpl(MethodImplOptions.NoInlining)] // or WPF would be loaded into the Dock along with the caller
     public static void Run(Preferences preferences, LanguageStore languages, IconPackStore packs, string[] args) =>
-        SettingsWindow.Run(preferences, languages, packs, args.Contains(MenuBarArgument), args.Contains(UpdateArgument), args.Contains(TaskbarPinsArgument), () => Tell(DockWindow.SettingsChanged, 0, 0),
+        SettingsWindow.Run(preferences, languages, packs, args.Contains(MenuBarArgument), args.Contains(WidgetsArgument), args.Contains(UpdateArgument), args.Contains(TaskbarPinsArgument), () => Tell(DockWindow.SettingsChanged, 0, 0),
             (measure, value) => Tell(DockWindow.TryOut, (nint)measure, (nint)Math.Round(value * 1000)), () => Tell(WM_CLOSE, 0, 0), Log.Write);
 
     static void Tell(uint message, nint w, nint l)

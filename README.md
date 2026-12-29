@@ -73,12 +73,13 @@ Tray icons depend on Windows behavior that Microsoft doesn't document, so a Wind
 
 ## Desktop widgets
 
-Off by default. Add one in **Settings... > Desktop widgets**, or right-click between two icons on the Dock and choose **Desktop widgets**. There is a round clock, the date with the time in large digits, a calendar, and a player. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
+Off by default. Add one in **Settings... > Desktop widgets**, or right-click between two icons on the Dock and choose **Desktop widgets**. There is a round clock, the date with the time in large digits, a calendar, an agenda, and a player. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
 
 - They stay on the wallpaper, above its icons and behind every window, also after Windows key+D
 - Drag a widget to move it, also to another screen. It lines up with the other widgets and the edges of the screen, and keeps its place
 - Right-click it to change its size, give the clock a second hand, remove it, or hide all widgets. The page in Settings lists them all, with the same choices
 - The calendar shows other months with its arrows or the mouse wheel, and goes back to this month the next day
+- The agenda shows your next appointments with their time and place, from calendar files (`.ics`) that you choose. OpalShell only reads them, and sends nothing. A link to an online calendar is [planned](docs/ROADMAP.md#phase-9-after-10)
 - The player shows the cover, title and position of what is playing in a music app or a browser, with its buttons. It works with the status island turned off too
 - Press **Ctrl+Alt+W** to bring them to the front and use them from the keyboard: arrow keys to choose, Enter for the menu, Esc to go back. Change the shortcut in Settings
 

@@ -18,9 +18,9 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
 | [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; tries on real devices and a question about the weather open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
-| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done; desktop widgets started, with the clock, the date, the calendar and the player |
+| [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done; desktop widgets started, with the clock, the date, the calendar, the agenda and the player |
 
-**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8). The [desktop widgets](#phase-9-after-10) go on alongside: the base, the page in Settings, the clock, the date, the calendar and the player are built, and the agenda is next.
+**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8). The [desktop widgets](#phase-9-after-10) go on alongside: the base, the page in Settings, the clock, the date, the calendar, the agenda and the player are built. Next are links to online calendars for the agenda, such as Google Calendar, and the weather.
 
 ## Phase 1: Foundation
 
@@ -209,7 +209,8 @@ Ideas, not promises. Each needs its own small plan before work starts.
   - [x] **Clock.** A round clock with hands. It draws once a minute, or once a second with the second hand, which is off by default.
   - [x] **Date.** The weekday and date with the time in large digits, in the region's format.
   - [x] **Calendar.** The month with today marked, using the first day of the week chosen for the menu bar.
-  - [ ] **Agenda.** The next appointments, with their time and place. Windows lets OpalShell ask for its calendars; first find out whether a real account's appointments are in there. A calendar file or link (`.ics`) is the other choice. A link needs the network, so it is off until the user adds one.
+  - [x] **Agenda.** The next appointments, with their time and place, from calendar files (`.ics`), with those that repeat and in any time zone. Windows' own calendars were [empty](PLAN.md#the-agenda) on the PC used here, so they are left out.
+  - [ ] **Google Calendar and other links.** Appointments that keep themselves up to date. Google, Outlook.com and iCloud give a secret link to a calendar, which needs no account in OpalShell. It works like a password and needs the network, so it is off until the user adds one. Signing in to Google is the other choice, if a link isn't enough.
   - [x] **Player.** The cover, title, position and buttons of what is playing, from the same source as the status island, and a quiet card when nothing is.
   - [ ] **Weather.** Now and the next days, with the same place and forecast as the menu bar's weather (phase 7), which is built first. Off by default.
   - [ ] **Measure them.** Idle CPU still under 0.5% of one core with all six on, and memory written down in the plan.

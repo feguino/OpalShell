@@ -348,7 +348,7 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 
 ### Desktop widgets
 
-Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock), the page in Settings, the [date](#the-date), the [calendar](#the-calendar) and the [player](#the-player) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
+Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock), the page in Settings, the [date](#the-date), the [calendar](#the-calendar), the [player](#the-player) and the [agenda](#the-agenda) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
 
 **Order of work.** The risky part comes first:
 
@@ -365,7 +365,7 @@ Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), an
 | Clock | A round clock with hands | Small, large | Nothing | The PC's clock |
 | Date | Weekday and date, with the time in large digits | Small, medium | Nothing | `BarClock` |
 | Calendar | The month, with today marked | Small, large | Other months | `CalendarMonth`, with the first day of the week from Settings |
-| Agenda | The next appointments, with time and place | Medium, large | Nothing at first | Windows' calendars, or an `.ics` file or link |
+| Agenda | The next appointments, with time and place | Medium, large | Choosing a file, if there is none | `.ics` files, later links too |
 | Player | Cover, title, position and buttons | Medium | The buttons | `Media`, shared with the status island |
 | Weather | Now, and the next days | Small, medium, large | Nothing | Open-Meteo |
 
@@ -487,13 +487,33 @@ With Windows' own source, only showing the title and position of a track was tri
 
 **Not tried:** the buttons and the line with a real player, a real mouse or touchpad, and other scales than 100%.
 
+#### The agenda
+
+Built and tried on 29 December 2026 on the same PC. It reads calendar files, up to ten for all agendas together.
+
+- **Reading** is in `CalendarFile`, without a library: daily to yearly repeats with their usual rules, single ones that are left out, added or moved, and time zones by the names of Windows, the internet's list or the file's own description.
+- **Never a guess.** What it doesn't understand is left out, and the card says "Some appointments may be missing". That goes for repeats by the hour, by the number of the week or in other calendars, and for changes to "this and all that follow" written as one.
+- **Clock changes.** An appointment from 22:00 to 06:00 ends at 06:00 in every night. One at a time that is skipped in spring shows an hour later, as the standard says.
+- **`AgendaStatus`** reads on its own thread when a file changes, on a new day and in another time zone. Windows doesn't tell of changes on every drive, so it also looks at the time of the file every ten minutes.
+- **Files are chosen in Settings**, which also says how many appointments it found. A file that isn't a calendar is refused.
+
+| Tried | Result |
+|---|---|
+| 3,663 files with random repeats, exceptions and time zones, against the Python library `recurring-ical-events` | The same 179,000 appointments, except five at a time that is skipped in spring, which the library shows as they are |
+| A file that is replaced, half written, locked by another program, deleted and put back | The card follows within about two seconds, and names a file that is gone |
+| 16 MB with 16,000 appointments | Read in 0.4 s, 66 MB of private memory |
+| Idle for 40 seconds with an ordinary file | 0.08% of a core, 34 MB |
+| Three themes, three languages, and one from right to left | Everything fits. Long titles and places end with "…" |
+
+**Not tried:** a real export from Google, Outlook or iCloud, a real new day, and a network drive.
+
 **Each card**
 
 - **Clock and date** wake up once a minute, as the clock in the menu bar does, also when the bar is off. The second hand is off by default. With it, the card is drawn once a second. It steps instead of gliding, because a gliding hand would have the screen drawn all the time, as with the [wave](#status-island).
 - **Calendar** draws only at midnight, when the clock or region changes, and when the user looks at another month.
 - **Player.** One `Media` serves both the island and the card, so having both costs little more than one. It works with the island turned off. Nobody sees a card behind a window, so it doesn't follow the position then.
-- **Agenda, from Windows.** Microsoft's documentation lists a permission that only packaged apps can have. On the PC used here (build 26300), Windows gave a program without a package its calendar store anyway, on 29 December 2026. That test read no calendars, so it is still open **whether anything is in there**: the new Outlook may keep its appointments to itself. Try this first, with a real account. OpalShell only reads.
-- **Agenda, from a file or link.** Needed if Windows has nothing. Most calendar services offer such a link.
+- **Agenda, from Windows. Left out.** Windows gave a program without a package its calendar store, although its documentation says that only packaged apps can have it. On the PC used here, there was one calendar with no appointments in it, a year back and a year ahead, with both the new and classic Outlook installed. It isn't known whether those have any. An agenda that stays empty while the user's calendar is full would be worse than none.
+- **Agenda, from a file or link.** The file is [built](#the-agenda). The link comes next, and serves Google Calendar, Outlook.com and iCloud, which all offer one.
   - The link works like a password. It must use HTTPS, and it is never written to the log or put in an exported profile.
   - It is read every 30 minutes while the card is on. The answer comes from a stranger, so its size is limited and it is read as plain text.
   - Repeated appointments and time zones are the hard part, and are written in `Core` with tests. If an appointment repeats in a way OpalShell can't read, the card says that something is missing, instead of leaving it out silently.
@@ -505,7 +525,7 @@ With Windows' own source, only showing the title and position of a track was tri
 
 **In Settings. Built** on 29 December 2026. A page of its own: one switch for all widgets, off by default, then the kinds to add, then a list of the cards that are there, with the size and options of each and **Remove**. A new card goes on the screen where Settings is, and turns the widgets on. A card whose screen is gone is in the list too, so it can be removed. Adding is also in the right-click menu of the Dock. The settings file gets a list of cards with their kind, size, place and options. Profiles leave the cards out at first.
 
-**In the code.** Places, sizes, repeated appointments, and reading of the forecast go in `Core`, with tests. The calendar store and the order of windows go in `Platform`. The cards are in `App`, drawn like the panels.
+**In the code.** Places, sizes, repeated appointments, and reading of the forecast go in `Core`, with tests. The order of windows goes in `Platform`. The cards are in `App`, drawn like the panels.
 
 **What must stay true**
 
