@@ -39,7 +39,7 @@ sealed class CardGroup : IDisposable
     {
         agendas.Add(card);
         agenda ??= new AgendaStatus();
-        agenda.Follow(preferences.AgendaFiles, DateTime.Now);
+        agenda.Follow(preferences.AgendaFiles, preferences.AgendaLinks, DateTime.Now);
         return agenda;
     }
 
@@ -368,7 +368,7 @@ sealed class CardGroup : IDisposable
         if (disposed) return;
         clock.Stop();
         DateTime now = DateTime.Now;
-        agenda?.Follow(preferences.AgendaFiles, now);
+        agenda?.Follow(preferences.AgendaFiles, preferences.AgendaLinks, now);
         foreach (CardWindow card in cards) if (card.Shown) card.Tick(now);
         int minute = BarClock.UntilNextMinute(now);
         clock.Interval = seen == true ? TimeSpan.FromMilliseconds(ClockFace.UntilNextSecond(now)) : TimeSpan.FromMilliseconds(minute);

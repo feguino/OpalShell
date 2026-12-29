@@ -849,40 +849,104 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    // ---------- the calendar files of the agenda ----------
+    // ---------- the calendars of the agenda ----------
 
     IReadOnlyList<string>? shownFiles; // the rows are for these
+    IReadOnlyList<AgendaLink> shownLinks = [];
     Language? agendaLanguage;
 
     void ShowAgenda()
     {
         IReadOnlyList<string> files = preferences.AgendaFiles;
-        AgendaPart.Visibility = files.Count > 0 || preferences.Cards.Any(c => c.Kind == CardKind.Agenda) ? Visibility.Visible : Visibility.Collapsed;
-        NoCalendars.Visibility = files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        IReadOnlyList<AgendaLink> links = preferences.AgendaLinks;
+        AgendaPart.Visibility = files.Count + links.Count > 0 || preferences.Cards.Any(c => c.Kind == CardKind.Agenda) ? Visibility.Visible : Visibility.Collapsed;
+        NoCalendars.Visibility = files.Count + links.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         AddCalendar.IsEnabled = files.Count < Agenda.MostFiles;
-        if (AgendaPart.Visibility != Visibility.Visible || agendaLanguage == Words.Current && shownFiles != null && files.SequenceEqual(shownFiles)) return;
-        (shownFiles, agendaLanguage) = (files, Words.Current);
+        LinkTyped(this, null);
+        if (AgendaPart.Visibility != Visibility.Visible || agendaLanguage == Words.Current && shownFiles != null && files.SequenceEqual(shownFiles) && links.SequenceEqual(shownLinks)) return;
+        (shownFiles, shownLinks, agendaLanguage) = (files, links, Words.Current);
         CalendarList.Children.Clear();
         foreach (string file in files)
         {
+            TextBlock note = Calendar(Path.GetFileName(file), Path.GetDirectoryName(file) ?? "", () => preferences.SetAgendaFiles(preferences.AgendaFiles.Where(f => !f.Equals(file, StringComparison.OrdinalIgnoreCase))));
+            Count();
+
+            async void Count() => note.Text = $"{Path.GetDirectoryName(file)}\n{(await ReadCalendar(file)).Text}";
+        }
+        // Only the service is named: the rest of a link is secret.
+        foreach (AgendaLink link in links)
+            Calendar(link.Name, Agenda.Address(Secrets.Read(link.Secret)) is { } address ? Words.Of("settings.agenda.link.online", address.Host) : Words.Of("settings.agenda.link.lost"), () => preferences.SetAgendaLinks(preferences.AgendaLinks.Where(l => l != link)));
+
+        TextBlock Calendar(string name, string text, Action forget)
+        {
             var remove = new Button { Content = Words.Of("widget.remove"), Margin = new(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetHelpText(remove, Path.GetFileName(file));
+            AutomationProperties.SetHelpText(remove, name);
             remove.Click += (_, _) =>
             {
-                CalendarResult.Text = "";
-                Change(() => preferences.SetAgendaFiles(preferences.AgendaFiles.Where(f => !f.Equals(file, StringComparison.OrdinalIgnoreCase))));
+                CalendarResult.Text = LinkResult.Text = "";
+                Change(forget);
                 AddCalendar.Focus();
             };
             var row = new DockPanel { Style = (Style)FindResource("Row") };
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
-            var (all, note) = Named(Path.GetFileName(file), Path.GetDirectoryName(file) ?? "");
+            var (all, note) = Named(name, text);
             row.Children.Add(all);
             AddRow(CalendarList, row);
-            Count();
-
-            async void Count() => note.Text = $"{Path.GetDirectoryName(file)}\n{(await ReadCalendar(file)).Text}";
+            return note;
         }
+    }
+
+    bool readingLink;
+
+    void LinkTyped(object sender, TextChangedEventArgs? e) => LinkButton.IsEnabled = !readingLink && LinkBox.Text.Trim() != "" && preferences.AgendaLinks.Count < Agenda.MostFiles;
+
+    void LinkKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || !LinkButton.IsEnabled) return;
+        e.Handled = true;
+        AddOnlineClicked(sender, e);
+    }
+
+    /// <summary>Reads the calendar once, and keeps the link only if that works.</summary>
+    async void AddOnlineClicked(object sender, RoutedEventArgs e)
+    {
+        if (Agenda.Address(LinkBox.Text) is not { } address) { LinkResult.Text = Words.Of("settings.agenda.link.https"); return; }
+        if (preferences.AgendaLinks.Any(l => Agenda.Address(Secrets.Read(l.Secret)) == address)) { LinkResult.Text = Words.Of("settings.agenda.link.there"); return; }
+        readingLink = true;
+        LinkTyped(this, null);
+        LinkResult.Text = Words.Of("settings.agenda.link.reading");
+        CalendarRead? read = null;
+        string failed = "";
+        try
+        {
+            DateTime now = DateTime.Now;
+            read = await Task.Run(async () =>
+            {
+                using var service = new OnlineCalendar();
+                return (await service.Read(address, now, Agenda.Until(now), TimeZoneInfo.Local)).Read;
+            });
+        }
+        catch (Exception ex) when (OnlineCalendar.IsExpected(ex))
+        {
+            log($"settings window: an online calendar: {OnlineCalendar.Describe(ex)}");
+            failed = ex is FormatException ? Words.Of("settings.agenda.link.wrong") : OnlineCalendar.Refuses(ex) ? Words.Of("settings.agenda.link.refused") : Words.Of("settings.weather.failed");
+        }
+        readingLink = false;
+        LinkTyped(this, null);
+        LinkResult.Text = failed;
+        if (read == null) return;
+        LinkBox.Clear();
+        LinkBox.IsUndoEnabled = false; // which also forgets the link
+        LinkBox.IsUndoEnabled = true;
+        LinkResult.Text = Found(read);
+        Change(() => preferences.SetAgendaLinks([.. preferences.AgendaLinks, new(read.Name == "" ? address.Host : read.Name, Secrets.Protect(address.AbsoluteUri))]));
+    }
+
+    static string Found(CalendarRead read)
+    {
+        string found = Words.Of("settings.agenda.found", read.Items.Count);
+        return read.Incomplete ? $"{found} {Words.Of("settings.agenda.incomplete")}" : found;
     }
 
     /// <summary>What there is in a calendar file.</summary>
@@ -892,8 +956,7 @@ public sealed partial class SettingsWindow : Window
         try
         {
             CalendarRead read = await Task.Run(() => CalendarFile.Load(file, now, Agenda.Until(now), TimeZoneInfo.Local));
-            string found = Words.Of("settings.agenda.found", read.Items.Count);
-            return (true, read.Incomplete ? $"{found} {Words.Of("settings.agenda.incomplete")}" : found);
+            return (true, Found(read));
         }
         catch (FormatException) { return (false, Words.Of("settings.agenda.wrong")); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return (false, Words.Of("settings.agenda.broken")); }

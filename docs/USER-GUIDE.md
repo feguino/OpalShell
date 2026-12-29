@@ -245,7 +245,7 @@ Widgets are cards on your wallpaper, behind all windows. For now there are five 
 - **Clock:** a round clock with hands, small or large
 - **Date:** the weekday and the date, with the time in large digits, small or medium. They are written as in your region, which you choose in Windows' settings
 - **Calendar:** the month, with today marked, small or large. Click an arrow or turn the mouse wheel over it for another month. **Today** in its right-click menu goes back, and so does the next day. From the keyboard, press Page Up or Page Down. Weeks start on the day chosen in **Settings... > Menu bar**
-- **Agenda:** your next appointments, up to a year ahead, with their time and place, medium or large. The ones that have begun are in heavier letters. It needs a [calendar file](#choose-calendars-for-the-agenda)
+- **Agenda:** your next appointments, up to a year ahead, with their time and place, medium or large. The ones that have begun are in heavier letters. It needs a [calendar file or a link](#choose-calendars-for-the-agenda)
 - **Player:** the cover, title and position of what is playing in a music app or a browser, with buttons for the previous track, pause and the next one. Click the line to go to another place in the track. A button is faint if the player doesn't offer it. The buttons are also in its right-click menu, for the keyboard
 
 1. Open **Settings... > Desktop widgets**.
@@ -260,17 +260,28 @@ To see your widgets, press Windows key+D, or Ctrl+Alt+W to bring them in front o
 
 ### Choose calendars for the agenda
 
-The agenda reads calendar files, which end in `.ics`. Most calendars can export one:
+Add the agenda, and click it. Settings opens at **Calendars for the agenda**. You can add up to ten links and ten files.
+
+**A link** keeps itself up to date. This is the best choice for Google Calendar:
+
+1. Open [Google Calendar](https://calendar.google.com) on the web. Under **My calendars**, point at your calendar, click the three dots, and choose **Settings and sharing**.
+2. Under **Integrate calendar**, copy **Secret address in iCal format**. If it isn't there, whoever manages your account at work or school has turned it off.
+3. In OpalShell's Settings, paste it at **Link to a calendar**, and click **Add**.
+
+Outlook.com and iCloud have such links too: publish or share the calendar, and copy the link for **ICS**, or the one that starts with `webcal://`. For iCloud, that makes the calendar public to anyone with the link.
+
+Anyone who has the link can read your calendar, so keep it to yourself. OpalShell saves it encrypted, for your Windows account on this PC only. It reads the calendar every 30 minutes while the agenda is on, and can't change it. If the service can't be reached, the agenda keeps showing what it has, and after three hours says how old that is. It has to read the calendar again after each start.
+
+**A file** ends in `.ics`. Most calendars can export one:
 
 - **Google Calendar**, on the web: **Settings > Import & export > Export**. You get a `.zip` file. Extract it first
 - **Classic Outlook:** open the calendar, then **File > Save Calendar**. Under **More Options**, choose the whole calendar
 
-1. Add the agenda, and click it. Settings opens at **Calendars for the agenda**.
-2. Click **Choose a file...** and choose your file. You can add up to ten.
+Then click **Choose a file...** in Settings.
 
 A file stays as it was on the day you made it. For newer appointments, export it again to the same place with the same name. The agenda notices by itself.
 
-If OpalShell can't read something in a file, such as an unusual way to repeat, the agenda says "Some appointments may be missing". It never guesses. Appointments that you have declined show too. Anyone who can see your desktop can read the agenda. To remove a file, use **Remove** in Settings: the file itself stays.
+If OpalShell can't read something in a calendar, such as an unusual way to repeat, the agenda says "Some appointments may be missing". It never guesses. Appointments that you have declined show too. Anyone who can see your desktop can read the agenda. To remove a calendar, use **Remove** in Settings: the calendar itself stays.
 
 ## Make it yours
 

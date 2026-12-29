@@ -8,7 +8,8 @@ namespace OpalShell.Core;
 public sealed record Appointment(string Title, string Place, DateTime Start, DateTime End, bool AllDay);
 
 /// <param name="Incomplete">Something in the file couldn't be understood, so appointments may be missing.</param>
-public sealed record CalendarRead(IReadOnlyList<Appointment> Items, bool Incomplete);
+/// <param name="Name">What the calendar calls itself, or empty.</param>
+public sealed record CalendarRead(IReadOnlyList<Appointment> Items, bool Incomplete, string Name = "");
 
 /// <summary>
 /// Reads the appointments of a calendar file (.ics, RFC 5545), with those that repeat. The file may come from anybody: it is only
@@ -20,7 +21,7 @@ public static class CalendarFile
     const int MostLine = 1 << 16, MostEvents = 100_000, MostFound = 20_000, LongestText = 200, FirstYear = 1600, LastYear = 9000;
 
     /// <summary>Everything else is skipped, such as descriptions and the people invited: that is most of a large file.</summary>
-    static readonly HashSet<string> used = ["BEGIN", "END", "TZID", "UID", "SEQUENCE", "SUMMARY", "LOCATION", "STATUS", "DTSTART", "DTEND", "DURATION", "RRULE", "EXRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "TZOFFSETFROM", "TZOFFSETTO"];
+    static readonly HashSet<string> used = ["BEGIN", "END", "TZID", "UID", "SEQUENCE", "SUMMARY", "LOCATION", "STATUS", "DTSTART", "DTEND", "DURATION", "RRULE", "EXRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "TZOFFSETFROM", "TZOFFSETTO", "X-WR-CALNAME", "NAME"];
     static readonly Dictionary<string, string> nothing = [];
 
     /// <summary>One line: its name and parameters in capitals, and its value as it is written.</summary>
@@ -63,7 +64,7 @@ public static class CalendarFile
         var open = new Stack<string>();
         List<Line>? into = null;
         List<(bool, List<Line>)>? rules = null;
-        string zone = "";
+        string zone = "", name = "";
         bool calendar = false, bad = false;
         foreach (string whole in Unfold(text, () => bad = true))
         {
@@ -102,7 +103,8 @@ public static class CalendarFile
             }
             if (open.Count == 0) continue;
             string inside = open.Peek();
-            if (inside == "VTIMEZONE" && line.Name == "TZID") zone = line.Value.Trim();
+            if (inside == "VCALENDAR") { if (name == "" && line.Name is "NAME" or "X-WR-CALNAME") name = Plain(line.Value); }
+            else if (inside == "VTIMEZONE" && line.Name == "TZID") zone = line.Value.Trim();
             else if (into != null && inside is "VEVENT" or "STANDARD" or "DAYLIGHT") into?.Add(line); // and not those of an alarm in it
         }
         if (!calendar) throw new FormatException();
@@ -130,7 +132,7 @@ public static class CalendarFile
             }
             foreach (Event e in instead) if (!e.Cancelled && !Add(e)) bad = true;
         }
-        return new(found.OrderBy(a => a.Start).ThenBy(a => !a.AllDay).ThenBy(a => a.End).ThenBy(a => a.Title, StringComparer.CurrentCulture).ToList(), bad);
+        return new(found.OrderBy(a => a.Start).ThenBy(a => !a.AllDay).ThenBy(a => a.End).ThenBy(a => a.Title, StringComparer.CurrentCulture).ToList(), bad, name);
 
         static Event Latest(IEnumerable<Event> all) => all.Aggregate((a, b) => b.Sequence >= a.Sequence ? b : a);
 

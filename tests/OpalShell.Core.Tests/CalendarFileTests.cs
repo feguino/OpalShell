@@ -201,6 +201,9 @@ public class CalendarFileTests
     }
 
     [Fact]
+    public void A_calendar_can_have_a_name() => Assert.Equal("Work, mostly", Read("X-WR-CALNAME:Work\\, mostly\n" + Event("DTSTART:20270101T090000\nNAME:Not this")).Name);
+
+    [Fact]
     public void Texts_cant_deceive_or_be_endless()
     {
         CalendarRead read = Read(Event($"DTSTART:20270101T090000\nLOCATION:a\u202Eb\\nc\nSUMMARY:{new string('y', 50_000)}"));
@@ -242,6 +245,28 @@ public class AgendaTests
 
     [Fact]
     public void Only_full_paths_are_files() => Assert.Equal([@"C:\a.ics", @"D:\b.ics"], Agenda.Files([@"C:\a.ics", null, "", "b.ics", @"c:\A.ICS", @"D:\b.ics"]));
+
+    [Theory]
+    [InlineData(" https://example.org/a/basic.ics ", "https://example.org/a/basic.ics")]
+    [InlineData("webcal://example.org/a.ics?x=1", "https://example.org/a.ics?x=1")]
+    [InlineData("WEBCALS://example.org/a.ics", "https://example.org/a.ics")]
+    [InlineData("http://example.org/a.ics", null)]
+    [InlineData("file:///C:/a.ics", null)]
+    [InlineData(@"\\server\a.ics", null)]
+    [InlineData("example.org/a.ics", null)]
+    [InlineData("https://name:word@example.org/a.ics", null)]
+    [InlineData("https://example.org/a b", null)]
+    [InlineData("https://", null)]
+    [InlineData("webcal://https://example.org/a.ics", "https://example.org/a.ics")]
+    [InlineData(null, null)]
+    public void Only_a_secure_link_is_used(string? typed, string? address) => Assert.Equal(address, Agenda.Address(typed)?.AbsoluteUri);
+
+    [Fact]
+    public void Links_are_kept_with_a_name_to_show()
+    {
+        var links = Agenda.Links([new("Wo\u202Erk", "AA=="), null, new(null!, "BB=="), new("No link", null!), new("Again", "AA==")]);
+        Assert.Equal([new AgendaLink("Work", "AA=="), new AgendaLink("?", "BB==")], links);
+    }
 
     [Fact]
     public void An_agenda_is_medium_or_large() => Assert.Equal([CardSize.Medium, CardSize.Large], Card.SizesOf(CardKind.Agenda));

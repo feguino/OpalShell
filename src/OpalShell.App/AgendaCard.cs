@@ -18,7 +18,7 @@ sealed class AgendaCard(CardGroup group, Card card) : CardWindow(group, card)
     protected override string Said => string.Join(". ", rows.Select(r => r.Heading ? r.Text : $"{r.Text}, {r.Detail}").Append(Empty).Append(agenda?.Notice ?? "").Where(t => t != ""));
     public override IEnumerable<Choice> Choices => [new(Words.Of("widget.agenda.files"), "", Group.ChooseCalendars)];
 
-    string Empty => agenda is { HasFiles: false } ? Words.Of("widget.agenda.choose") : agenda is { Items: not null, Notice: "" } && rows.Count == 0 ? Words.Of("widget.agenda.none") : "";
+    string Empty => agenda is { HasCalendars: false } ? Words.Of("widget.agenda.choose") : agenda is { Items: not null, Notice: "" } && rows.Count == 0 ? Words.Of("widget.agenda.none") : "";
 
     protected override void ShownChanged()
     {
@@ -40,7 +40,7 @@ sealed class AgendaCard(CardGroup group, Card card) : CardWindow(group, card)
 
     protected override void Draw() => shown = null; // Tick follows
 
-    protected override void Clicked(int x, int y) { if (agenda is { HasFiles: false }) Group.ChooseCalendars(); }
+    protected override void Clicked(int x, int y) { if (agenda is { HasCalendars: false }) Group.ChooseCalendars(); }
 
     public override void Tick(DateTime now)
     {

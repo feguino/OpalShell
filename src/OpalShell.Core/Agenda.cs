@@ -7,6 +7,11 @@ namespace OpalShell.Core;
 /// <param name="Running">It has begun.</param>
 public sealed record AgendaRow(bool Heading, string Text, string Detail = "", bool Running = false);
 
+/// <summary>A link to a calendar on the internet. Whoever has it can read that calendar.</summary>
+/// <param name="Name">What the calendar calls itself.</param>
+/// <param name="Secret">The address, in a form that only this Windows user can read: see Secrets in OpalShell.Platform.</param>
+public sealed record AgendaLink(string Name, string Secret);
+
 /// <summary>The next appointments, day by day.</summary>
 public static class Agenda
 {
@@ -15,6 +20,19 @@ public static class Agenda
     /// <summary>What can be used of a settings file: full paths, each once.</summary>
     public static IReadOnlyList<string> Files(IEnumerable<string?>? saved) =>
         (saved ?? []).OfType<string>().Where(f => f.Length < 1000 && !f.Contains('\0') && Path.IsPathFullyQualified(f)).Distinct(StringComparer.OrdinalIgnoreCase).Take(MostFiles).ToList();
+
+    /// <summary>What can be used of a settings file.</summary>
+    public static IReadOnlyList<AgendaLink> Links(IEnumerable<AgendaLink?>? saved) =>
+        (saved ?? []).OfType<AgendaLink>().Where(l => l.Secret is { Length: > 0 and < 10_000 }).Select(l => l with { Name = Foreign.Name(l.Name, 60) is { Length: > 0 } name ? name : "?" }).DistinctBy(l => l.Secret).Take(MostFiles).ToList();
+
+    /// <summary>The address of a calendar as the user types it. Only a secure one, as others on the way could read the rest, and the link itself.</summary>
+    /// <returns>Null if it can't be used.</returns>
+    public static Uri? Address(string? typed)
+    {
+        string text = (typed ?? "").Trim();
+        foreach (string start in new[] { "webcals://", "webcal://" }) if (text.StartsWith(start, StringComparison.OrdinalIgnoreCase)) text = text[start.Length..] is var rest && rest.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? rest : "https://" + rest;
+        return text.Length <= 2000 && !text.Any(c => char.IsWhiteSpace(c) || Foreign.Misleads(c)) && Uri.TryCreate(text, UriKind.Absolute, out Uri? address) && address.Scheme == Uri.UriSchemeHttps && address.UserInfo == "" && address.Host != "" ? address : null;
+    }
 
     /// <summary>How far ahead it looks.</summary>
     public static DateTime Until(DateTime now) => now.Date.AddDays(366);

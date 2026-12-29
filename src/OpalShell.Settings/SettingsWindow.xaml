@@ -616,6 +616,17 @@
                                 <Button x:Name="AddCalendar" Margin="2,10,0,0" Content="{local:Word settings.agenda.add}" Click="AddCalendarClicked" />
                                 <TextBlock x:Name="CalendarResult" Style="{StaticResource Below}" AutomationProperties.LiveSetting="Polite" />
                                 <TextBlock Style="{StaticResource Below}" Text="{local:Word settings.agenda.note}" />
+                                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <Button x:Name="LinkButton" DockPanel.Dock="Right" Content="{local:Word settings.widgets.add}" AutomationProperties.HelpText="{local:Word settings.agenda.link}" Margin="8,0,0,0" IsEnabled="False" Click="AddOnlineClicked" />
+                                            <TextBox x:Name="LinkBox" DockPanel.Dock="Right" Width="240" MaxLength="2000" AutomationProperties.LabeledBy="{Binding ElementName=LinkLabel}" AutomationProperties.HelpText="{Binding ElementName=LinkNote, Path=Text}" TextChanged="LinkTyped" KeyDown="LinkKeyDown" />
+                                            <Label x:Name="LinkLabel" Content="{local:Word settings.agenda.link}" Target="{Binding ElementName=LinkBox}" />
+                                        </DockPanel>
+                                        <TextBlock x:Name="LinkResult" Style="{StaticResource Note}" Margin="14,-2,14,10" AutomationProperties.LiveSetting="Polite" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="LinkNote" Style="{StaticResource Below}" Text="{local:Word settings.agenda.link.note}" />
                             </StackPanel>
                         </StackPanel>
 

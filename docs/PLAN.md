@@ -365,7 +365,7 @@ Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), an
 | Clock | A round clock with hands | Small, large | Nothing | The PC's clock |
 | Date | Weekday and date, with the time in large digits | Small, medium | Nothing | `BarClock` |
 | Calendar | The month, with today marked | Small, large | Other months | `CalendarMonth`, with the first day of the week from Settings |
-| Agenda | The next appointments, with time and place | Medium, large | Choosing a file, if there is none | `.ics` files, later links too |
+| Agenda | The next appointments, with time and place | Medium, large | Choosing a calendar, if there is none | `.ics` files and links |
 | Player | Cover, title, position and buttons | Medium | The buttons | `Media`, shared with the status island |
 | Weather | Now, and the next days | Small, medium, large | Nothing | Open-Meteo |
 
@@ -505,7 +505,24 @@ Built and tried on 29 December 2026 on the same PC. It reads calendar files, up 
 | Idle for 40 seconds with an ordinary file | 0.08% of a core, 34 MB |
 | Three themes, three languages, and one from right to left | Everything fits. Long titles and places end with "…" |
 
-**Not tried:** a real export from Google, Outlook or iCloud, a real new day, and a network drive.
+**Links**, built and tried the same day:
+
+- **`OnlineCalendar`** reads a link every 30 minutes, and at once on a new day. It asks only whether something has changed, if the service can tell. After it didn't work, it tries again after 1, 5, 15 and 30 minutes. No timer of its own: the clock of the cards does it.
+- **The link is a secret.** `Secrets` has Windows encrypt it for this user, and Settings shows only the name of the service. Settings keeps a link only after it has led to a calendar.
+- **Old appointments stay** while the service can't be reached. After three hours, the card says when they were read. In another time zone they are dropped until they can be read again, because a wrong time is worse than none.
+- **Signing in to Google** instead would need a registered app that Google checks, and keys kept on the PC. The link does the same for reading.
+
+| Tried, with a server on the same PC | Result |
+|---|---|
+| Not found, a fault, a web page, a loop, an insecure address, an unknown certificate, no answer | Refused, each with a reason, and the link isn't kept |
+| An answer without end, and a small one that unpacks to 200 MB | Given up at 20 MB |
+| Changed, unchanged, broken for a while, no longer valid | The card follows, or says what is wrong |
+| A link saved by another user, simulated with a damaged one | The card and Settings say so |
+| Widgets off, or the link removed | No more questions to the service |
+| 12 changes between good and bad answers | No handles or memory left behind |
+| Google's public calendar of holidays in the United States | Read completely, 30 days |
+
+**Not tried:** a private link or a real export of Google, Outlook.com or iCloud, a real new day, sleep, and a network drive.
 
 **Each card**
 
@@ -513,7 +530,7 @@ Built and tried on 29 December 2026 on the same PC. It reads calendar files, up 
 - **Calendar** draws only at midnight, when the clock or region changes, and when the user looks at another month.
 - **Player.** One `Media` serves both the island and the card, so having both costs little more than one. It works with the island turned off. Nobody sees a card behind a window, so it doesn't follow the position then.
 - **Agenda, from Windows. Left out.** Windows gave a program without a package its calendar store, although its documentation says that only packaged apps can have it. On the PC used here, there was one calendar with no appointments in it, a year back and a year ahead, with both the new and classic Outlook installed. It isn't known whether those have any. An agenda that stays empty while the user's calendar is full would be worse than none.
-- **Agenda, from a file or link.** The file is [built](#the-agenda). The link comes next, and serves Google Calendar, Outlook.com and iCloud, which all offer one.
+- **Agenda, from a file or link.** Both are [built](#the-agenda). The link serves Google Calendar, Outlook.com and iCloud, which all offer one, without signing in to any of them.
   - The link works like a password. It must use HTTPS, and it is never written to the log or put in an exported profile.
   - It is read every 30 minutes while the card is on. The answer comes from a stranger, so its size is limited and it is read as plain text.
   - Repeated appointments and time zones are the hard part, and are written in `Core` with tests. If an appointment repeats in a way OpalShell can't read, the card says that something is missing, instead of leaving it out silently.

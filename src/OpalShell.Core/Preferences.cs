@@ -84,6 +84,7 @@ public sealed class Preferences
     public IReadOnlyList<Card> Cards { get; private set; } = [];
     /// <summary>The calendar files that the agenda shows. Full paths.</summary>
     public IReadOnlyList<string> AgendaFiles { get; private set; } = [];
+    public IReadOnlyList<AgendaLink> AgendaLinks { get; private set; } = [];
     /// <summary>Moves the keyboard to the widgets. Null for none.</summary>
     public Shortcut? WidgetShortcut { get; private set; }
     /// <summary>There is a way to open the app launcher. Otherwise nothing of it is loaded.</summary>
@@ -128,6 +129,7 @@ public sealed class Preferences
         (BarNotices, BarDevices, BarCapture, BarLyrics) = (settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
         (WeatherPlace, Fahrenheit) = (WeatherPlace.Clean(settings.WeatherPlace), settings.WeatherUnit switch { "fahrenheit" => true, "celsius" => false, _ => null });
         (Widgets, Cards, AgendaFiles, WidgetShortcut) = (settings.Widgets, Card.From(settings.Cards), Agenda.Files(settings.AgendaFiles), Read(settings.WidgetShortcut));
+        AgendaLinks = Agenda.Links(settings.AgendaLinks);
         (ShowOnDesktop, ShowWithLauncher) = (settings.ShowOnDesktop, settings.ShowWithLauncher);
         (ShowDelay, HideDelay, DateFormat, FirstDay) = (Limited(settings.ShowDelay), Limited(settings.HideDelay), BarClock.Clean(settings.DateFormat), CalendarMonth.FirstDay(settings.FirstDay));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -375,6 +377,12 @@ public sealed class Preferences
     {
         AgendaFiles = Agenda.Files(files);
         Save(s => s with { AgendaFiles = AgendaFiles });
+    }
+
+    public void SetAgendaLinks(IEnumerable<AgendaLink> links)
+    {
+        AgendaLinks = Agenda.Links(links);
+        Save(s => s with { AgendaLinks = AgendaLinks });
     }
 
     public void SetCards(IReadOnlyList<Card> cards)
