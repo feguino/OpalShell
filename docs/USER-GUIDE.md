@@ -98,6 +98,7 @@ To leave its space to your windows, set **Hide automatically** on the same page 
 | Tray icons | The icons that apps put beside the Windows clock. Those that Windows hides are behind the arrow |
 | Keyboard language | Click for your languages and the layout of each, and choose one. Shown if you have more than one |
 | System information | How busy the processor is, and how full the memory and the system drive are. Click for details. Choose in Settings which of them to show, and turn on **Network speed** there to see what is coming in (↓) and going out (↑) |
+| Weather | The temperature at a place you choose. Click for the next hours and days. Off until you [choose a place](#see-the-weather) |
 | Bluetooth | Click to turn it on or off, to see your devices, and to [pair a new one](#pair-a-bluetooth-device) |
 | Sound | Click for the volume, the microphone, [the devices and the apps](#choose-a-sound-device-and-change-the-volume-of-an-app), or turn the mouse wheel over the icon |
 | Brightness | Click for a slider, or turn the mouse wheel over the icon |
@@ -197,6 +198,16 @@ The password goes straight to Windows, which saves it as usual. OpalShell doesn'
 - **Work or school networks** that need a user name or a certificate open in Windows instead.
 - **To disconnect,** click the network you are connected to, then **Disconnect**.
 - **To copy the address of this PC,** click the connection at the top of the panel.
+
+### See the weather
+
+1. Open **Settings... > Menu bar** and go to **Weather**.
+2. Type the name of a place next to **Place to show**, and click **Find** or press Enter.
+3. Click the right one. The weather appears in the menu bar beside the system information.
+
+Click it for the next hours and days. The hours are those of the place itself. **Temperature** in the same settings changes between Celsius and Fahrenheit. A new forecast comes once an hour; for one right now, right-click the weather and choose **Refresh the weather**.
+
+The weather comes from [Open-Meteo.com](https://open-meteo.com). OpalShell sends it the name you type when you search and, while the weather is on, the coordinates of the place you chose, to about a kilometer. It never asks Windows where you are. To stop, turn off **Weather** in the list of items.
 
 ### Share your internet with a hotspot
 

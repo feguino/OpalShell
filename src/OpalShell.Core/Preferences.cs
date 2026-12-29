@@ -67,6 +67,10 @@ public sealed class Preferences
     public DayOfWeek? FirstDay { get; private set; }
     /// <summary>What the system information shows. Never none.</summary>
     public SystemParts SystemParts { get; private set; } = SystemParts.Usual;
+    /// <summary>Where the weather is shown for, or null.</summary>
+    public WeatherPlace? WeatherPlace { get; private set; }
+    /// <summary>Whether it is in Fahrenheit, or null for what the region uses.</summary>
+    public bool? Fahrenheit { get; private set; }
     /// <summary>The status island shows new notifications.</summary>
     public bool BarNotices { get; private set; }
     public bool BarDevices { get; private set; }
@@ -117,6 +121,7 @@ public sealed class Preferences
         (LookForUpdates, Genie, GenieKeys) = (settings.LookForUpdates, settings.Genie, settings.GenieKeys);
         SystemParts parts = (settings.BarProcessor ? SystemParts.Processor : 0) | (settings.BarMemory ? SystemParts.Memory : 0) | (settings.BarDrive ? SystemParts.Drive : 0) | (settings.BarSpeed ? SystemParts.Network : 0);
         (SystemParts, BarNotices, BarDevices, BarCapture, BarLyrics) = (parts == SystemParts.None ? SystemParts.Usual : parts, settings.BarNotices, settings.BarDevices, settings.BarCapture, settings.BarLyrics);
+        (WeatherPlace, Fahrenheit) = (WeatherPlace.Clean(settings.WeatherPlace), settings.WeatherUnit switch { "fahrenheit" => true, "celsius" => false, _ => null });
         (ShowOnDesktop, ShowWithLauncher) = (settings.ShowOnDesktop, settings.ShowWithLauncher);
         (ShowDelay, HideDelay, DateFormat, FirstDay) = (Limited(settings.ShowDelay), Limited(settings.HideDelay), BarClock.Clean(settings.DateFormat), CalendarMonth.FirstDay(settings.FirstDay));
         LauncherPins = LauncherPins.From(settings.LauncherPins ?? settings.LauncherFolders);
@@ -437,6 +442,21 @@ public sealed class Preferences
     {
         FirstDay = day;
         Save(s => s with { FirstDay = day?.ToString().ToLowerInvariant() ?? "" });
+    }
+
+    /// <summary>Shows the weather for a place, also if it was off until now.</summary>
+    public void SetWeatherPlace(WeatherPlace place)
+    {
+        WeatherPlace = WeatherPlace.Clean(place);
+        BarItems = Core.BarItems.Set(BarItems, BarItem.Weather, true);
+        Save(s => s with { WeatherPlace = WeatherPlace, BarItems = Core.BarItems.Write(BarItems) });
+    }
+
+    /// <param name="fahrenheit">Or null for what the region uses.</param>
+    public void SetFahrenheit(bool? fahrenheit)
+    {
+        Fahrenheit = fahrenheit;
+        Save(s => s with { WeatherUnit = fahrenheit switch { true => "fahrenheit", false => "celsius", _ => "" } });
     }
 
     public void Export(string path) => File.WriteAllText(path, Profile.Create(Written, Theme).ToJson());

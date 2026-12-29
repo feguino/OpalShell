@@ -12,13 +12,13 @@ public sealed class MenuBarTests
     // ---------- items ----------
 
     [Fact]
-    public void Shows_everything_unless_told_otherwise() =>
-        Assert.Equal(Enum.GetValues<BarItem>().Select(i => (i, true)), BarItems.From(null));
+    public void Shows_everything_but_the_weather_unless_told_otherwise() =>
+        Assert.Equal(Enum.GetValues<BarItem>().Select(i => (i, i != BarItem.Weather)), BarItems.From(null));
 
     [Fact]
     public void Odd_settings_still_give_every_item_once()
     {
-        var items = BarItems.From([new("clock", false), null, new("weather"), new("sound"), new("CLOCK"), new(null), new("app")]);
+        var items = BarItems.From([new("clock", false), null, new("moon"), new("sound"), new("CLOCK"), new(null), new("app")]);
         Assert.Equal(Enum.GetValues<BarItem>().Order(), items.Select(i => i.Item).Order());
         Assert.Equal((BarItem.App, true), items[0]);
         Assert.Contains((BarItem.Clock, false), items);
@@ -31,7 +31,7 @@ public sealed class MenuBarTests
     public void Order_and_choices_survive_the_file()
     {
         var items = BarItems.Set(BarItems.Move(BarItems.From(null), BarItem.Clock, BarItem.Battery), BarItem.Network, false);
-        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
+        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Tray, BarItem.System, BarItem.Weather, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Clock, BarItem.Battery], items.Select(i => i.Item));
         Assert.Equal(items, BarItems.From(BarItems.Write(items)));
     }
 
@@ -46,7 +46,7 @@ public sealed class MenuBarTests
     [Fact]
     public void An_item_moves_to_where_another_one_is()
     {
-        Assert.Equal([BarItem.System, BarItem.Keyboard, BarItem.Tray, BarItem.Bluetooth], Move(BarItem.Tray, BarItem.Keyboard).Take(4)); // after it
+        Assert.Equal([BarItem.System, BarItem.Weather, BarItem.Keyboard, BarItem.Tray, BarItem.Bluetooth], Move(BarItem.Tray, BarItem.Keyboard).Take(5)); // after it
         Assert.Equal([BarItem.Clock, BarItem.Tray, BarItem.System], Move(BarItem.Clock, BarItem.Tray).Take(3)); // before it
 
         IEnumerable<BarItem> Move(BarItem item, BarItem place) => BarItems.Move(BarItems.From(null), item, place).Select(i => i.Item).Skip(2);
@@ -87,7 +87,7 @@ public sealed class MenuBarTests
 
     [Fact]
     public void Settings_from_before_an_item_get_it_where_it_belongs() =>
-        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Clock, BarItem.Tray, BarItem.System, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
+        Assert.Equal([BarItem.App, BarItem.Island, BarItem.Clock, BarItem.Tray, BarItem.System, BarItem.Weather, BarItem.Keyboard, BarItem.Bluetooth, BarItem.Network, BarItem.Sound, BarItem.Brightness, BarItem.Battery],
             BarItems.From([new("app"), new("clock"), new("tray"), new("network"), new("sound"), new("battery")]).Select(i => i.Item));
 
     // ---------- notifications ----------

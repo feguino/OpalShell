@@ -506,6 +506,24 @@
                                     <StackPanel x:Name="BarItemList" />
                                 </Border>
                                 <TextBlock x:Name="BarItemsNote" Style="{StaticResource Below}" Text="{local:Word settings.bar.items.note}" />
+                                <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.bar.weather}" />
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <Button x:Name="PlaceButton" DockPanel.Dock="Right" Content="{local:Word settings.weather.find}" Margin="8,0,0,0" IsEnabled="False" Click="FindPlaceClicked" />
+                                            <TextBox x:Name="PlaceBox" DockPanel.Dock="Right" Width="240" MaxLength="80" AutomationProperties.LabeledBy="{Binding ElementName=PlaceLabel}" AutomationProperties.HelpText="{Binding ElementName=WeatherNote, Path=Text}" TextChanged="PlaceTyped" KeyDown="PlaceKeyDown" />
+                                            <Label x:Name="PlaceLabel" Content="{local:Word settings.weather.place}" Target="{Binding ElementName=PlaceBox}" />
+                                        </DockPanel>
+                                        <TextBlock x:Name="PlaceResult" Style="{StaticResource Note}" Margin="14,-2,14,10" AutomationProperties.LiveSetting="Polite" />
+                                        <StackPanel x:Name="PlaceList" Margin="14,0,14,10" />
+                                        <Border Style="{StaticResource Line}" />
+                                        <DockPanel Style="{StaticResource Row}">
+                                            <ComboBox x:Name="DegreesBox" DockPanel.Dock="Right" MinWidth="240" AutomationProperties.LabeledBy="{Binding ElementName=DegreesLabel}" SelectionChanged="DegreesChosen" />
+                                            <Label x:Name="DegreesLabel" Content="{local:Word settings.weather.unit}" Target="{Binding ElementName=DegreesBox}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="WeatherNote" Style="{StaticResource Below}" Text="{local:Word settings.weather.note}" />
                                 <TextBlock Style="{StaticResource Heading}" Text="{local:Word settings.bar.clock}" />
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>

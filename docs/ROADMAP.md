@@ -16,7 +16,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [4. Languages](#phase-4-languages) | OpalShell in your language | Built; fluent speakers to check it |
 | [5. A complete Dock](#phase-5-a-complete-dock) | Everything people expect from a dock | In progress |
 | [6. App launcher](#phase-6-app-launcher) | Find and open any app | Nearly done |
-| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; weather and tries on real devices open |
+| [7. Menu bar](#phase-7-menu-bar) | Clock, status and tray icons at the top | Built; tries on real devices and a question about the weather open |
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done; desktop widgets next |
 
@@ -161,7 +161,8 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 - [x] **Mobile hotspot in the network panel.** Turn it on or off, and see its name and how many devices use it. Windows lets OpalShell do that.
 - [x] **Measure the new parts.** Idle CPU still under 0.5% of one core with every option on, and nothing left running when a panel closes. Both are met, the first with a small margin: see the [plan](PLAN.md#new-options-and-controls).
 - [x] **Show the network speed.** Down and up, as a part of the system information that is off by default, with details in its panel. It is read together with the rest, so it needs no timer of its own. See the [plan](PLAN.md#network-speed-and-weather-in-the-menu-bar).
-- [ ] **Show the weather.** A symbol and the temperature beside the system information, with the next hours and days on click. For a place the user types. It needs the network, so it is off by default, and Settings says which service is asked and what it is sent. Before publishing, ask Open-Meteo whether its daily limit counts all users together.
+- [x] **Show the weather.** A symbol and the temperature beside the system information, with the next hours and days on click. For a place the user types. It needs the network, so it is off by default, and Settings says which service is asked and what it is sent.
+- [ ] **Ask Open-Meteo about its daily limit.** 10,000 requests a day, maybe for all users of OpalShell together, which would be enough for about 400. This has to be clear before a version with the weather is published.
 - [ ] **Use it for a full day.** Then check that what it shows is still right and that idle CPU is still low.
 
 ## Phase 8: Version 1.0

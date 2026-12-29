@@ -12,7 +12,7 @@ namespace OpalShell.App;
 /// </summary>
 sealed class MenuBar : IDisposable
 {
-    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", DeviceKey = "device", CaptureKey = "capture", ArrowKey = "arrow", SystemKey = "system", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
+    const string AppKey = "app", IslandKey = "island", TimerKey = "timer", NoticeKey = "notice", DeviceKey = "device", CaptureKey = "capture", ArrowKey = "arrow", SystemKey = "system", WeatherKey = "weather", KeyboardKey = "keyboard", BluetoothKey = "bluetooth", NetworkKey = "network", SoundKey = "sound", BrightnessKey = "brightness", BatteryKey = "battery", ClockKey = "clock", TrayPrefix = "tray:";
     const string Notifications = "ms-actioncenter:";
     const string KeyboardSettings = "ms-settings:regionlanguage", SoundSettings = "ms-settings:sound", DisplaySettings = "ms-settings:display", BluetoothSettings = "ms-settings:bluetooth", PowerSettings = "ms-settings:powersleep", MicrophoneSettings = "ms-settings:privacy-microphone", CameraSettings = "ms-settings:privacy-webcam";
     const string Storage = "ms-settings:storagesense", TaskManager = "taskmgr.exe";
@@ -59,6 +59,7 @@ sealed class MenuBar : IDisposable
     DispatcherQueueTimer? meter;
     SystemInfo? system;
     SystemLoad load;
+    WeatherStatus? weather;
     Battery? battery;
     BatteryState? batteryState;
     TrayHost? tray;
@@ -246,6 +247,18 @@ sealed class MenuBar : IDisposable
                 meter.Start();
                 ReadSystem();
             }
+        }
+
+        WeatherPlace? place = IsOn(BarItem.Weather) ? preferences.WeatherPlace : null;
+        if (place != weather?.Place)
+        {
+            if (panel is WeatherPanel) ClosePanel();
+            weather?.Dispose();
+            weather = place == null ? null : new WeatherStatus(place, () =>
+            {
+                (panel as WeatherPanel)?.Update();
+                DrawSoon();
+            });
         }
 
         ReadKeyboard();
@@ -643,6 +656,12 @@ sealed class MenuBar : IDisposable
             case BarItem.System:
                 yield return new(SystemKey, SystemHint(load), SystemText(preferences.SystemParts, load), Numbers: true);
                 break;
+            case BarItem.Weather when weather != null:
+                weather.Freshen();
+                yield return weather.Report?.Now(DateTimeOffset.Now) is { } sky
+                    ? new(WeatherKey, Words.Of("bar.weather", weather.Place.Name, WeatherReport.Name(sky.Sky), Degrees(sky.Temperature)), Degrees(sky.Temperature), WeatherReport.Symbol(sky.Sky, sky.Day))
+                    : new(WeatherKey, Words.Of("bar.weather.none", weather.Place.Name), "–", WeatherReport.Symbol(Sky.Cloudy, true), Faint: true);
+                break;
             case BarItem.Bluetooth when bluetooth?.State is { Available: true } radio:
                 yield return new(BluetoothKey, Words.Of(radio.On ? "bar.bluetooth.on" : "bar.bluetooth.off"), Symbol: "\uE702", Faint: !radio.On);
                 break;
@@ -674,6 +693,10 @@ sealed class MenuBar : IDisposable
         int tenth = Math.Clamp((int)Math.Round(level / 10.0), 0, 10);
         return Symbols.Battery(tenth, pluggedIn).ToString();
     }
+
+    /// <summary>The user's choice, or what the region uses.</summary>
+    bool Fahrenheit => preferences.Fahrenheit ?? WeatherReport.UsesFahrenheit(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+    string Degrees(double celsius) => WeatherReport.Degrees(celsius, Fahrenheit, CultureInfo.CurrentCulture);
 
     bool ShowsSpeed => IsOn(BarItem.System) && preferences.SystemParts.HasFlag(SystemParts.Network);
 
@@ -751,6 +774,11 @@ sealed class MenuBar : IDisposable
                 () => Open(Words.Of("bar.menu.taskManager"), TaskManager), () => Open(Words.Of("bar.menu.storage"), Storage), () => Open(Words.Of("bar.menu.network"), "ms-settings:network")));
             panel!.Closed += () => Pace(MeterPace);
             Pace(OpenMeterPace);
+        }
+        else if (key == WeatherKey && weather != null)
+        {
+            weather.Freshen();
+            Open(bar, key, keys, new WeatherPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, weather, Fahrenheit, () => Open("Open-Meteo", WeatherReport.Source)));
         }
         else if (key == ClockKey) Open(bar, key, keys, new CalendarPanel(docks.Theme, bar.Scale, bar.OnScreen(key), bar.Screen.Area, bar.Before, () => Open(Words.Of("bar.notifications"), Notifications), IsOn(BarItem.Island) ? () => OpenTimer(bar, keys) : null, preferences.FirstDay));
         else if (key == ArrowKey) Open(bar, key, keys, TrayPanel.Create(docks.Theme, bar.Scale, HiddenIcons, bar.OnScreen(key), bar.Screen.Area, bar.Before, (icon, other, at) => TrayHost.Click(icon, other, false, at)));
@@ -864,6 +892,7 @@ sealed class MenuBar : IDisposable
             Page(Words.Of("bar.menu.storage"), "\uEDA2", Storage),
             Page(Words.Of("bar.menu.about"), "\uE946", "ms-settings:about"),
         ],
+        WeatherKey => [new(Words.Of("bar.menu.weather.refresh"), "\uE72C", () => weather?.Refresh(), Off: weather?.CanRefresh != true), Page("Open-Meteo.com", "\uE8A7", WeatherReport.Source)],
         BluetoothKey =>
         [
             new(Words.Of(bluetooth?.State.On == true ? "bar.menu.bluetooth.off" : "bar.menu.bluetooth.on"), "\uE702", () => bluetooth?.Turn(!bluetooth.State.On)),
@@ -962,7 +991,7 @@ sealed class MenuBar : IDisposable
     public static BarItem? ItemOf(string? key) => key switch
     {
         _ when key?.StartsWith(TrayPrefix, StringComparison.Ordinal) == true => BarItem.Tray,
-        AppKey => BarItem.App, IslandKey => BarItem.Island, ArrowKey => BarItem.Tray, SystemKey => BarItem.System, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
+        AppKey => BarItem.App, IslandKey => BarItem.Island, ArrowKey => BarItem.Tray, SystemKey => BarItem.System, WeatherKey => BarItem.Weather, KeyboardKey => BarItem.Keyboard, BluetoothKey => BarItem.Bluetooth, NetworkKey => BarItem.Network,
         SoundKey => BarItem.Sound, BrightnessKey => BarItem.Brightness, BatteryKey => BarItem.Battery, ClockKey => BarItem.Clock, _ => null,
     };
 
@@ -1001,6 +1030,7 @@ sealed class MenuBar : IDisposable
         network?.Dispose();
         battery?.Dispose();
         meter?.Stop();
+        weather?.Dispose();
         brightness?.Dispose();
         bluetooth?.Dispose();
         media?.Dispose();

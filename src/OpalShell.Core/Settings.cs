@@ -15,6 +15,8 @@ namespace OpalShell.Core;
 [JsonSerializable(typeof(IconPack))]
 [JsonSerializable(typeof(LyricsAnswer))]
 [JsonSerializable(typeof(ReleaseAnswer))]
+[JsonSerializable(typeof(ForecastAnswer))]
+[JsonSerializable(typeof(PlacesAnswer))]
 [JsonSerializable(typeof(Dictionary<string, AppUse.Use?>), TypeInfoPropertyName = "Uses")]
 [JsonSerializable(typeof(Dictionary<string, string[]?>), TypeInfoPropertyName = "IconMap")]
 [JsonSerializable(typeof(Dictionary<string, string>), TypeInfoPropertyName = "Texts")]
@@ -95,6 +97,10 @@ public sealed record Settings
     public bool BarMemory { get; set; } = true;
     public bool BarDrive { get; set; } = true;
     public bool BarSpeed { get; set; }
+    /// <summary>Where the menu bar shows the weather for. Read it with WeatherPlace.Clean. Null until the user has chosen one.</summary>
+    public WeatherPlace? WeatherPlace { get; init; }
+    /// <summary>"celsius", "fahrenheit", or empty for what the region uses.</summary>
+    public string WeatherUnit { get; set; } = "";
     /// <summary>Show new notifications in the status island.</summary>
     public bool BarNotices { get; set; } = true;
     /// <summary>Show there when a device connects, the power changes or the sound moves to another device.</summary>
@@ -165,7 +171,7 @@ public sealed record Settings
             Language = s.Language ?? "", Theme = s.Theme ?? "opal", LightTheme = s.LightTheme ?? "pearl", DarkTheme = s.DarkTheme ?? "opal",
             Screen = s.Screen ?? "main", Shortcut = s.Shortcut ?? new Settings().Shortcut, LauncherShortcut = s.LauncherShortcut ?? "",
             BarScreen = s.BarScreen ?? "main", BarShortcut = s.BarShortcut ?? new Settings().BarShortcut,
-            IconPack = s.IconPack ?? IconPackStore.Default, Accent = s.Accent ?? Core.Accent.FromTheme, DateFormat = s.DateFormat ?? "", FirstDay = s.FirstDay ?? "",
+            IconPack = s.IconPack ?? IconPackStore.Default, Accent = s.Accent ?? Core.Accent.FromTheme, DateFormat = s.DateFormat ?? "", FirstDay = s.FirstDay ?? "", WeatherUnit = s.WeatherUnit ?? "",
             Adjust = s.Adjust ?? new(),
             Icons = s.Icons ?? new Dictionary<string, string>(),
             Pins = (s.Pins ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).ToList(),

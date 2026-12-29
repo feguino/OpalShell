@@ -297,7 +297,7 @@ Planned on 28 December 2026. All the steps are built. The tasks are in the [road
 
 ### Network speed and weather in the menu bar
 
-Planned on 29 December 2026. The network speed is built, the weather is not. Both are off by default, also for people who update.
+Planned and built on 29 December 2026. Both are off by default, also for people who update.
 
 **Network speed** is a fourth part of the system information, chosen in Settings like the processor, memory and drive. **Built.**
 
@@ -308,14 +308,18 @@ Planned on 29 December 2026. The network speed is built, the weather is not. Bot
 - Windows is asked only for totals. OpalShell doesn't see which program or website they belong to.
 - **Measured** on 29 December 2026, with only the system information and the clock in the bar: 0.07% of one core with the speed and 0.06% without, the middle of 11 samples of 5 seconds each.
 
-**Weather** is an item of its own beside the system information, in the same group, because it has a different panel and source. It can be turned off and moved like the others.
+**Weather** is an item of its own beside the system information, in the same group, because it has a different panel and source. It can be turned off and moved like the others. **Built.**
 
 - **In the bar:** a symbol and the temperature.
-- **On click:** a panel with the weather now, the next hours and the next days, the place, and the time of the forecast. The right-click menu has **Refresh** and the page in Settings.
+- **On click:** a panel with the weather now, the next hours and the next days, the place, and the time of the forecast. The right-click menu has **Refresh the weather**, at most once a minute, and the page in Settings.
 - **Celsius or Fahrenheit** follows the region, and can be changed in Settings.
 - **One forecast for both.** The menu bar and the [weather card](#desktop-widgets) use the same place and the same hourly request, so having both sends nothing more. What is sent, the terms and the daily limit are described there.
-- **Off until a place is typed.** Items that a settings file doesn't mention are turned on today, so the weather needs an exception to that rule.
-- **Build it before the card.** It needs nothing from the desktop prototype, and the card can then use what is there.
+- **Off until a place is chosen.** Items that a settings file doesn't mention are on, except this one. The user types a name in Settings and chooses from what the service finds, because many places share a name. Choosing one turns the weather on.
+- **Without an answer** it tries again after 1, 5 and 15 minutes, and then once an hour. If the service refuses, it waits an hour at once. Meanwhile the bar shows what the last forecast expected for this hour, for up to a day.
+- **The forecast is kept in memory only**, so it is asked for again when OpalShell starts. The place is in the settings file, rounded to about a kilometer, and never in the log.
+- **For the card:** `WeatherStatus` and `WeatherReport` can serve both, once the desktop prototype works.
+- **Measured** on 29 December 2026: the idle CPU was the same with and without it, and 120 openings of the panel left no handles or memory behind. It took about 7 MB of private memory, most of it probably .NET's code for the internet.
+- **Not tried yet:** a PC that wakes from sleep, and a full day of use.
 
 **What must stay true:** idle CPU under 0.5% of one core with both on, measured when each is built. The bar is drawn again only if what it shows has changed.
 

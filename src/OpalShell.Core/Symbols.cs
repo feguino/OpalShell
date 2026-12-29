@@ -16,6 +16,7 @@ public static class Symbols
     const string Slash = "M3.5 3.5l17 17", Cross = "M5.5 5.5l13 13m0-13l-13 13", Minus = "M5 12h14";
     const string Loop = "M17 2.5l3 3-3 3M20 5.5H8A4.5 4.5 0 0 0 3.5 10v1.5M7 21.5l-3-3 3-3M4 18.5h12a4.5 4.5 0 0 0 4.5-4.5v-1.5";
 
+    const string Cloud = "M7 18.5a4.25 4.25 0 0 1-.4-8.48 5.75 5.75 0 0 1 11.1 1.1 3.75 3.75 0 0 1-.7 7.38z", HighCloud = "M7 14.5a4.25 4.25 0 0 1-.4-8.48 5.75 5.75 0 0 1 11.1 1.1 3.75 3.75 0 0 1-.7 7.38z", LowCloud = "M9.5 20.5a3.75 3.75 0 0 1-.35-7.48 5 5 0 0 1 9.65 1 3.3 3.3 0 0 1-.6 6.48z";
     static readonly string Microphone = Box(8.5, 2.5, 7, 12, 3.5) + "M5 11.5a7 7 0 0 0 14 0M12 18.5v3";
     static readonly string Globe = Ring(12, 12, 9) + "M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18";
     static readonly string Eye = "M2.5 12c2-4 5.5-6.5 9.5-6.5c4 0 7.5 2.5 9.5 6.5c-2 4-5.5 6.5-9.5 6.5c-4 0-7.5-2.5-9.5-6.5z" + Ring(12, 12, 3);
@@ -50,6 +51,17 @@ public static class Symbols
             ['\uE916'] = [new(Ring(12, 13.5, 8) + "M12 9.5v4l2.5 1.5M9.5 2.5h5")], // timer
             ['\uEA8F'] = [new("M12 3a6.5 6.5 0 0 0-6.5 6.5v3.2L4 15.6a1 1 0 0 0 .9 1.4h14.2a1 1 0 0 0 .9-1.4l-1.5-2.9V9.5A6.5 6.5 0 0 0 12 3zM9.5 20a3 3 0 0 0 5 0")], // notifications
             ['\uE8D6'] = [new("M9 17.5V6.5a2 2 0 0 1 1.6-2l6.8-1.4a1.3 1.3 0 0 1 1.6 1.3v11.1" + Ring(6.25, 17.5, 2.75) + Ring(16.25, 15.5, 2.75))], // music
+
+            // the weather. The sun and the moon are those of the brightness and the night light. Windows' font has no other characters for it, so these are some it doesn't use
+            ['\uE753'] = [new(Cloud)],
+            ['\uF8E0'] = [new("M5.2 10.1a3.5 3.5 0 1 1 6.16-3.08M8 1.5v1.25M1.5 8h1.25M3.4 3.4l.9 .9M12.6 3.4l-.9 .9"), new(LowCloud)], // sun and clouds
+            ['\uF8E1'] = [new("M5 10.6a4.6 4.6 0 0 1 2.2-8.4a4 4 0 0 0 4.9 4.9"), new(LowCloud)], // moon and clouds
+            ['\uF8E2'] = [new(HighCloud), new("M5 18h14M7.5 21.5h9")], // fog
+            ['\uF8E3'] = [new(HighCloud), new("M9.5 18l-.6 2M14.5 18l-.6 2")], // drizzle
+            ['\uF8E4'] = [new(HighCloud), new("M8.5 17.75l-1.2 4M12.5 17.75l-1.2 4M16.5 17.75l-1.2 4")], // rain
+            ['\uF8E5'] = [new(HighCloud), new("M8.5 17.75l-1.2 4M12 19.75h0M16.5 17.75l-1.2 4")], // sleet
+            ['\uF8E6'] = [new(HighCloud), new("M8 18h0M12 18h0M16 18h0M10 21.5h0M14 21.5h0")], // snow
+            ['\uF8E7'] = [new(HighCloud), new("M13 16.75l-2.5 2.75h3.25l-2.5 2.75")], // storm
 
             // sound
             ['\uE74F'] = [new(Speaker + "M16.5 9.5l5 5m0-5l-5 5")],

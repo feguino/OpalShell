@@ -6,7 +6,7 @@ using Windows.System;
 namespace OpalShell.App;
 
 /// <summary>
-/// The words of the song that is playing. This is the only part of OpalShell that uses the internet, and it exists only while
+/// The words of the song that is playing. They come from the internet, so this exists only while
 /// the user has turned it on. What it has found is kept in memory, and no title is written to the log.
 /// </summary>
 sealed class LyricsStatus : IDisposable

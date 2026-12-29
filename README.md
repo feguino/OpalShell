@@ -58,6 +58,7 @@ Off by default. Right-click the Dock and choose **Menu bar**, or turn it on in S
 - **Tray icons:** the icons other programs put beside the Windows clock. The ones Windows hides are behind the arrow. Windows' own settings decide which are which: right-click the arrow to choose
 - **Keyboard language:** shows the one you are typing in, such as EN. Click it to see each language with its layout, and to change it. It appears when you have added more than one to Windows, and can't change it for a program that runs as administrator
 - **System information:** how busy the processor is, and how full the memory and the system drive are. It can also show the network speed, which is off until you turn it on in Settings. Click for the details
+- **Weather:** the temperature at a place you choose in Settings. Click it for the next hours and days. Off until you choose a place, because it comes from the internet
 - **Bluetooth:** click to turn it on or off, to see your devices, and to pair one that is nearby
 - **Sound and brightness:** click for a slider. The sound panel also has the microphone, the devices to choose from, and the volume of every app. Turning the wheel over an icon works too. Each screen has its own brightness. A separate screen needs DDC/CI, which is sometimes turned off in the screen's own menu; one that doesn't have it isn't listed
 - **Network:** click to see your connections and copy their address, to turn Wi-Fi or the mobile hotspot on or off, and to connect to a network nearby. Windows shows those only if desktop apps may use your location
@@ -105,10 +106,11 @@ Restart OpalShell after changing `settings.json` by hand. If the file can't be r
 - **Another settings folder:** start with `--data <folder>`, useful for testing.
 - **Log:** `%LOCALAPPDATA%\OpalShell\opalshell.log`
 
-OpalShell makes two kinds of network connections:
+OpalShell makes three kinds of network connections:
 
 - **Updates:** once a day, it asks GitHub which version is the newest. It sends its own version, and nothing about you. You can turn this off in **Settings... > About**.
 - **Lyrics**, off by default: it sends the title, artist and length of the songs you play to [lrclib.net](https://lrclib.net), and nothing else about you.
+- **Weather**, off by default: it sends the coordinates of the place you chose, to about a kilometer, to [open-meteo.com](https://open-meteo.com) once an hour. When you look for a place in Settings, it sends the name you typed. It never asks Windows where you are.
 
 As with any website, these services see your IP address.
 

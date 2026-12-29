@@ -483,6 +483,7 @@ public sealed partial class SettingsWindow : Window
         BarOptions.IsEnabled = preferences.MenuBar;
         ShowScreens(BarScreenBox, BarScreenRow, preferences.BarScreen);
         ShowBarItems();
+        ShowWeather();
         ShowClock();
     }
 
@@ -579,7 +580,7 @@ public sealed partial class SettingsWindow : Window
     {
         string name = item switch
         {
-            BarItem.App => Words.Of("settings.bar.app"), BarItem.Island => Words.Of("settings.bar.island"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.System => Words.Of("settings.bar.system"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
+            BarItem.App => Words.Of("settings.bar.app"), BarItem.Island => Words.Of("settings.bar.island"), BarItem.Tray => Words.Of("settings.bar.tray"), BarItem.System => Words.Of("settings.bar.system"), BarItem.Weather => Words.Of("settings.bar.weather"), BarItem.Keyboard => Words.Of("settings.bar.keyboard"),
             BarItem.Bluetooth => Words.Of("settings.bar.bluetooth"), BarItem.Network => Words.Of("settings.bar.network"), BarItem.Sound => Words.Of("settings.bar.sound"), BarItem.Brightness => Words.Of("settings.bar.brightness"),
             BarItem.Battery => Words.Of("settings.bar.battery"), _ => Words.Of("settings.bar.clock"),
         };
@@ -587,6 +588,7 @@ public sealed partial class SettingsWindow : Window
         {
             BarItem.Battery when Battery.Read() == null => Words.Of("settings.bar.battery.none"),
             BarItem.Keyboard when Keyboards.Handles().Length < 2 => Words.Of("settings.bar.keyboard.none"),
+            BarItem.Weather when preferences.WeatherPlace == null => Words.Of("settings.bar.weather.none"),
             BarItem.Bluetooth when found is { Bluetooth: false } => Words.Of("settings.bar.bluetooth.none"),
             BarItem.Brightness when found is { Brightness: false } => Words.Of("settings.bar.brightness.none"),
             _ => name,
@@ -603,6 +605,62 @@ public sealed partial class SettingsWindow : Window
         }
         row.Children.Add(box);
         return row;
+    }
+
+    // ---------- weather ----------
+
+    int searches; // so that only the last one is shown
+
+    void ShowWeather()
+    {
+        if (PlaceList.Children.Count == 0) PlaceResult.Text = preferences.WeatherPlace is { } place ? Words.Of("settings.weather.now", place.FullName) : Words.Of("settings.weather.empty");
+        DegreesBox.ItemsSource = new[] { Words.Of("language.windows"), Words.Of("settings.weather.celsius"), Words.Of("settings.weather.fahrenheit") };
+        DegreesBox.SelectedIndex = preferences.Fahrenheit switch { null => 0, false => 1, true => 2 };
+    }
+
+    void DegreesChosen(object sender, SelectionChangedEventArgs e)
+    {
+        int chosen = DegreesBox.SelectedIndex;
+        if (chosen >= 0) Change(() => preferences.SetFahrenheit(chosen switch { 1 => false, 2 => true, _ => null }));
+    }
+
+    void PlaceTyped(object sender, TextChangedEventArgs e) => PlaceButton.IsEnabled = PlaceBox.Text.Trim().Length > 1; // the service finds nothing for one letter
+
+    void PlaceKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || !PlaceButton.IsEnabled) return;
+        e.Handled = true;
+        FindPlaceClicked(sender, e);
+    }
+
+    /// <summary>Asks the service for places with the name, only when the user wants it to.</summary>
+    async void FindPlaceClicked(object sender, RoutedEventArgs e)
+    {
+        int mine = ++searches;
+        PlaceList.Children.Clear();
+        PlaceResult.Text = Words.Of("settings.weather.finding");
+        IReadOnlyList<WeatherPlace>? all = null;
+        try
+        {
+            using var service = new OpenMeteo();
+            all = await service.Search(PlaceBox.Text, Words.Current.Id);
+        }
+        catch (Exception ex) when (OpenMeteo.IsExpected(ex)) { log($"settings window: weather: {OpenMeteo.Describe(ex)}"); }
+        if (mine != searches) return;
+        PlaceResult.Text = Words.Of(all == null ? "settings.weather.failed" : all.Count == 0 ? "settings.weather.nothing" : "settings.weather.choose");
+        foreach (WeatherPlace place in all ?? [])
+        {
+            var button = new Button { Content = new TextBlock { Text = place.FullName, TextWrapping = TextWrapping.Wrap }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 6) };
+            AutomationProperties.SetName(button, place.FullName);
+            button.Click += (_, _) =>
+            {
+                PlaceList.Children.Clear();
+                PlaceBox.Clear();
+                PlaceBox.Focus();
+                Change(() => preferences.SetWeatherPlace(place));
+            };
+            PlaceList.Children.Add(button);
+        }
     }
 
     void BarScreenChosen(object sender, SelectionChangedEventArgs e)
