@@ -174,6 +174,28 @@ sealed class DockGroup : IDisposable
         if (menuBar != null) Refresh(); // it needs to know the app in use
     }
 
+    // ---------- what is playing ----------
+
+    MediaStatus? media; // only while somebody uses it
+    readonly Dictionary<object, int> mediaUsers = []; // and how large they need the cover
+
+    /// <summary>What is playing, for the status island and the widgets together. Call it again if the size changes, and LeaveMedia in the end.</summary>
+    /// <param name="cover">Its size, in pixels. The largest one is made for everybody.</param>
+    public MediaStatus UseMedia(object user, int cover)
+    {
+        mediaUsers[user] = cover;
+        media ??= new MediaStatus();
+        media.Fit(mediaUsers.Values.Max());
+        return media;
+    }
+
+    public void LeaveMedia(object user)
+    {
+        if (!mediaUsers.Remove(user) || mediaUsers.Count > 0) return; // a cover that is too large does no harm
+        media?.Dispose();
+        media = null;
+    }
+
     // ---------- widgets on the desktop ----------
 
     /// <summary>Shows the widgets, removes them, or follows a change of the settings, the theme or the screens.</summary>

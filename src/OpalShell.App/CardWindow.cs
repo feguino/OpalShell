@@ -45,7 +45,7 @@ abstract class CardWindow : IReadable
     /// <summary>Its screen is connected.</summary>
     public bool Shown { get; private set; }
 
-    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { CardKind.Date => new DateCard(group, card), CardKind.Calendar => new CalendarCard(group, card), _ => new ClockCard(group, card) };
+    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { CardKind.Date => new DateCard(group, card), CardKind.Calendar => new CalendarCard(group, card), CardKind.Player => new PlayerCard(group, card), _ => new ClockCard(group, card) };
 
     protected CardWindow(CardGroup group, Card card)
     {
@@ -81,6 +81,8 @@ abstract class CardWindow : IReadable
     public abstract void Tick(DateTime now);
     /// <summary>It has something that changes every second.</summary>
     public virtual bool WantsSeconds => false;
+    /// <summary>It has come to its screen, after Draw, or left it. What it needs from others is asked for and given back here.</summary>
+    protected virtual void ShownChanged() { }
     /// <summary>What can be chosen only for this kind.</summary>
     public virtual IEnumerable<Choice> Choices => [];
 
@@ -118,6 +120,7 @@ abstract class CardWindow : IReadable
         }
         if (Shown) return;
         Shown = true;
+        ShownChanged();
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
 
@@ -135,6 +138,7 @@ abstract class CardWindow : IReadable
     {
         if (!Shown) return;
         Shown = false;
+        ShownChanged();
         ShowWindow(hwnd, SW_HIDE);
     }
 
@@ -233,6 +237,11 @@ abstract class CardWindow : IReadable
     {
         if (closed) return;
         closed = true;
+        if (Shown)
+        {
+            Shown = false;
+            Log.Guard(ShownChanged);
+        }
         open.Remove(hwnd);
         WTSUnRegisterSessionNotification(hwnd);
         target.Dispose();

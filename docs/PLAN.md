@@ -348,13 +348,13 @@ Built for minimizing with a window's own button, from the Dock and from the menu
 
 ### Desktop widgets
 
-Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock), the page in Settings, the [date](#the-date) and the [calendar](#the-calendar) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
+Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), and the [base, the clock](#the-base-and-the-clock), the page in Settings, the [date](#the-date), the [calendar](#the-calendar) and the [player](#the-player) are built. The rest isn't yet. The tasks are in the [roadmap](ROADMAP.md#phase-9-after-10). MacDock has over 40 kinds of widgets, stacks, a gallery and cards that expand. OpalShell takes the idea and none of the drawing code, and starts with six.
 
 **Order of work.** The risky part comes first:
 
 1. A prototype: one empty card that stays on the desktop. The rest waits until it passes the tries below. **Built.**
 2. The base and the page in Settings, with the clock as the first card. **Built.**
-3. Date, calendar and player, which show what OpalShell already knows.
+3. Date, calendar and player, which show what OpalShell already knows. **Built.**
 4. Agenda, then weather, which need data from outside.
 5. Measuring everything together.
 
@@ -461,6 +461,31 @@ Built and tried on 29 December 2026 on the same PC. It uses the same `CalendarMo
 | A small and a large one, idle for 40 seconds | 0% of a core, 38 MB of private memory |
 
 **Not tried:** a real mouse or touchpad, and a language from right to left.
+
+#### The player
+
+Built and tried on 29 December 2026 on the same PC.
+
+- **One source.** `DockGroup.UseMedia` gives the status island and the cards the same `MediaStatus`. It starts with the first one that asks, and ends when the last one leaves. The cover is made in the largest size that is needed.
+- **The line** shows how much has been played. A click on it goes to that place, if the player allows it. There is no line without a length, as with live radio. The times are only in the island's panel.
+- **The line moves** once a second, and only if that is a whole pixel. Behind a window it is brought up to date every 10 seconds, with the same timer as the second hand of the clock.
+- **Buttons** that the player doesn't offer are faint, and grey in the card's menu. The menu has them for the keyboard.
+- **Nothing playing** leaves a card with a note, "Nothing is playing" and faint buttons.
+
+| Tried, with a made-up player | Result |
+|---|---|
+| Three themes, three languages, long and Japanese titles, no cover, no artist, no length | Everything fits. A long title takes two lines, then ends with "…" |
+| Buttons, the line and the menu | Each asks the player for the right thing, and faint buttons ask for nothing |
+| Dragged by a button | The card moves, and the button isn't pressed |
+| Island turned off and on, widgets turned off and on | The other one goes on. The source closes when both are off |
+| A language from right to left | Cover, text and line are mirrored, and the buttons keep their order |
+| 160 other tracks with covers | 4 handles and 1 MB more |
+| Idle for 40 seconds with nothing playing | 0% of a core, 35 MB of private memory |
+| Playing and paused, on a busier PC | 0.63% each, beside 0.51% for a copy without widgets: about 0.1% more |
+
+With Windows' own source, only showing the title and position of a track was tried. It came without a cover.
+
+**Not tried:** the buttons and the line with a real player, a real mouse or touchpad, and other scales than 100%.
 
 **Each card**
 

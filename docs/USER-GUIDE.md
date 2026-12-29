@@ -240,11 +240,12 @@ With the Dock and the menu bar on, you may not need the taskbar. Turn on **Hide 
 
 ## Put widgets on the desktop
 
-Widgets are cards on your wallpaper, behind all windows. For now there are three kinds:
+Widgets are cards on your wallpaper, behind all windows. For now there are four kinds:
 
 - **Clock:** a round clock with hands, small or large
 - **Date:** the weekday and the date, with the time in large digits, small or medium. They are written as in your region, which you choose in Windows' settings
 - **Calendar:** the month, with today marked, small or large. Click an arrow or turn the mouse wheel over it for another month. **Today** in its right-click menu goes back, and so does the next day. From the keyboard, press Page Up or Page Down. Weeks start on the day chosen in **Settings... > Menu bar**
+- **Player:** the cover, title and position of what is playing in a music app or a browser, with buttons for the previous track, pause and the next one. Click the line to go to another place in the track. A button is faint if the player doesn't offer it. The buttons are also in its right-click menu, for the keyboard
 
 1. Open **Settings... > Desktop widgets**.
 2. Click **Add** next to the one you want. It appears at the top right of the screen where Settings is, or below the widgets that are already there.
@@ -252,7 +253,7 @@ Widgets are cards on your wallpaper, behind all windows. For now there are three
 
 You can also right-click between two icons on the Dock and choose one under **Desktop widgets**.
 
-Right-click a widget for its **Size**, the **Second hand** of a clock, or to remove it. **Move with the arrow keys** moves it without a mouse: Enter puts it down, and Esc puts it back.
+Right-click a widget for its **Size**, if it has more than one, the **Second hand** of a clock, or to remove it. **Move with the arrow keys** moves it without a mouse: Enter puts it down, and Esc puts it back.
 
 To see your widgets, press Windows key+D, or Ctrl+Alt+W to bring them in front of your windows. The page in Settings lists all your widgets, also those of a screen that isn't connected. **Show the widgets** there, or **Desktop widgets > Show them** in the Dock's menu, hides them all, and brings them back at the same places. If you unplug a screen, its widgets wait for it.
 

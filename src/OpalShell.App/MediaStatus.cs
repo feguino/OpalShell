@@ -5,15 +5,18 @@ using Windows.System;
 
 namespace OpalShell.App;
 
-/// <summary>Follows what is playing, on a thread of its own, as players can be slow to answer.</summary>
+/// <summary>
+/// Follows what is playing, on a thread of its own, as players can be slow to answer. The status island and the widgets share one:
+/// see DockGroup.UseMedia.
+/// </summary>
 sealed class MediaStatus : IDisposable
 {
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly ShellWorker worker = new(Log.Error);
     readonly DispatcherQueueTimer gone, rest;
-    readonly Action changed;
-    readonly int size;
-    Media? media; // these three belong to the worker
+    int size; // in use now, by the UI thread
+    int wantedSize; // these four belong to the worker
+    Media? media;
     byte[]? file;
     IconImage? cover;
     volatile bool pending, disposed;
@@ -26,25 +29,26 @@ sealed class MediaStatus : IDisposable
     /// <summary>It has been paused for a while, so the wave at rest is enough.</summary>
     public bool Compact { get; private set; }
 
-    /// <param name="size">Of the cover, in pixels.</param>
-    /// <param name="inUse">Whether the user is just looking at it, so that it has to stay as it is.</param>
-    /// <param name="changed">Called when there is something new to show.</param>
-    public MediaStatus(int size, Func<bool> inUse, Action changed)
+    /// <summary>There is something new to show.</summary>
+    public event Action? Changed;
+    /// <summary>Whether the user is just looking at the status island, so that it has to stay as it is.</summary>
+    public Func<bool>? InUse { get; set; }
+
+    public MediaStatus()
     {
-        (this.size, this.changed) = (size, changed);
         gone = queue.CreateTimer();
         gone.Interval = TimeSpan.FromSeconds(2); // some players say for a moment, between two tracks, that they have none
         gone.IsRepeating = false;
-        gone.Tick += (_, _) => { if (!disposed && State != null) { (State, Cover, Compact) = (null, null, false); Log.Guard(changed); } };
+        gone.Tick += (_, _) => { if (!disposed && State != null) { (State, Cover, Compact) = (null, null, false); Tell(); } };
         rest = queue.CreateTimer();
         rest.Interval = TimeSpan.FromSeconds(3); // a short pause changes nothing
         rest.IsRepeating = false;
         rest.Tick += (_, _) => Log.Guard(() =>
         {
             if (disposed || State is not { Playing: false }) return;
-            if (inUse()) { rest.Start(); return; }
+            if (InUse?.Invoke() == true) { rest.Start(); return; }
             Compact = true;
-            changed();
+            Tell();
         });
         worker.Run(() =>
         {
@@ -59,7 +63,20 @@ sealed class MediaStatus : IDisposable
         });
     }
 
-    public bool Fits(int size) => this.size == size;
+    /// <summary>One that fails must not keep the news from the others.</summary>
+    void Tell() { foreach (Action one in Changed?.GetInvocationList() ?? []) Log.Guard(one); }
+
+    /// <param name="size">Of the cover, in pixels.</param>
+    public void Fit(int size)
+    {
+        if (this.size == size) return;
+        this.size = size;
+        worker.Run(() =>
+        {
+            (wantedSize, file, cover) = (size, null, null); // made again from the file
+            if (media != null) Read();
+        });
+    }
 
     void Read()
     {
@@ -69,7 +86,7 @@ sealed class MediaStatus : IDisposable
         if (now != null && !(media!.Cover ?? []).AsSpan().SequenceEqual(file ?? []))
         {
             file = media.Cover;
-            cover = file != null && ImageFile.Cover(file, size) is [var one] ? one : null;
+            cover = file != null && ImageFile.Cover(file, wantedSize) is [var one] ? one : null;
         }
         IconImage? its = cover;
         queue.TryEnqueue(() => Log.Guard(() =>
@@ -85,27 +102,27 @@ sealed class MediaStatus : IDisposable
             }
             if (!now.Playing && !Compact && !rest.IsRunning) rest.Start(); // some players tell the same again and again
             (State, Cover) = (now, its);
-            changed();
+            Tell();
         }));
     }
 
-    void Tell(Action<Media> what) => worker.Run(() =>
+    void Ask(Action<Media> what) => worker.Run(() =>
     {
         if (media == null) return;
         try { what(media); }
         catch (Exception ex) when (ex is COMException or TimeoutException) { Log.Write($"media player: {ex.Message}"); }
     });
 
-    public void Toggle() => Tell(m => m.Toggle());
-    public void Previous() => Tell(m => m.Previous());
-    public void Next() => Tell(m => m.Next());
-    public void Shuffle(bool on) => Tell(m => m.Shuffle(on));
-    public void Repeat(MediaRepeat mode) => Tell(m => m.Repeat(mode));
+    public void Toggle() => Ask(m => m.Toggle());
+    public void Previous() => Ask(m => m.Previous());
+    public void Next() => Ask(m => m.Next());
+    public void Shuffle(bool on) => Ask(m => m.Shuffle(on));
+    public void Repeat(MediaRepeat mode) => Ask(m => m.Repeat(mode));
 
     /// <summary>Only the latest of several places is used.</summary>
     public void Seek(TimeSpan place)
     {
-        if (Interlocked.Exchange(ref wantedPlace, place.Ticks) < 0) Tell(m => m.Seek(new(Interlocked.Exchange(ref wantedPlace, -1))));
+        if (Interlocked.Exchange(ref wantedPlace, place.Ticks) < 0) Ask(m => m.Seek(new(Interlocked.Exchange(ref wantedPlace, -1))));
     }
 
     public void Dispose()

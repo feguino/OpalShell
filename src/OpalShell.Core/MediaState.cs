@@ -34,8 +34,11 @@ public sealed record MediaState(string Title, string Artist, bool Playing, TimeS
         return at < TimeSpan.Zero ? TimeSpan.Zero : at > Length ? Length : at;
     }
 
+    /// <summary>How much of it has been played, from 0 to 1.</summary>
+    public double ShareAt(DateTimeOffset now) => Length <= TimeSpan.Zero ? 0 : PositionAt(now) / Length;
+
     /// <summary>In hundredths of the length, for a slider.</summary>
-    public int PartAt(DateTimeOffset now) => Length <= TimeSpan.Zero ? 0 : (int)Math.Round(100 * (PositionAt(now) / Length));
+    public int PartAt(DateTimeOffset now) => (int)Math.Round(100 * ShareAt(now));
 
     /// <summary>The place that a slider's value stands for.</summary>
     public TimeSpan PlaceOf(int part) => Length * (Math.Clamp(part, 0, 100) / 100.0);

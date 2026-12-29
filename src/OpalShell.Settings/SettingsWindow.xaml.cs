@@ -871,7 +871,7 @@ public sealed partial class SettingsWindow : Window
         var row = new DockPanel { Style = (Style)FindResource("Row") };
         DockPanel.SetDock(add, Dock.Right);
         row.Children.Add(add);
-        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), CardKind.Calendar => Words.Of("settings.widgets.calendar.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
+        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), CardKind.Calendar => Words.Of("settings.widgets.calendar.note"), CardKind.Player => Words.Of("settings.widgets.player.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
         return row;
     }
 
@@ -879,6 +879,7 @@ public sealed partial class SettingsWindow : Window
     StackPanel CardRow(CardKind kind, int at)
     {
         var size = new ComboBox { ItemsSource = Card.SizesOf(kind).Select(Card.NameOf).ToList(), MinWidth = 110, Margin = new(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        if (size.Items.Count < 2) size.Visibility = Visibility.Collapsed; // nothing to choose
         AutomationProperties.SetName(size, Words.Of("widget.size"));
         size.SelectionChanged += (_, _) => { if (size.SelectedIndex >= 0) ResizeWidget(at, Card.SizesOf(kind)[size.SelectedIndex]); };
         var remove = new Button { Content = Words.Of("widget.remove"), Margin = new(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

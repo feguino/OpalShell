@@ -212,13 +212,17 @@ sealed class MenuBar : IDisposable
         }
         double most = bars.Max(b => b.Scale);
         int cover = (int)Math.Round(72 * most);
-        if (media != null && !(IsOn(BarItem.Island) && media.Fits(cover)))
+        if (!IsOn(BarItem.Island)) LeaveMedia();
+        else
         {
-            if (panel is MediaPanel) ClosePanel();
-            media.Dispose();
-            media = null;
+            MediaStatus shared = docks.UseMedia(this, cover);
+            if (media == null)
+            {
+                media = shared;
+                media.InUse = () => panel is MediaPanel || bars.Any(b => b.IsOn(IslandKey));
+                media.Changed += MediaChanged;
+            }
         }
-        if (IsOn(BarItem.Island)) media ??= new MediaStatus(cover, () => panel is MediaPanel || bars.Any(b => b.IsOn(IslandKey)), MediaChanged);
         bool wantsLyrics = IsOn(BarItem.Island) && preferences.BarLyrics;
         if (wantsLyrics != (lyrics != null))
         {
@@ -481,6 +485,16 @@ sealed class MenuBar : IDisposable
     {
         (panel as MediaPanel)?.Update(lyrics?.Lines);
         DrawSoon();
+    }
+
+    void LeaveMedia()
+    {
+        if (media == null) return;
+        if (panel is MediaPanel) ClosePanel();
+        media.Changed -= MediaChanged;
+        media.InUse = null;
+        media = null;
+        docks.LeaveMedia(this);
     }
 
     void MediaChanged()
@@ -1033,7 +1047,7 @@ sealed class MenuBar : IDisposable
         weather?.Dispose();
         brightness?.Dispose();
         bluetooth?.Dispose();
-        media?.Dispose();
+        LeaveMedia();
         lyrics?.Dispose();
         timer?.Dispose();
         notices?.Dispose();

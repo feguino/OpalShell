@@ -24,10 +24,12 @@ sealed class CardGroup : IDisposable
     CardWindow? moving; // with the arrow keys
     nint cameFrom;
     bool placing, inMenu, locked, disposed;
-    bool? seen; // some card with a second hand can be seen. Null if there is none
+    bool? seen; // some card that changes every second can be seen. Null if there is none
 
     public AppFont Font => preferences.Font;
     public DayOfWeek? FirstDay => preferences.FirstDay;
+    public MediaStatus UseMedia(CardWindow card, int cover) => docks.UseMedia(card, cover);
+    public void LeaveMedia(CardWindow card) => docks.LeaveMedia(card);
 
     /// <summary>The one the keyboard is on.</summary>
     public CardWindow? Focused { get; private set; }
@@ -181,7 +183,8 @@ sealed class CardGroup : IDisposable
         nint menu = CreatePopupMenu(), sizes = CreatePopupMenu(), kinds = CreatePopupMenu(); // the other two are destroyed with the first
         var all = new List<Action>();
         foreach (CardSize size in Card.SizesOf(card.Card.Kind)) Put(sizes, new(Card.NameOf(size), "", () => Resize(card, size), card.Card.Size == size));
-        AppendMenuW(menu, 0x10, sizes, Words.Of("widget.size")); // submenu
+        if (Card.SizesOf(card.Card.Kind).Count > 1) AppendMenuW(menu, 0x10, sizes, Words.Of("widget.size")); // submenu
+        else DestroyMenu(sizes);
         foreach (Choice choice in card.Choices) Put(menu, choice);
         Put(menu, new(Words.Of("widget.move"), "", () => StartMoving(card)));
         Put(menu, Line);
@@ -207,7 +210,7 @@ sealed class CardGroup : IDisposable
         {
             if (choice.Text == "") { AppendMenuW(into, 0x800, 0, ""); return; } // separator
             all.Add(choice.Do!);
-            AppendMenuW(into, choice.Ticked ? 8u : 0, all.Count, choice.Text.Replace("&", "&&"));
+            AppendMenuW(into, (choice.Ticked ? 8u : 0) | (choice.Off ? 1u : 0), all.Count, choice.Text.Replace("&", "&&"));
         }
     }
 
@@ -315,13 +318,16 @@ sealed class CardGroup : IDisposable
         TimeZoneInfo.ClearCachedData();
     }
 
+    /// <summary>A card has begun or stopped changing every second.</summary>
+    public void PaceChanged() { if (!look.IsRunning) look.Start(); }
+
     public void SetLocked(bool on)
     {
         locked = on;
         TimeChanged();
     }
 
-    /// <summary>Finds out whether anybody can see a second hand, and shows the time.</summary>
+    /// <summary>Finds out whether anybody can see something that changes every second, and shows the time.</summary>
     void Look()
     {
         List<CardWindow> quick = cards.Where(c => c.Shown && c.WantsSeconds).ToList();

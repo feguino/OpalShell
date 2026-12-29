@@ -185,6 +185,14 @@ public class CardTests
     }
 
     [Fact]
+    public void A_player_has_one_size()
+    {
+        Assert.Equal(CardSize.Medium, Card.From([new("player", "small", "a", "topRight", 24, 24)])[0].Size);
+        Card added = Space.Added(CardKind.Player, "a", [])!;
+        Assert.Equal((CardSize.Medium, new Box(1564, 54, 332, 160)), (added.Size, Space.PlaceOf(added)));
+    }
+
+    [Fact]
     public void A_date_is_small_or_medium()
     {
         var cards = Card.From([new("date", "medium", "a", "topRight", 24, 24), new("date", "large", "a", "topRight", 24, 24)]);
