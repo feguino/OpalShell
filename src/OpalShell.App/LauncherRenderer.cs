@@ -86,7 +86,7 @@ sealed class LauncherRenderer : IDisposable
         foreach (var (button, glyph) in new[] { (LauncherButton.Settings, "\uE713"), (LauncherButton.Folder, "\uE8B7"), (LauncherButton.Power, "\uE7E8") })
         {
             Box at = layout.Button(button);
-            SpriteVisual symbol = Text(glyph, 18, at.Width, face: "Segoe Fluent Icons");
+            SpriteVisual symbol = Text(glyph, 18, at.Width, face: Visuals.Symbols);
             symbol.Offset = new(at.X + MathF.Round((at.Width - symbol.Size.X) / 2), at.Y + MathF.Round((at.Height - symbol.Size.Y) / 2), 0);
             root.Children.InsertAtTop(symbol);
         }
@@ -123,7 +123,7 @@ sealed class LauncherRenderer : IDisposable
         Visuals.Clear(toggle);
         Box box = layout.Button(LauncherButton.All);
         float scale = (float)layout.Scale;
-        SpriteVisual symbol = Text(back ? layout.Mirrored ? "\uE72A" : "\uE72B" : "\uE71D", 14, box.Width, face: "Segoe Fluent Icons"), name = Text(Words.Of(back ? "launcher.pinned" : "launcher.all"), 14, box.Width - (int)(40 * scale));
+        SpriteVisual symbol = Text(back ? layout.Mirrored ? "\uE72A" : "\uE72B" : "\uE71D", 14, box.Width, face: Visuals.Symbols), name = Text(Words.Of(back ? "launcher.pinned" : "launcher.all"), 14, box.Width - (int)(40 * scale));
         float gap = MathF.Round(9 * scale), left = MathF.Round((box.Width - symbol.Size.X - gap - name.Size.X) / 2);
         symbol.Offset = new(Turn(left, symbol, box.Width), MathF.Round((box.Height - symbol.Size.Y) / 2), 0);
         name.Offset = new(Turn(left + symbol.Size.X + gap, name, box.Width), MathF.Round((box.Height - name.Size.Y) / 2), 0);
@@ -145,7 +145,7 @@ sealed class LauncherRenderer : IDisposable
         plate.Offset = new(pad, MathF.Round((box.Height - size) / 2), 0);
         plate.Clip = compositor.Rounded(plate.Size, size / 2);
         account.Children.InsertAtTop(plate);
-        SpriteVisual figure = Text("\uE77B", 16, (int)size, face: "Segoe Fluent Icons");
+        SpriteVisual figure = Text("\uE77B", 16, (int)size, face: Visuals.Symbols);
         figure.Offset = new(MathF.Round((size - figure.Size.X) / 2), MathF.Round((size - figure.Size.Y) / 2), 0);
         plate.Children.InsertAtTop(figure);
         plate.Children.InsertAtTop(avatar = compositor.CreateSpriteVisual());
@@ -241,14 +241,14 @@ sealed class LauncherRenderer : IDisposable
         foreach (Visual old in field.Children.ToList()) Visuals.Free((SpriteVisual)old);
         field.Children.RemoveAll();
         float scale = (float)layout.Scale, left = MathF.Round(38 * scale);
-        Put(Text(symbol, 15, layout.Search.Height, face: "Segoe Fluent Icons"), MathF.Round(12 * scale));
+        Put(Text(symbol, 15, layout.Search.Height, face: Visuals.Symbols), MathF.Round(12 * scale));
         int room = layout.Search.Width - (int)(98 * scale), longest = Math.Max(8, (int)(room / (9 * scale)));
         SpriteVisual line = Text(text == "" ? hint : typing && text.Length > longest ? "\u2026" + text[^longest..] : text, 14, room);
         line.Opacity = text == "" ? 0.75f : 1;
         Put(line, left);
         if (!typing)
         {
-            SpriteVisual pencil = Text("\uE70F", 13, layout.Search.Height, face: "Segoe Fluent Icons");
+            SpriteVisual pencil = Text("\uE70F", 13, layout.Search.Height, face: Visuals.Symbols);
             pencil.Opacity = 0.75f;
             Put(pencil, layout.Search.Width - pencil.Size.X - MathF.Round(12 * scale));
             return;

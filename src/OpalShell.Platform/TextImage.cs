@@ -12,6 +12,7 @@ public static class TextImage
     /// <param name="strong">Heavier, for what matters most. Only for the normal font.</param>
     public static unsafe IconImage Draw(string text, int pixelHeight, int maxWidth, byte r, byte g, byte b, string? face = null, int lines = 1, bool centred = true, bool strong = false)
     {
+        if (face == Symbols.Font && Symbols.Find(text) is { } parts) return Draw(parts, pixelHeight, r, g, b);
         int fine = face == null ? Fineness(text) : 1;
         (pixelHeight, maxWidth) = (pixelHeight * fine, maxWidth * fine);
         nint dc = CreateCompatibleDC(0);
@@ -63,6 +64,17 @@ public static class TextImage
             DeleteObject(font);
             DeleteDC(dc);
         }
+    }
+
+    /// <summary>One of OpalShell's own symbols. It is a little larger than a letter of that height, as it has a margin around it.</summary>
+    static IconImage Draw(IReadOnlyList<SymbolPart> parts, int pixelHeight, byte r, byte g, byte b)
+    {
+        int size = SymbolArt.SizeFor(pixelHeight * 1.125);
+        byte[] cover = SymbolArt.Draw(parts, size);
+        var pixels = new byte[cover.Length * 4];
+        for (int i = 0; i < cover.Length; i++)
+            (pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2], pixels[i * 4 + 3]) = ((byte)(b * cover[i] / 255), (byte)(g * cover[i] / 255), (byte)(r * cover[i] / 255), cover[i]);
+        return new IconImage(size, size, pixels);
     }
 
     /// <summary>How wide a line of text will be.</summary>

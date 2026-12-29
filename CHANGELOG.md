@@ -100,6 +100,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 
 - One mark for what is in use, the same everywhere: a short line of light, in the colors of the theme. It is below the open item of the menu bar and the active app on the Dock, and on what is selected in the launcher and in Settings. Themes can set its colors with `glint`.
 - The menu bar is easier to read. Tray icons, system information, controls and the clock stand apart, the time and the name of the active app are heavier, and an open item looks different from one under the pointer.
+- New symbols, drawn for OpalShell, in the menu bar, its panels and menus, and the launcher: soft lines that stay sharp at every size. The battery shows its charge in steps of 10%, also while charging, and the waves of the volume and Wi-Fi symbols light up one by one.
 - The Opal theme is calmer, with its colors in the mark instead of across every surface. The menu bar of Onyx is a little less transparent, so that the date stays readable over a white wallpaper.
 - Icons on the Dock are 40 pixels in every theme, a little smaller than before. A size of your own stays as it is.
 

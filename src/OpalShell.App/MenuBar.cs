@@ -671,9 +671,8 @@ sealed class MenuBar : IDisposable
 
     static string BatterySymbol(int level, bool pluggedIn)
     {
-        int tenth = (int)Math.Round(level / 10.0);
-        char symbol = (tenth, pluggedIn) switch { (10, false) => '\uE83F', (10, true) => '\uEA93', (9, true) => '\uE83E', (_, true) => (char)('\uE85A' + tenth), _ => (char)('\uE850' + tenth) };
-        return symbol.ToString();
+        int tenth = Math.Clamp((int)Math.Round(level / 10.0), 0, 10);
+        return Symbols.Battery(tenth, pluggedIn).ToString();
     }
 
     static string SystemDrive => SystemInfo.Drive.TrimEnd('\\');

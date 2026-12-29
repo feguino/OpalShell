@@ -166,7 +166,7 @@ public static unsafe class Menus
         ExcludeClipRect(draw.Dc, draw.Area.Left, draw.Area.Top, draw.Area.Right, draw.Area.Bottom); // or Windows would add its own arrow
     }
 
-    const string Symbols = "Segoe Fluent Icons";
+    const string Symbols = Core.Symbols.Font;
 
     /// <summary>A small opaque picture.</summary>
     sealed class Pixels

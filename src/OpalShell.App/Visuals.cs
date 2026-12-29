@@ -65,7 +65,7 @@ static class Visuals
         return plate;
     }
 
-    public const string Symbols = "Segoe Fluent Icons";
+    public const string Symbols = Core.Symbols.Font;
 
     /// <param name="pixels">The height of the letters.</param>
     /// <param name="room">Longer text is cut with "…".</param>
