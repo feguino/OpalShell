@@ -766,6 +766,7 @@ sealed class DockWindow : IDisposable, IReadable
     /// <param name="x">Where the click was, for the menu of the Dock itself.</param>
     void ShowMenu(string? target, bool keys = false, int x = 0)
     {
+        if (Menus.IsOpen) return;
         if (target != null) ShowItemMenu(target, keys); else ShowDockMenu(x);
     }
 

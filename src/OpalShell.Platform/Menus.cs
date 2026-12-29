@@ -33,11 +33,22 @@ public static unsafe class Menus
     /// <param name="glyph">A letter of Windows' own icon font.</param>
     public static void Glyph(nint menu, int id, string glyph) => glyphs[(menu, id)] = glyph;
 
-    /// <summary>Opens a menu and waits until it is closed.</summary>
+    /// <summary>Whether a menu is open. Its windows still get clicks and keys meanwhile, which can ask for another one.</summary>
+    public static bool IsOpen { get; private set; }
+
+    /// <summary>Opens a menu and waits until it is closed. Does nothing while another one is open: Windows shows one at a time.</summary>
     /// <param name="flags">0x20: above the point; 8: to the left of it, or to the right in languages written from right to left.</param>
     /// <param name="h">A window of this thread.</param>
     /// <returns>The choice, or 0.</returns>
     public static int Show(nint menu, uint flags, int x, int y, nint h)
+    {
+        if (IsOpen) return 0; // or Owner would be kept as the window's own procedure, and call itself without end
+        IsOpen = true;
+        try { return Open(menu, flags, x, y, h); }
+        finally { IsOpen = false; }
+    }
+
+    static int Open(nint menu, uint flags, int x, int y, nint h)
     {
         (theme, scale) = (Look(), GetDpiForWindow(h) / 96.0);
         items.Clear();

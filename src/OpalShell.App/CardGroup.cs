@@ -200,7 +200,7 @@ sealed class CardGroup : IDisposable
 
     public void ShowMenu(CardWindow card, bool keys)
     {
-        if (inMenu || moving != null) return;
+        if (Menus.IsOpen || moving != null) return;
         nint menu = CreatePopupMenu(), sizes = CreatePopupMenu(), kinds = CreatePopupMenu(); // the other two are destroyed with the first
         var all = new List<Action>();
         foreach (CardSize size in Card.SizesOf(card.Card.Kind)) Put(sizes, new(Card.NameOf(size), "", () => Resize(card, size), card.Card.Size == size));

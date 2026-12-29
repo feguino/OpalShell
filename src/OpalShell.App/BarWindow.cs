@@ -251,6 +251,7 @@ sealed class BarWindow : IReadable
     /// <returns>The choice, or 0.</returns>
     public int Menu(nint menu, string? key)
     {
+        if (Menus.IsOpen) { DestroyMenu(menu); return 0; }
         GetCursorPos(out POINT at);
         if (key != null && OnScreen(key) is var b) at = new POINT { X = Words.RightToLeft ? b.Right : b.X, Y = b.Bottom };
         nint before = Before;

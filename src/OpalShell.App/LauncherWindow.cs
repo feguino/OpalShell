@@ -234,6 +234,7 @@ sealed class LauncherWindow : IReadable
 
     void ShowPower()
     {
+        if (Menus.IsOpen) return;
         FocusOn(LauncherButton.Power);
         nint menu = CreatePopupMenu();
         foreach (PowerAction action in Power.Available())
@@ -473,7 +474,7 @@ sealed class LauncherWindow : IReadable
     /// <param name="keys">Opened from the keyboard, so it goes below the item instead of at the pointer.</param>
     void ShowMenu(int index, bool keys)
     {
-        if (index < 0 || index >= items.Count || pressed != null || moving) return;
+        if (index < 0 || index >= items.Count || pressed != null || moving || Menus.IsOpen) return;
         EndNaming(true);
         const int open = 1, pin = 2, rename = 3, ungroup = 4, newFolder = 5, takeOut = 6, keep = 7, administrator = 8, location = 9, firstFolder = 100;
         LauncherItem item = items[index]; // the list can change while the menu is open

@@ -108,6 +108,7 @@ Work toward the first release, 0.1.0. Nothing has been published yet.
 
 ### Fixed
 
+- OpalShell crashed when a second menu was asked for while one was open, for example by a right-click at the same moment. The first menu now stays open.
 - A long app name in the menu bar was cut in the middle of a letter. It now ends with "…".
 - With some accent colors, the wave of the music and the keyboard's mark could hardly be seen on the menu bar.
 - Apps' own icons had rough, bright edges, and some were small or off center. They are now smooth, centered and the same size.
