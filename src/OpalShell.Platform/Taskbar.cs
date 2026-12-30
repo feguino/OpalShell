@@ -98,5 +98,4 @@ public static class Taskbar
         while ((other = FindWindowExW(0, other, "Shell_SecondaryTrayWnd", null)) != 0) yield return other;
     }
 
-    [DllImport("user32", CharSet = CharSet.Unicode)] static extern nint FindWindowExW(nint parent, nint after, string cls, string? title);
 }

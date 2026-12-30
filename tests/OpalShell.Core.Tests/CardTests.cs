@@ -78,6 +78,15 @@ public class CardTests
         Assert.Equal(cards.Select(Space.PlaceOf), Space.Arrange(cards)); // and back again
     }
 
+    [Theory]
+    [InlineData(100, 100, 160, 160, true)] // exactly as large
+    [InlineData(0, 0, 1920, 1080, true)]
+    [InlineData(101, 100, 160, 160, false)]
+    [InlineData(100, 100, 160, 159, false)]
+    [InlineData(150, 150, 20, 20, false)] // within it
+    public void A_window_covers_a_card_only_if_nothing_sticks_out(int x, int y, int width, int height, bool covers) =>
+        Assert.Equal(covers, new Box(x, y, width, height).Covers(new(100, 100, 160, 160)));
+
     [Fact]
     public void New_cards_fill_the_screen_from_the_top_right()
     {

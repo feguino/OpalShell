@@ -81,6 +81,7 @@ public static class Native
     [DllImport("user32")] public static extern bool GetWindowRect(nint h, out RECT r);
     [DllImport("user32")] public static extern bool InvalidateRect(nint h, nint area, bool erase);
     [DllImport("user32")] public static extern nint GetWindow(nint h, uint cmd);
+    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint FindWindowExW(nint parent, nint after, string cls, string? title);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(nint h, char[] name, int max);
     [DllImport("user32")] public static extern uint GetWindowThreadProcessId(nint h, out uint pid);
     [DllImport("user32")] public static extern bool EnumWindows(EnumWindowsProc proc, nint l);

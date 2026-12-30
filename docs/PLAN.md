@@ -406,7 +406,7 @@ Built and tried on 29 December 2026 on the same PC. **Desktop widgets** in the D
 
 - **Places.** A card that is moved jumps to a line from 10 pixels away. Dropped on another card, it goes to the nearest free place. There can be 40 on all screens together.
 - **Settings and profiles.** The cards are in the settings file, and profiles leave them out.
-- **Can it be seen?** Only a second hand needs to know. While a window covers the clock, it stops, and OpalShell looks again when the order of windows changes, and every 10 seconds. While the PC is locked, clocks are drawn once a minute. A clock without a second hand is drawn once a minute anyway.
+- **Can it be seen?** Only a second hand needs to know. While a window covers the clock, it stops, and OpalShell looks again when the order of windows changes, once a second at most, and every 10 seconds. While the PC is locked, clocks are drawn once a minute. A clock without a second hand is drawn once a minute anyway.
 
 | Tried | Result |
 |---|---|
@@ -568,7 +568,34 @@ Measured on 29 December 2026 on the same PC. **At rest, all six stay under 0.5% 
 - **How:** a Release build with the large sizes, or medium where there is no large one, outside the visible screen. Counted in processor cycles, in twelve slices of five seconds after a minute of warming up, and only while nobody used the PC. The music and the weather service were made up.
 - **One copy with widgets at a time.** Several at once gave up to 3% and more, probably because each puts its widgets back in the same place above the desktop.
 
-**Not measured:** the menu bar with all six, a second hand and music at once, a PC in use, and the work Windows does to put the widgets on the screen.
+**Everything at once.** Measured on 30 December 2026 in the same way, but three times, with the two copies without widgets running beside it. **It stays under 0.5%, but one run came to 0.45%.**
+
+| At rest for one minute | Three runs, of one core | Average | Private memory |
+|---|---|---|---|
+| The menu bar | 0.24%, 0.28%, 0.27% | 0.26% | 41 MB |
+| The menu bar and music | 0.29%, 0.29%, 0.37% | 0.32% | 41 MB |
+| The menu bar, all six, a second hand and music | 0.45%, 0.38%, 0.32% | 0.38% | 64 MB |
+
+- The six widgets with a second hand add about 0.07%, and 23 MB.
+- The busiest moments mostly came at the same time in all three copies, so they were mainly answers to something else on the PC.
+- With windows changing places once a second, it was 0.92% on average, against 0.49% for the menu bar and music.
+- The menu bar had its usual items, without network speed, weather and lyrics.
+
+**When windows change places, made cheaper** on 30 December 2026. These are the parts that belong to the widgets, counted inside the program with all six, a second hand and music, while windows changed places about once a second. The whole program varies too much from minute to minute to show the difference.
+
+| Part | Before | After |
+|---|---|---|
+| Are the widgets still just above the desktop? | 0.23% | 0.09% |
+| Is the clock covered? | 0.07% | 0.05% |
+| Together | 0.31% | 0.13% |
+
+- Windows sends four or five notices for one change. Those that arrive together now get one answer. It isn't delayed, or the widgets would be gone for a moment with Show desktop.
+- The desktop is found by its name, instead of by going through all windows.
+- Whether a clock is covered is looked at once a second at most, and only windows large enough are examined. The cards are told the time again only if the answer is another one.
+- **Tried:** the old and new checks gave the same answers for 683 places and 3,000 orders of made-up windows. Cards that were pushed forward went back in 3 to 18 ms, as before (2 to 21 ms). A covered clock stopped, and went on 0.1 seconds after it was free.
+- **Not tried:** Windows key+D with this version.
+
+**Not measured:** network speed, weather and lyrics in the menu bar on top of all this, a PC in use, and the work Windows does to put the widgets on the screen.
 
 **Each card**
 

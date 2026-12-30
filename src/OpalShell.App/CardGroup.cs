@@ -12,18 +12,20 @@ namespace OpalShell.App;
 /// </summary>
 sealed class CardGroup : IDisposable
 {
-    static readonly TimeSpan CoveredPace = TimeSpan.FromSeconds(10);
+    static readonly TimeSpan CoveredPace = TimeSpan.FromSeconds(10), LookSoon = TimeSpan.FromMilliseconds(150), LookPace = TimeSpan.FromSeconds(1);
     const int KeyStep = 12; // for the arrow keys, in device-independent pixels
 
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly DockGroup docks;
     readonly Preferences preferences;
-    readonly DesktopLayer layer = new();
+    readonly DesktopLayer layer;
     readonly PanelTimer clock, look; // look: other windows change many times in a row
     readonly List<CardWindow> cards = []; // in the order of the settings
     CardWindow? moving; // with the arrow keys
     nint cameFrom;
     bool placing, inMenu, locked, disposed;
+    long looked; // when, in milliseconds
+    bool paceChanged;
     bool? seen; // some card that changes every second can be seen. Null if there is none
 
     public AppFont Font => preferences.Font;
@@ -64,9 +66,21 @@ sealed class CardGroup : IDisposable
     public CardGroup(DockGroup docks, Preferences preferences)
     {
         (this.docks, this.preferences) = (docks, preferences);
+        layer = new DesktopLayer(check => queue.TryEnqueue(() => Log.Guard(check)));
         clock = new PanelTimer(CoveredPace, repeats: false, () => { if (seen == false || seen == true && DateTime.Now.Second == 0) Look(); else Tick(); }); // not every change of other windows is an event
-        look = new PanelTimer(TimeSpan.FromMilliseconds(150), repeats: false, Look);
-        layer.Changed += () => { if (seen != null && !look.IsRunning) look.Start(); };
+        look = new PanelTimer(LookSoon, repeats: false, () =>
+        {
+            bool? before = seen;
+            See();
+            if (paceChanged || seen != before) Tick(); // otherwise the clock goes on as it was
+        });
+        layer.Changed += () =>
+        {
+            if (seen == null || look.IsRunning) return;
+            TimeSpan rest = LookPace - TimeSpan.FromMilliseconds(Environment.TickCount64 - looked);
+            look.Interval = rest > LookSoon ? rest : LookSoon;
+            look.Start();
+        };
     }
 
     // ---------- which there are, and where ----------
@@ -341,7 +355,14 @@ sealed class CardGroup : IDisposable
     }
 
     /// <summary>A card has begun or stopped changing every second.</summary>
-    public void PaceChanged() { if (!look.IsRunning) look.Start(); }
+    public void PaceChanged()
+    {
+        if (disposed) return;
+        paceChanged = true;
+        look.Stop(); // it may be waiting for longer
+        look.Interval = LookSoon;
+        look.Start();
+    }
 
     public void SetLocked(bool on)
     {
@@ -352,21 +373,28 @@ sealed class CardGroup : IDisposable
     /// <summary>Finds out whether anybody can see something that changes every second, and shows the time.</summary>
     void Look()
     {
+        See();
+        Tick();
+    }
+
+    void See()
+    {
+        looked = Environment.TickCount64;
         List<CardWindow> quick = cards.Where(c => c.Shown && c.WantsSeconds).ToList();
         if (quick.Count == 0) seen = null;
         else if (locked) seen = false;
         else if (Focused != null) seen = true; // in front of everything
         else
         {
-            List<Box> windows = AppWindows.Places();
-            seen = quick.Any(c => !windows.Any(w => w.X <= c.Place.X && w.Y <= c.Place.Y && w.Right >= c.Place.Right && w.Bottom >= c.Place.Bottom));
+            List<Box> windows = AppWindows.Places([.. quick.Select(c => c.Place)]);
+            seen = quick.Any(c => !windows.Any(w => w.Covers(c.Place)));
         }
-        Tick();
     }
 
     void Tick()
     {
         if (disposed) return;
+        paceChanged = false;
         clock.Stop();
         DateTime now = DateTime.Now;
         agenda?.Follow(preferences.AgendaFiles, preferences.AgendaLinks, now);

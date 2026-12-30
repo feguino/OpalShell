@@ -16,14 +16,27 @@ public sealed class DesktopLayer : IDisposable
     readonly nint all = GetDesktopWindow(); // the parent of every window
     long second; // when it began, and how often windows were put back in it
     int repairs;
-    bool raised;
+    bool raised, waiting, disposed;
 
     /// <summary>Other windows may cover these now, or no longer. It can come many times in a row.</summary>
     public event Action? Changed;
 
-    public DesktopLayer()
+    /// <param name="soon">Runs something on this thread, once it has taken the events that are already there. One change of windows sends several, and one answer is enough.</param>
+    public DesktopLayer(Action<Action> soon)
     {
-        proc = (_, what, window, _, _, _, _) => { if (what != Reorder || window == all) Follow(what); };
+        proc = (_, what, window, _, _, _, _) =>
+        {
+            if (what != Reorder) Follow(what);
+            else if (window == all && !waiting)
+            {
+                waiting = true;
+                soon(() =>
+                {
+                    waiting = false;
+                    if (!disposed) Follow(Reorder);
+                });
+            }
+        };
         // Another window in front is announced before Windows has finished moving the desktop, and the new order after it.
         foreach (uint what in (uint[])[Foreground, MoveEnded, Reorder])
         {
@@ -79,22 +92,25 @@ public sealed class DesktopLayer : IDisposable
 
     static void Put(nint window, nint after) => SetWindowPos(window, after, 0, 0, 0, 0, SWP_NOACTIVATE | 0x200 | 3); // SWP_NOOWNERZORDER | SWP_NOSIZE | SWP_NOMOVE
 
-    /// <summary>The front-most of the windows that Explorer makes the desktop of, or 0.</summary>
+    /// <summary>The front-most of the windows that Explorer makes the desktop of, or 0. Asked at every change, so it doesn't go through all windows.</summary>
     static nint Desktop()
     {
-        nint found = 0;
-        var name = new char[16];
-        EnumWindows((window, _) =>
+        nint one = First("Progman"), other = First("WorkerW");
+        if (one == 0 || other == 0) return one + other;
+        for (nint below = other; below != 0; below = GetWindow(below, 2)) if (below == one) return other; // GW_HWNDNEXT
+        return one;
+
+        static nint First(string name)
         {
-            if (!IsWindowVisible(window) || new string(name, 0, GetClassNameW(window, name, name.Length)) is not ("Progman" or "WorkerW")) return true;
-            found = window;
-            return false;
-        }, 0);
-        return found;
+            nint found = 0;
+            while ((found = FindWindowExW(0, found, name, null)) != 0 && !IsWindowVisible(found)) { }
+            return found;
+        }
     }
 
     public void Dispose()
     {
+        disposed = true;
         foreach (nint hook in hooks) UnhookWinEvent(hook);
         hooks.Clear();
         GC.KeepAlive(proc);

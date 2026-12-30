@@ -7,6 +7,8 @@ public readonly record struct Box(int X, int Y, int Width, int Height)
     /// <summary>The same place counted from the other side of something this wide.</summary>
     public Box Mirror(int within) => this with { X = within - Right };
     public bool Contains(int x, int y) => x >= X && x < Right && y >= Y && y < Bottom;
+    /// <summary>Nothing of the other one sticks out.</summary>
+    public bool Covers(Box other) => X <= other.X && Y <= other.Y && Right >= other.Right && Bottom >= other.Bottom;
     /// <summary>They share at least a pixel. Side by side is not enough.</summary>
     public bool Overlaps(Box other) => X < other.Right && other.X < Right && Y < other.Bottom && other.Y < Bottom;
 }

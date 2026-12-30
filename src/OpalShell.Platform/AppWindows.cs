@@ -35,20 +35,28 @@ public static class AppWindows
     /// Where the windows are that a user would say are in the way: those of apps, and their dialogs. Not minimized ones, those on
     /// other virtual desktops, Windows' own panels, or OpalShell's. It asks no program anything, so it is quick.
     /// </summary>
-    public static List<Box> Places()
+    /// <param name="over">Only those that cover one of these. That is quicker still.</param>
+    public static List<Box> Places(IReadOnlyList<Box>? over = null)
     {
         var places = new List<Box>();
         var name = new char[128];
         EnumWindows((h, _) =>
         {
             if (!IsWindowVisible(h) || IsIconic(h) || ((uint)GetWindowLongW(h, GWL_EXSTYLE) & 0x20) != 0) return true; // WS_EX_TRANSPARENT: clicks go through it, such as a game overlay
+            if (over != null && !(GetWindowRect(h, out RECT r) && CoversOne(new(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top)))) return true; // with its unseen border, so never too small
             if (!IsAppWindow(h, name, out bool frame, dialogs: true)) return true;
             if (!frame && new string(name, 0, GetClassNameW(h, name, name.Length)) is "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow") return true; // Start, search and the task view
             GetWindowThreadProcessId(h, out uint pid);
-            if (pid != Environment.ProcessId && WindowPicture.PlaceOf(h) is { } place) places.Add(place);
+            if (pid != Environment.ProcessId && WindowPicture.PlaceOf(h) is { } place && (over == null || CoversOne(place))) places.Add(place);
             return true;
         }, 0);
         return places;
+
+        bool CoversOne(Box place)
+        {
+            foreach (Box box in over) if (place.Covers(box)) return true;
+            return false;
+        }
     }
 
     /// <summary>The user is at the desktop. As quick as Places.</summary>
