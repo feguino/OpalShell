@@ -39,6 +39,8 @@ public class WeatherTests
         Assert.Null(report.Now(start.AddHours(5.5))!.Value.Feels);
         Assert.Null(report.Now(start.AddHours(27)));
         Assert.Empty(report.Next(start.AddHours(27), 6, 2));
+        Assert.Equal((false, true), (report.IsOld(start.AddMinutes(100)), report.IsOld(start.AddMinutes(105)))); // it was made at a quarter past
+        Assert.Equal((start.Date, start.Date.AddDays(1)), (report.Today(start.AddHours(1)), report.Today(start.AddHours(2)))); // in the time of the place
     }
 
     [Theory]
@@ -121,6 +123,9 @@ public class WeatherTests
             Preferences first = Open();
             Assert.Null(first.WeatherPlace);
             Assert.Contains((BarItem.Weather, false), first.BarItems);
+            first.SetWeatherPlace(new("Oslo", "Norway", 59.91, 10.75), bar: false); // only for a widget
+            Assert.Equal("Oslo", first.WeatherPlace!.Name);
+            Assert.Contains((BarItem.Weather, false), Open().BarItems);
             first.SetWeatherPlace(new("Paris", "France", 48.85341, 2.3488));
             first.SetFahrenheit(true);
             Preferences again = Open();

@@ -97,7 +97,7 @@ public sealed record Settings
     public bool BarMemory { get; set; } = true;
     public bool BarDrive { get; set; } = true;
     public bool BarSpeed { get; set; }
-    /// <summary>Where the menu bar shows the weather for. Read it with WeatherPlace.Clean. Null until the user has chosen one.</summary>
+    /// <summary>Where the weather is shown for, in the menu bar and in widgets. Read it with WeatherPlace.Clean. Null until the user has chosen one.</summary>
     public WeatherPlace? WeatherPlace { get; init; }
     /// <summary>"celsius", "fahrenheit", or empty for what the region uses.</summary>
     public string WeatherUnit { get; set; } = "";

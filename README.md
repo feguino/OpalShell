@@ -73,7 +73,7 @@ Tray icons depend on Windows behavior that Microsoft doesn't document, so a Wind
 
 ## Desktop widgets
 
-Off by default. Add one in **Settings... > Desktop widgets**, or right-click between two icons on the Dock and choose **Desktop widgets**. There is a round clock, the date with the time in large digits, a calendar, an agenda, and a player. More kinds are [planned](docs/ROADMAP.md#phase-9-after-10).
+Off by default. Add one in **Settings... > Desktop widgets**, or right-click between two icons on the Dock and choose **Desktop widgets**. There is a round clock, the date with the time in large digits, a calendar, an agenda, a player, and the weather.
 
 - They stay on the wallpaper, above its icons and behind every window, also after Windows key+D
 - Drag a widget to move it, also to another screen. It lines up with the other widgets and the edges of the screen, and keeps its place
@@ -81,6 +81,7 @@ Off by default. Add one in **Settings... > Desktop widgets**, or right-click bet
 - The calendar shows other months with its arrows or the mouse wheel, and goes back to this month the next day
 - The agenda shows your next appointments with their time and place, from calendar files (`.ics`), or from the secret link of an online calendar such as Google Calendar, which it reads every 30 minutes. OpalShell never changes a calendar
 - The player shows the cover, title and position of what is playing in a music app or a browser, with its buttons. It works with the status island turned off too
+- The weather shows the temperature at a place you choose in Settings, and the next hours and days in the larger sizes. It is the same place and forecast as in the menu bar, and works without the menu bar too
 - Press **Ctrl+Alt+W** to bring them to the front and use them from the keyboard: arrow keys to choose, Enter for the menu, Esc to go back. Change the shortcut in Settings
 
 ## The Windows taskbar
@@ -122,7 +123,7 @@ OpalShell makes four kinds of network connections:
 
 - **Updates:** once a day, it asks GitHub which version is the newest. It sends its own version, and nothing about you. You can turn this off in **Settings... > About**.
 - **Lyrics**, off by default: it sends the title, artist and length of the songs you play to [lrclib.net](https://lrclib.net), and nothing else about you.
-- **Weather**, off by default: it sends the coordinates of the place you chose, to about a kilometer, to [open-meteo.com](https://open-meteo.com) once an hour. When you look for a place in Settings, it sends the name you typed. It never asks Windows where you are.
+- **Weather**, off by default: it sends the coordinates of the place you chose, to about a kilometer, to [open-meteo.com](https://open-meteo.com) once an hour, for the menu bar and the widget together. When you look for a place in Settings, it sends the name you typed. It never asks Windows where you are.
 - **Online calendars**, only if you add a link for the agenda: while that widget is on, it asks the service of your calendar for it every 30 minutes, and once when you add it. It sends the link and nothing about you.
 
 As with any website, these services see your IP address.

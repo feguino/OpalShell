@@ -59,7 +59,8 @@ sealed class MenuBar : IDisposable
     DispatcherQueueTimer? meter;
     SystemInfo? system;
     SystemLoad load;
-    WeatherStatus? weather;
+    WeatherStatus? weather; // shared with the widgets
+    WeatherPlace? weatherPlace;
     Battery? battery;
     BatteryState? batteryState;
     TrayHost? tray;
@@ -255,15 +256,17 @@ sealed class MenuBar : IDisposable
         }
 
         WeatherPlace? place = IsOn(BarItem.Weather) ? preferences.WeatherPlace : null;
-        if (place != weather?.Place)
+        if (place != weatherPlace && panel is WeatherPanel) ClosePanel();
+        weatherPlace = place;
+        if (place == null) LeaveWeather();
+        else
         {
-            if (panel is WeatherPanel) ClosePanel();
-            weather?.Dispose();
-            weather = place == null ? null : new WeatherStatus(place, () =>
+            WeatherStatus shared = docks.UseWeather(this);
+            if (weather == null)
             {
-                (panel as WeatherPanel)?.Update();
-                DrawSoon();
-            });
+                weather = shared;
+                weather.Changed += WeatherChanged;
+            }
         }
 
         ReadKeyboard();
@@ -504,6 +507,20 @@ sealed class MenuBar : IDisposable
         DrawSoon();
     }
 
+    void LeaveWeather()
+    {
+        if (weather == null) return;
+        weather.Changed -= WeatherChanged;
+        weather = null;
+        docks.LeaveWeather(this);
+    }
+
+    void WeatherChanged()
+    {
+        (panel as WeatherPanel)?.Update();
+        DrawSoon();
+    }
+
     static readonly TimeSpan MeterPace = TimeSpan.FromSeconds(5), OpenMeterPace = TimeSpan.FromSeconds(1); // while its panel is open
 
     void Pace(TimeSpan pace)
@@ -676,8 +693,8 @@ sealed class MenuBar : IDisposable
             case BarItem.Weather when weather != null:
                 weather.Freshen();
                 yield return weather.Report?.Now(DateTimeOffset.Now) is { } sky
-                    ? new(WeatherKey, Words.Of("bar.weather", weather.Place.Name, WeatherReport.Name(sky.Sky), Degrees(sky.Temperature)), Degrees(sky.Temperature), WeatherReport.Symbol(sky.Sky, sky.Day))
-                    : new(WeatherKey, Words.Of("bar.weather.none", weather.Place.Name), "–", WeatherReport.Symbol(Sky.Cloudy, true), Faint: true);
+                    ? new(WeatherKey, Words.Of("bar.weather", weather.PlaceName, WeatherReport.Name(sky.Sky), Degrees(sky.Temperature)), Degrees(sky.Temperature), WeatherReport.Symbol(sky.Sky, sky.Day))
+                    : new(WeatherKey, Words.Of("bar.weather.none", weather.PlaceName), "–", WeatherReport.Symbol(Sky.Cloudy, true), Faint: true);
                 break;
             case BarItem.Bluetooth when bluetooth?.State is { Available: true } radio:
                 yield return new(BluetoothKey, Words.Of(radio.On ? "bar.bluetooth.on" : "bar.bluetooth.off"), Symbol: "\uE702", Faint: !radio.On);
@@ -715,7 +732,7 @@ sealed class MenuBar : IDisposable
     }
 
     /// <summary>The user's choice, or what the region uses.</summary>
-    bool Fahrenheit => preferences.Fahrenheit ?? WeatherReport.UsesFahrenheit(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+    bool Fahrenheit => preferences.ShowsFahrenheit;
     string Degrees(double celsius) => WeatherReport.Degrees(celsius, Fahrenheit, CultureInfo.CurrentCulture);
 
     bool ShowsSpeed => IsOn(BarItem.Download) || IsOn(BarItem.Upload);
@@ -1044,7 +1061,7 @@ sealed class MenuBar : IDisposable
         network?.Dispose();
         battery?.Dispose();
         meter?.Stop();
-        weather?.Dispose();
+        LeaveWeather();
         brightness?.Dispose();
         bluetooth?.Dispose();
         LeaveMedia();

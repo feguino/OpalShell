@@ -139,16 +139,22 @@ public sealed class WeatherReport
     /// <summary>The weather now. If no newer forecast came for a while, it is what this one expected for this hour. Null once it is too old.</summary>
     public WeatherMoment? Now(DateTimeOffset now)
     {
-        if (now - current.At < TimeSpan.FromMinutes(90)) return current;
+        if (!IsOld(now)) return current;
         foreach (WeatherMoment hour in hours) if (now >= hour.At && now - hour.At < TimeSpan.FromHours(1)) return hour;
         return null;
     }
+
+    /// <summary>No newer forecast came for a while, so the weather now is what this one expected.</summary>
+    public bool IsOld(DateTimeOffset now) => now - current.At >= TimeSpan.FromMinutes(90);
+
+    /// <summary>The date at the place.</summary>
+    public DateTime Today(DateTimeOffset now) => now.ToOffset(offset).Date;
 
     /// <summary>Some of the hours that follow, in the time of the place.</summary>
     public IReadOnlyList<WeatherMoment> Next(DateTimeOffset now, int count, int step) => hours.Where(h => h.At > now).Where((_, i) => i % step == 0).Take(count).ToList();
 
     /// <summary>Today, as it is at the place, and the days that follow.</summary>
-    public IReadOnlyList<WeatherDay> Days(DateTimeOffset now, int count) => days.Where(d => d.Date >= now.ToOffset(offset).Date).Take(count).ToList();
+    public IReadOnlyList<WeatherDay> Days(DateTimeOffset now, int count) => days.Where(d => d.Date >= Today(now)).Take(count).ToList();
 
     // ---------- showing ----------
 

@@ -208,7 +208,7 @@ The password goes straight to Windows, which saves it as usual. OpalShell doesn'
 
 Click it for the next hours and days. The hours are those of the place itself. **Temperature** in the same settings changes between Celsius and Fahrenheit. A new forecast comes once an hour; for one right now, right-click the weather and choose **Refresh the weather**.
 
-The weather comes from [Open-Meteo.com](https://open-meteo.com). OpalShell sends it the name you type when you search and, while the weather is on, the coordinates of the place you chose, to about a kilometer. It never asks Windows where you are. To stop, turn off **Weather** in the list of items.
+The weather comes from [Open-Meteo.com](https://open-meteo.com). OpalShell sends it the name you type when you search and, while the weather is on, the coordinates of the place you chose, to about a kilometer. It never asks Windows where you are. To stop, turn off **Weather** in the list of items, and remove the [weather widget](#choose-a-place-for-the-weather) if you have it.
 
 ### Share your internet with a hotspot
 
@@ -240,13 +240,14 @@ With the Dock and the menu bar on, you may not need the taskbar. Turn on **Hide 
 
 ## Put widgets on the desktop
 
-Widgets are cards on your wallpaper, behind all windows. For now there are five kinds:
+Widgets are cards on your wallpaper, behind all windows. There are six kinds:
 
 - **Clock:** a round clock with hands, small or large
 - **Date:** the weekday and the date, with the time in large digits, small or medium. They are written as in your region, which you choose in Windows' settings
 - **Calendar:** the month, with today marked, small or large. Click an arrow or turn the mouse wheel over it for another month. **Today** in its right-click menu goes back, and so does the next day. From the keyboard, press Page Up or Page Down. Weeks start on the day chosen in **Settings... > Menu bar**
 - **Agenda:** your next appointments, up to a year ahead, with their time and place, medium or large. The ones that have begun are in heavier letters. It needs a [calendar file or a link](#choose-calendars-for-the-agenda)
 - **Player:** the cover, title and position of what is playing in a music app or a browser, with buttons for the previous track, pause and the next one. Click the line to go to another place in the track. A button is faint if the player doesn't offer it. The buttons are also in its right-click menu, for the keyboard
+- **Weather:** the temperature at a place you choose, small, medium or large. The medium size has the next four days too, and the large one the next hours. It needs the internet, and shows nothing until you [choose a place](#choose-a-place-for-the-weather)
 
 1. Open **Settings... > Desktop widgets**.
 2. Click **Add** next to the one you want. It appears at the top right of the screen where Settings is, or below the widgets that are already there.
@@ -257,6 +258,14 @@ You can also right-click between two icons on the Dock and choose one under **De
 Right-click a widget for its **Size**, if it has more than one, the **Second hand** of a clock, or to remove it. **Move with the arrow keys** moves it without a mouse: Enter puts it down, and Esc puts it back.
 
 To see your widgets, press Windows key+D, or Ctrl+Alt+W to bring them in front of your windows. The page in Settings lists all your widgets, also those of a screen that isn't connected. **Show the widgets** there, or **Desktop widgets > Show them** in the Dock's menu, hides them all, and brings them back at the same places. If you unplug a screen, its widgets wait for it.
+
+### Choose a place for the weather
+
+1. Add the **Weather** widget, then click it. **Settings... > Desktop widgets** opens.
+2. Go to **Weather**, type the name of a place next to **Place to show**, and click **Find** or press Enter.
+3. Click the right one.
+
+The [menu bar](#see-the-weather) shows the weather for the same place, but only if you turn it on there. A new forecast comes once an hour; for one right now, right-click the widget and choose **Refresh the weather**. If the service can't be reached, the widget goes on with the last forecast for up to a day, and says when that was made. To stop asking the service, remove the widget and turn off **Weather** in the menu bar.
 
 ### Choose calendars for the agenda
 

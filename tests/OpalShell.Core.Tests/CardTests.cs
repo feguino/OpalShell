@@ -193,6 +193,15 @@ public class CardTests
     }
 
     [Fact]
+    public void A_weather_has_every_size()
+    {
+        Assert.Equal([CardSize.Small, CardSize.Medium, CardSize.Large], Card.SizesOf(CardKind.Weather));
+        var cards = Card.From([new("weather", "medium", "a", "topRight", 24, 24), new("weather", "huge", "a", "topRight", 24, 24)]);
+        Assert.Equal([(CardKind.Weather, CardSize.Medium), (CardKind.Weather, CardSize.Small)], cards.Select(c => (c.Kind, c.Size)));
+        Assert.Equal("weather", Card.Write(cards)[0].Kind);
+    }
+
+    [Fact]
     public void A_date_is_small_or_medium()
     {
         var cards = Card.From([new("date", "medium", "a", "topRight", 24, 24), new("date", "large", "a", "topRight", 24, 24)]);

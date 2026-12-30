@@ -45,7 +45,7 @@ abstract class CardWindow : IReadable
     /// <summary>Its screen is connected.</summary>
     public bool Shown { get; private set; }
 
-    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { CardKind.Date => new DateCard(group, card), CardKind.Calendar => new CalendarCard(group, card), CardKind.Agenda => new AgendaCard(group, card), CardKind.Player => new PlayerCard(group, card), _ => new ClockCard(group, card) };
+    public static CardWindow Create(CardGroup group, Card card) => card.Kind switch { CardKind.Date => new DateCard(group, card), CardKind.Calendar => new CalendarCard(group, card), CardKind.Agenda => new AgendaCard(group, card), CardKind.Player => new PlayerCard(group, card), CardKind.Weather => new WeatherCard(group, card), _ => new ClockCard(group, card) };
 
     protected CardWindow(CardGroup group, Card card)
     {

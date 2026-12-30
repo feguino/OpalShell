@@ -317,10 +317,10 @@ Planned and built on 29 December 2026. Both are off by default, also for people 
 - **On click:** a panel with the weather now, the next hours and the next days, the place, and the time of the forecast. The right-click menu has **Refresh the weather**, at most once a minute, and the page in Settings.
 - **Celsius or Fahrenheit** follows the region, and can be changed in Settings.
 - **One forecast for both.** The menu bar and the [weather card](#desktop-widgets) use the same place and the same hourly request, so having both sends nothing more. What is sent, the terms and the daily limit are described there.
-- **Off until a place is chosen.** Items that a settings file doesn't mention are on, except this one. The user types a name in Settings and chooses from what the service finds, because many places share a name. Choosing one turns the weather on.
+- **Off until a place is chosen.** Items that a settings file doesn't mention are on, except this one. The user types a name in Settings and chooses from what the service finds, because many places share a name. Choosing one on the page of the menu bar turns the weather on there. Choosing one on the page of the widgets doesn't.
 - **Without an answer** it tries again after 1, 5 and 15 minutes, and then once an hour. If the service refuses, it waits an hour at once. Meanwhile the bar shows what the last forecast expected for this hour, for up to a day.
 - **The forecast is kept in memory only**, so it is asked for again when OpalShell starts. The place is in the settings file, rounded to about a kilometer, and never in the log.
-- **For the card:** `WeatherStatus` and `WeatherReport` can serve both, once the desktop prototype works.
+- **For the card:** `WeatherStatus` and `WeatherReport` serve [both](#the-weather).
 - **Measured** on 29 December 2026: the idle CPU was the same with and without it, and 120 openings of the panel left no handles or memory behind. It took about 7 MB of private memory, most of it probably .NET's code for the internet.
 - **Not tried yet:** a PC that wakes from sleep, and a full day of use.
 
@@ -355,7 +355,7 @@ Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), an
 1. A prototype: one empty card that stays on the desktop. The rest waits until it passes the tries below. **Built.**
 2. The base and the page in Settings, with the clock as the first card. **Built.**
 3. Date, calendar and player, which show what OpalShell already knows. **Built.**
-4. Agenda, then weather, which need data from outside.
+4. Agenda, then weather, which need data from outside. **Built.**
 5. Measuring everything together.
 
 **The cards**
@@ -367,7 +367,7 @@ Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), an
 | Calendar | The month, with today marked | Small, large | Other months | `CalendarMonth`, with the first day of the week from Settings |
 | Agenda | The next appointments, with time and place | Medium, large | Choosing a calendar, if there is none | `.ics` files and links |
 | Player | Cover, title, position and buttons | Medium | The buttons | `Media`, shared with the status island |
-| Weather | Now, and the next days | Small, medium, large | Nothing | Open-Meteo |
+| Weather | Now, and the next hours and days | Small, medium, large | Choosing a place, if there is none | Open-Meteo, shared with the menu bar |
 
 Small is 160 by 160, medium 332 by 160 and large 332 by 332, at 100%. The space between cards is 12, so two small ones are as wide as a medium one.
 
@@ -523,6 +523,31 @@ Built and tried on 29 December 2026 on the same PC. It reads calendar files, up 
 | Google's public calendar of holidays in the United States | Read completely, 30 days |
 
 **Not tried:** a private link or a real export of Google, Outlook.com or iCloud, a real new day, sleep, and a network drive.
+
+#### The weather
+
+Built and tried on 29 December 2026 on the same PC.
+
+- **`WeatherStatus`** belongs to `DockGroup` now and serves the menu bar and all cards. It exists while one of them shows it. When the place changes, a late answer for the old one is left out.
+- **Sizes.** Small has the weather now and today's lowest and highest temperature. Medium adds the next four days. Large has five of the next hours, every second one, and four days with the chance of rain.
+- **Old forecasts.** After 90 minutes without a new one, the card shows what the last one expected for this hour, and when that was made. After about a day, it says that the service can't be reached.
+- **In Settings,** the part about the place is there once, and moves to the page that is open: that of the menu bar, or that of the widgets if there is a weather card.
+- **The source** is a link in the card's menu.
+- **Found on the way:** each time the widgets were turned off and on, four handles stayed behind, whatever the kind, and two more with the weather, because Windows' timer and its handler keep each other in memory. The base and the weather now use `PanelTimer`, which parts them.
+
+| Tried, with a made-up service on the same PC | Result |
+|---|---|
+| Four themes, three languages, one from right to left, 150% | Everything fits. A long place ends with "…", and a wide temperature such as -32° gets smaller |
+| Menu bar and three cards together | One request for all |
+| Widgets off and the menu bar's weather off | No more requests |
+| No place | No requests, and a click opens Settings |
+| Another place while an answer is on its way | Only the new one shows |
+| Refused, a fault, a web page instead of an answer | The last forecast stays |
+| 16 times off and on, and 16 other places | No handles left behind |
+| At rest for 50 seconds with three cards, in processor cycles | About 0.01% of a core. A slice of 5 seconds went up to 0.24% at the change of a minute, as with the clock. 39 MB of private memory, beside 38 MB with other cards |
+| The real service, once, for Paris | Right, also with another date there |
+
+**Not tried:** a full day of use, sleep, and a screen that really is at another scale.
 
 **Each card**
 

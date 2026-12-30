@@ -19,7 +19,7 @@ sealed class CardGroup : IDisposable
     readonly DockGroup docks;
     readonly Preferences preferences;
     readonly DesktopLayer layer = new();
-    readonly DispatcherQueueTimer clock, look; // look: other windows change many times in a row
+    readonly PanelTimer clock, look; // look: other windows change many times in a row
     readonly List<CardWindow> cards = []; // in the order of the settings
     CardWindow? moving; // with the arrow keys
     nint cameFrom;
@@ -50,7 +50,13 @@ sealed class CardGroup : IDisposable
         agenda = null;
     }
 
-    public void ChooseCalendars() => docks.OpenSettings(SettingsProcess.WidgetsArgument);
+    public WeatherStatus UseWeather(CardWindow card) => docks.UseWeather(card);
+    public void LeaveWeather(CardWindow card) => docks.LeaveWeather(card);
+    public void OpenWeatherSource() => docks.Run("Open-Meteo", () => Platform.Launcher.Open(WeatherReport.Source));
+    public bool Fahrenheit => preferences.ShowsFahrenheit;
+
+    /// <summary>The page about widgets, where calendars and the place of the weather are chosen.</summary>
+    public void OpenSettings() => docks.OpenSettings(SettingsProcess.WidgetsArgument);
 
     /// <summary>The one the keyboard is on.</summary>
     public CardWindow? Focused { get; private set; }
@@ -58,13 +64,8 @@ sealed class CardGroup : IDisposable
     public CardGroup(DockGroup docks, Preferences preferences)
     {
         (this.docks, this.preferences) = (docks, preferences);
-        clock = queue.CreateTimer();
-        clock.IsRepeating = false;
-        clock.Tick += (_, _) => Log.Guard(() => { if (seen == false || seen == true && DateTime.Now.Second == 0) Look(); else Tick(); }); // not every change of other windows is an event
-        look = queue.CreateTimer();
-        look.IsRepeating = false;
-        look.Interval = TimeSpan.FromMilliseconds(150);
-        look.Tick += (_, _) => Log.Guard(Look);
+        clock = new PanelTimer(CoveredPace, repeats: false, () => { if (seen == false || seen == true && DateTime.Now.Second == 0) Look(); else Tick(); }); // not every change of other windows is an event
+        look = new PanelTimer(TimeSpan.FromMilliseconds(150), repeats: false, Look);
         layer.Changed += () => { if (seen != null && !look.IsRunning) look.Start(); };
     }
 
@@ -381,8 +382,8 @@ sealed class CardGroup : IDisposable
         if (disposed) return;
         LeaveKeys(true);
         disposed = true;
-        clock.Stop();
-        look.Stop();
+        clock.Dispose();
+        look.Dispose();
         layer.Dispose();
         foreach (CardWindow card in cards) card.Dispose();
         cards.Clear();

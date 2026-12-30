@@ -12,13 +12,13 @@ sealed class WeatherPanel(Theme theme, double scale, Box below, Box screen, nint
     const int Hours = 6, Days = 5, NowHigh = 64, HoursHigh = 82, DayHigh = 30;
     static CultureInfo Region => CultureInfo.CurrentCulture;
 
-    public override string Title => Words.Of("panel.weather", weather.Place.Name);
+    public override string Title => Words.Of("panel.weather", weather.PlaceName);
 
     public void Update() => Refill();
 
     protected override void Fill()
     {
-        Heading(weather.Place.Name, beside: 0);
+        Heading(weather.PlaceName, beside: 0);
         DateTimeOffset now = DateTimeOffset.Now;
         if (weather.Report is not { } report || report.Now(now) is not { } current)
         {

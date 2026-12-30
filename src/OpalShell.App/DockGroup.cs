@@ -196,6 +196,27 @@ sealed class DockGroup : IDisposable
         media = null;
     }
 
+    // ---------- the weather ----------
+
+    WeatherStatus? weather; // only while somebody shows it
+    readonly HashSet<object> weatherUsers = [];
+
+    /// <summary>The weather, for the menu bar and the widgets together, so that it is asked for once. Call it again to follow the settings, and LeaveWeather in the end.</summary>
+    public WeatherStatus UseWeather(object user)
+    {
+        weatherUsers.Add(user);
+        weather ??= new WeatherStatus();
+        weather.Follow(preferences.WeatherPlace);
+        return weather;
+    }
+
+    public void LeaveWeather(object user)
+    {
+        if (!weatherUsers.Remove(user) || weatherUsers.Count > 0) return;
+        weather?.Dispose();
+        weather = null;
+    }
+
     // ---------- widgets on the desktop ----------
 
     /// <summary>Shows the widgets, removes them, or follows a change of the settings, the theme or the screens.</summary>

@@ -132,6 +132,12 @@ public sealed partial class SettingsWindow : Window
             page.Visibility = tab.IsSelected ? Visibility.Visible : Visibility.Collapsed;
             if (tab.IsSelected) PageTitle.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding { Source = tab, Path = new(AutomationProperties.NameProperty) });
         }
+        StackPanel home = WidgetsTab.IsSelected ? WidgetWeather : BarWeather; // both pages need it, and it is there once
+        if (WeatherPart.Parent != home)
+        {
+            ((Panel)WeatherPart.Parent).Children.Remove(WeatherPart);
+            home.Children.Add(WeatherPart);
+        }
         Scroller.ScrollToTop();
         if (AboutTab.IsSelected) Try(ShowAbout);
         if (!BarTab.IsSelected || looked) return;
@@ -623,6 +629,7 @@ public sealed partial class SettingsWindow : Window
 
     void ShowWeather()
     {
+        WidgetWeather.Visibility = preferences.Cards.Any(c => c.Kind == CardKind.Weather) ? Visibility.Visible : Visibility.Collapsed;
         if (PlaceList.Children.Count == 0) PlaceResult.Text = preferences.WeatherPlace is { } place ? Words.Of("settings.weather.now", place.FullName) : Words.Of("settings.weather.empty");
         DegreesBox.ItemsSource = new[] { Words.Of("language.windows"), Words.Of("settings.weather.celsius"), Words.Of("settings.weather.fahrenheit") };
         DegreesBox.SelectedIndex = preferences.Fahrenheit switch { null => 0, false => 1, true => 2 };
@@ -667,7 +674,7 @@ public sealed partial class SettingsWindow : Window
                 PlaceList.Children.Clear();
                 PlaceBox.Clear();
                 PlaceBox.Focus();
-                Change(() => preferences.SetWeatherPlace(place));
+                Change(() => preferences.SetWeatherPlace(place, bar: !WidgetsTab.IsSelected));
             };
             PlaceList.Children.Add(button);
         }
@@ -999,7 +1006,7 @@ public sealed partial class SettingsWindow : Window
         var row = new DockPanel { Style = (Style)FindResource("Row") };
         DockPanel.SetDock(add, Dock.Right);
         row.Children.Add(add);
-        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), CardKind.Calendar => Words.Of("settings.widgets.calendar.note"), CardKind.Agenda => Words.Of("settings.widgets.agenda.note"), CardKind.Player => Words.Of("settings.widgets.player.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
+        row.Children.Add(Named(Card.NameOf(kind), kind switch { CardKind.Date => Words.Of("settings.widgets.date.note"), CardKind.Calendar => Words.Of("settings.widgets.calendar.note"), CardKind.Agenda => Words.Of("settings.widgets.agenda.note"), CardKind.Player => Words.Of("settings.widgets.player.note"), CardKind.Weather => Words.Of("settings.widgets.weather.note"), _ => Words.Of("settings.widgets.clock.note") }).All);
         return row;
     }
 

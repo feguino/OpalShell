@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OpalShell.Core;
 
-public enum CardKind { Clock, Date, Calendar, Agenda, Player }
+public enum CardKind { Clock, Date, Calendar, Agenda, Player, Weather }
 public enum CardSize { Small, Medium, Large }
 public enum CardCorner { TopRight, TopLeft, BottomRight, BottomLeft }
 
@@ -16,9 +16,9 @@ public sealed record Card(CardKind Kind, CardSize Size, string Screen, CardCorne
     public const int Most = 40; // on all screens
 
     /// <summary>The sizes there are of a kind, from small to large.</summary>
-    public static IReadOnlyList<CardSize> SizesOf(CardKind kind) => kind switch { CardKind.Date => [CardSize.Small, CardSize.Medium], CardKind.Agenda => [CardSize.Medium, CardSize.Large], CardKind.Player => [CardSize.Medium], _ => [CardSize.Small, CardSize.Large] };
+    public static IReadOnlyList<CardSize> SizesOf(CardKind kind) => kind switch { CardKind.Date => [CardSize.Small, CardSize.Medium], CardKind.Agenda => [CardSize.Medium, CardSize.Large], CardKind.Player => [CardSize.Medium], CardKind.Weather => [CardSize.Small, CardSize.Medium, CardSize.Large], _ => [CardSize.Small, CardSize.Large] };
 
-    public static string NameOf(CardKind kind) => kind switch { CardKind.Date => Words.Of("widget.date"), CardKind.Calendar => Words.Of("widget.calendar"), CardKind.Agenda => Words.Of("widget.agenda"), CardKind.Player => Words.Of("widget.player"), _ => Words.Of("widget.clock") };
+    public static string NameOf(CardKind kind) => kind switch { CardKind.Date => Words.Of("widget.date"), CardKind.Calendar => Words.Of("widget.calendar"), CardKind.Agenda => Words.Of("widget.agenda"), CardKind.Player => Words.Of("widget.player"), CardKind.Weather => Words.Of("widget.weather"), _ => Words.Of("widget.clock") };
     public static string NameOf(CardSize size) => size switch { CardSize.Small => Words.Of("widget.size.small"), CardSize.Medium => Words.Of("widget.size.medium"), _ => Words.Of("widget.size.large") };
 
     /// <summary>What can be used of a settings file.</summary>

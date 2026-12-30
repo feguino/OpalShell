@@ -5,7 +5,7 @@ using Windows.System;
 namespace OpalShell.App;
 
 /// <summary>
-/// The weather at one place. It exists only while the menu bar shows it, and asks for a forecast once an hour. The forecast is
+/// The weather at one place. It exists only while the menu bar or a widget shows it, and asks for a forecast once an hour. The forecast is
 /// kept in memory, and the place isn't written to the log.
 /// </summary>
 sealed class WeatherStatus : IDisposable
@@ -16,26 +16,33 @@ sealed class WeatherStatus : IDisposable
 
     readonly DispatcherQueue queue = DispatcherQueue.GetForCurrentThread();
     readonly OpenMeteo service = new();
-    readonly DispatcherQueueTimer next;
-    readonly Action changed;
+    readonly PanelTimer next;
     long due, asked = -Soonest; // when to ask again, and when that was last done
     int failures;
     bool asking, disposed;
 
-    public WeatherPlace Place { get; }
+    /// <summary>There is something new to show.</summary>
+    public event Action? Changed;
+    /// <summary>Null until the user has chosen one. Nothing is asked then.</summary>
+    public WeatherPlace? Place { get; private set; }
+    public string PlaceName => Place?.Name ?? "";
     /// <summary>The last one, or null before the first.</summary>
     public WeatherReport? Report { get; private set; }
     /// <summary>The last try didn't work.</summary>
     public bool Failed => failures > 0;
-    public bool CanRefresh => !asking && Environment.TickCount64 - asked >= Soonest;
+    public bool CanRefresh => Place != null && !asking && Environment.TickCount64 - asked >= Soonest;
 
-    /// <param name="changed">Called when there is something new to show.</param>
-    public WeatherStatus(WeatherPlace place, Action changed)
+    public WeatherStatus()
     {
-        (Place, this.changed) = (place, changed);
-        next = queue.CreateTimer();
-        next.IsRepeating = false;
-        next.Tick += (_, _) => Log.Guard(Freshen);
+        next = new PanelTimer(pace, repeats: false, Freshen);
+    }
+
+    /// <summary>Goes to another place, or asks again if it is time to.</summary>
+    public void Follow(WeatherPlace? place)
+    {
+        if (place == Place) { Freshen(); return; }
+        (Place, Report, failures, asking) = (place, null, 0, false); // an answer for the old place is left out
+        next.Stop();
         Ask();
     }
 
@@ -46,26 +53,26 @@ sealed class WeatherStatus : IDisposable
 
     void Ask()
     {
-        if (asking || disposed) return;
+        if (asking || disposed || Place is not { } place) return;
         (asking, asked) = (true, Environment.TickCount64);
         next.Stop();
         Task.Run(async () =>
         {
             WeatherReport? report = null;
             bool refused = false;
-            try { report = await service.Forecast(Place); }
+            try { report = await service.Forecast(place); }
             catch (Exception ex) when (OpenMeteo.IsExpected(ex))
             {
                 refused = OpenMeteo.Refuses(ex);
                 if (!disposed) Log.Write($"weather: {OpenMeteo.Describe(ex)}");
             }
-            queue.TryEnqueue(() => Log.Guard(() => Answered(report, refused)));
+            queue.TryEnqueue(() => Log.Guard(() => Answered(place, report, refused)));
         });
     }
 
-    void Answered(WeatherReport? report, bool refused)
+    void Answered(WeatherPlace place, WeatherReport? report, bool refused)
     {
-        if (disposed) return;
+        if (disposed || place != Place) return;
         asking = false;
         failures = report == null ? failures + 1 : 0;
         Report = report ?? Report;
@@ -73,13 +80,13 @@ sealed class WeatherStatus : IDisposable
         due = Environment.TickCount64 + (long)wait.TotalMilliseconds;
         next.Interval = wait + TimeSpan.FromMilliseconds(50); // surely after it is due
         next.Start();
-        changed();
+        Changed?.Invoke();
     }
 
     public void Dispose()
     {
         disposed = true;
-        next.Stop();
+        next.Dispose();
         service.Dispose();
     }
 }

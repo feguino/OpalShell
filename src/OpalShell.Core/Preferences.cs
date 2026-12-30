@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 
@@ -69,6 +70,7 @@ public sealed class Preferences
     public WeatherPlace? WeatherPlace { get; private set; }
     /// <summary>Whether it is in Fahrenheit, or null for what the region uses.</summary>
     public bool? Fahrenheit { get; private set; }
+    public bool ShowsFahrenheit => Fahrenheit ?? WeatherReport.UsesFahrenheit(RegionInfo.CurrentRegion.TwoLetterISORegionName);
     /// <summary>The status island shows new notifications.</summary>
     public bool BarNotices { get; private set; }
     public bool BarDevices { get; private set; }
@@ -473,11 +475,11 @@ public sealed class Preferences
         Save(s => s with { FirstDay = day?.ToString().ToLowerInvariant() ?? "" });
     }
 
-    /// <summary>Shows the weather for a place, also if it was off until now.</summary>
-    public void SetWeatherPlace(WeatherPlace place)
+    /// <param name="bar">Also show it in the menu bar if it was off there until now.</param>
+    public void SetWeatherPlace(WeatherPlace place, bool bar = true)
     {
         WeatherPlace = WeatherPlace.Clean(place);
-        BarItems = Core.BarItems.Set(BarItems, BarItem.Weather, true);
+        if (bar) BarItems = Core.BarItems.Set(BarItems, BarItem.Weather, true);
         Save(s => s with { WeatherPlace = WeatherPlace, BarItems = Core.BarItems.Write(BarItems) });
     }
 
