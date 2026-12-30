@@ -44,9 +44,6 @@ public sealed class OnlineCalendar : IDisposable
     /// <summary>What can go wrong with the network or the answer, and is no fault in OpalShell.</summary>
     public static bool IsExpected(Exception ex) => ex is HttpRequestException or OperationCanceledException or IOException or FormatException or ObjectDisposedException;
 
-    /// <summary>For the log: the message itself could name the service.</summary>
-    public static string Describe(Exception ex) => ex is HttpRequestException { StatusCode: { } status } ? $"the service answers {(int)status}" : ex.GetType().Name;
-
     /// <summary>The service answers, but not to this link.</summary>
     public static bool Refuses(Exception ex) => ex is HttpRequestException { StatusCode: >= HttpStatusCode.Moved and < HttpStatusCode.InternalServerError and not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests) };
 

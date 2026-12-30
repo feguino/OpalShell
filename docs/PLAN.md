@@ -510,6 +510,7 @@ Built and tried on 29 December 2026 on the same PC. It reads calendar files, up 
 - **`OnlineCalendar`** reads a link every 30 minutes, and at once on a new day. It asks only whether something has changed, if the service can tell. After it didn't work, it tries again after 1, 5, 15 and 30 minutes. No timer of its own: the clock of the cards does it.
 - **The link is a secret.** `Secrets` has Windows encrypt it for this user, and Settings shows only the name of the service. Settings keeps a link only after it has led to a calendar.
 - **Old appointments stay** while the service can't be reached. After three hours, the card says when they were read. In another time zone they are dropped until they can be read again, because a wrong time is worse than none.
+- **The log says what kind of failure it was**, for links and for the weather: `WebFailure` writes, for example, `NameResolutionError, HostNotFound 11001`. It never writes the message itself, because that can name the service. Added on 30 December 2026, after four failures in a row that the log didn't explain. Their cause is still unknown.
 - **Signing in to Google** instead would need a registered app that Google checks, and keys kept on the PC. The link does the same for reading.
 
 | Tried, with a server on the same PC | Result |

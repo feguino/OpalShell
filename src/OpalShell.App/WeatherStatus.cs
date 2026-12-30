@@ -64,7 +64,7 @@ sealed class WeatherStatus : IDisposable
             catch (Exception ex) when (OpenMeteo.IsExpected(ex))
             {
                 refused = OpenMeteo.Refuses(ex);
-                if (!disposed) Log.Write($"weather: {OpenMeteo.Describe(ex)}");
+                if (!disposed) Log.Write($"weather: {WebFailure.Describe(ex)}");
             }
             queue.TryEnqueue(() => Log.Guard(() => Answered(place, report, refused)));
         });

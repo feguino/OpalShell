@@ -152,7 +152,7 @@ sealed class AgendaStatus : IDisposable
         }
         else
         {
-            Log.Write($"agenda: an online calendar: {OnlineCalendar.Describe(failed)}");
+            Log.Write($"agenda: an online calendar: {WebFailure.Describe(failed)}");
             CultureInfo region = CultureInfo.CurrentCulture;
             one.Notice = refused ? Words.Of("widget.agenda.refused", one.Link.Name) : one.Items == null ? Words.Of("widget.agenda.unreachable", one.Link.Name)
                 : DateTime.Now - one.Read >= old ? Words.Of("widget.agenda.old", one.Link.Name, $"{BarClock.DateWithin(one.Read, region)} {BarClock.Time(one.Read, region)}") : "";

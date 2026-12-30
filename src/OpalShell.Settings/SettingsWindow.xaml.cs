@@ -662,7 +662,7 @@ public sealed partial class SettingsWindow : Window
             using var service = new OpenMeteo();
             all = await service.Search(PlaceBox.Text, Words.Current.Id);
         }
-        catch (Exception ex) when (OpenMeteo.IsExpected(ex)) { log($"settings window: weather: {OpenMeteo.Describe(ex)}"); }
+        catch (Exception ex) when (OpenMeteo.IsExpected(ex)) { log($"settings window: weather: {WebFailure.Describe(ex)}"); }
         if (mine != searches) return;
         PlaceResult.Text = Words.Of(all == null ? "settings.weather.failed" : all.Count == 0 ? "settings.weather.nothing" : "settings.weather.choose");
         foreach (WeatherPlace place in all ?? [])
@@ -936,7 +936,7 @@ public sealed partial class SettingsWindow : Window
         }
         catch (Exception ex) when (OnlineCalendar.IsExpected(ex))
         {
-            log($"settings window: an online calendar: {OnlineCalendar.Describe(ex)}");
+            log($"settings window: an online calendar: {WebFailure.Describe(ex)}");
             failed = ex is FormatException ? Words.Of("settings.agenda.link.wrong") : OnlineCalendar.Refuses(ex) ? Words.Of("settings.agenda.link.refused") : Words.Of("settings.weather.failed");
         }
         readingLink = false;

@@ -28,9 +28,6 @@ public sealed class OpenMeteo : IDisposable
     /// <summary>What can go wrong with the network or the answer, and is no fault in OpalShell.</summary>
     public static bool IsExpected(Exception ex) => ex is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException or IOException;
 
-    /// <summary>For the log: the message itself could name the place.</summary>
-    public static string Describe(Exception ex) => ex is HttpRequestException { StatusCode: { } status } ? $"the service answers {(int)status}" : ex.GetType().Name;
-
     /// <summary>It is asked too much, or not at all in the way it wants, so asking again soon is no use.</summary>
     public static bool Refuses(Exception ex) => ex is HttpRequestException { StatusCode: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError };
 
