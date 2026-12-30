@@ -356,7 +356,7 @@ Planned on 29 December 2026. An empty card has been [tried](#the-empty-card), an
 2. The base and the page in Settings, with the clock as the first card. **Built.**
 3. Date, calendar and player, which show what OpalShell already knows. **Built.**
 4. Agenda, then weather, which need data from outside. **Built.**
-5. Measuring everything together.
+5. Measuring everything together. **Done**, see the [results](#all-six-together).
 
 **The cards**
 
@@ -548,6 +548,27 @@ Built and tried on 29 December 2026 on the same PC.
 | The real service, once, for Paris | Right, also with another date there |
 
 **Not tried:** a full day of use, sleep, and a screen that really is at another scale.
+
+#### All six together
+
+Measured on 29 December 2026 on the same PC. **At rest, all six stay under 0.5% of one core**, also with a second hand and music.
+
+| At rest for one minute | Of one core | Private memory |
+|---|---|---|
+| No widgets, no menu bar | 0.003% | 26 MB |
+| All six | 0.14% | 50 MB |
+| All six, with a second hand | 0.09% | 54 MB |
+| All six, with a second hand and music playing | 0.17% | 53 MB |
+| The menu bar, no widgets | 0.36% | 42 MB |
+| The menu bar and all six | 0.13% | 60 MB |
+
+- **Differences of about 0.2% mean nothing here.** The menu bar can't cost more without widgets than with them, and a second hand can't make them cheaper. Each number is one run of a minute, and one or two short bursts make up much of it.
+- **Memory:** the six add about 24 MB without the menu bar, and 18 MB with it.
+- **When windows change places** once a second, it was 0.43% without widgets or menu bar, and 0.65% with all six. Each time, OpalShell looks whether the widgets are still in their place.
+- **How:** a Release build with the large sizes, or medium where there is no large one, outside the visible screen. Counted in processor cycles, in twelve slices of five seconds after a minute of warming up, and only while nobody used the PC. The music and the weather service were made up.
+- **One copy with widgets at a time.** Several at once gave up to 3% and more, probably because each puts its widgets back in the same place above the desktop.
+
+**Not measured:** the menu bar with all six, a second hand and music at once, a PC in use, and the work Windows does to put the widgets on the screen.
 
 **Each card**
 

@@ -20,7 +20,7 @@ What is done, what comes next, and how we know a phase is finished. The reasons 
 | [8. Version 1.0](#phase-8-version-10) | A signed release anyone can install | In progress |
 | [9. After 1.0](#phase-9-after-10) | Larger ideas, chosen one at a time | Status island done; desktop widgets started, with the clock, the date, the calendar, the agenda and the player |
 
-**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8). The [desktop widgets](#phase-9-after-10) go on alongside: the base, the page in Settings, the clock, the date, the calendar, the agenda, the player and the weather are built. Measuring all six together is next.
+**Next up:** finish the open tasks in phase 2. Meanwhile, build the [new options and controls](PLAN.md#new-options-and-controls), in the order the plan gives. Then sign the program (phase 8). The [desktop widgets](#phase-9-after-10) go on alongside: the base, the page in Settings, the clock, the date, the calendar, the agenda, the player and the weather are built and [measured together](PLAN.md#all-six-together). What is left is trying them in more places, and a real private calendar link.
 
 ## Phase 1: Foundation
 
@@ -214,7 +214,7 @@ Ideas, not promises. Each needs its own small plan before work starts.
   - [ ] **Try a real private link** of Google, Outlook.com and iCloud. Only a public calendar of Google was tried.
   - [x] **Player.** The cover, title, position and buttons of what is playing, from the same source as the status island, and a quiet card when nothing is.
   - [x] **Weather.** Now, and the next hours and days in the larger sizes, with the same place and forecast as the menu bar's weather (phase 7), so both together ask once an hour. It shows nothing until the user has chosen a place.
-  - [ ] **Measure them.** Idle CPU still under 0.5% of one core with all six on, and memory written down in the plan.
+  - [x] **Measure them.** With all six on, idle CPU is under 0.5% of one core, and they add about 24 MB of memory. See the [results](PLAN.md#all-six-together).
 - [ ] **Theme and profile sharing.** An easy way to find and share them.
 
 Features that are deliberately left out are listed under [What to drop](PLAN.md#what-to-drop).
